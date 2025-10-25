@@ -1,0 +1,520 @@
+# Installation Guide
+
+This guide covers detailed installation instructions for the Synapse Authentication Module.
+
+## Table of Contents
+
+- [Prerequisites](#prerequisites)
+- [Installation Methods](#installation-methods)
+- [Configuration](#configuration)
+- [Post-Installation](#post-installation)
+- [Troubleshooting](#troubleshooting)
+
+## Prerequisites
+
+Before installing the Synapse Authentication Module, ensure you have:
+
+### System Requirements
+
+- **PHP**: 8.2 or higher
+- **Laravel**: 12.x
+- **Database**: MySQL 5.7+, PostgreSQL 10+, or SQLite 3.8+
+- **Composer**: 2.x
+
+### Required Packages
+
+- `laravel/framework`: ^12.0
+- `livewire/livewire`: ^3.0
+- `vm-engine/synapse`: ^1.0
+
+### Recommended Packages
+
+- `laravel/pail`: For log viewing
+- `pestphp/pest`: For testing
+- `larastan/larastan`: For static analysis
+
+## Installation Methods
+
+### Method 1: Local Development
+
+For local development with the ability to modify the package:
+
+#### Step 1: Create Package Directory
+
+```bash
+mkdir -p packages/synmod-auth
+```
+
+#### Step 2: Clone or Copy Package
+
+```bash
+# If using git
+cd packages
+git clone https://github.com/vm-engine/synmod-auth.git
+
+# Or copy from another location
+cp -r /path/to/synmod-auth packages/
+```
+
+#### Step 3: Update Root composer.json
+
+Add the package path to your repositories:
+
+```json
+{
+    "repositories": [
+        {
+            "type": "path",
+            "url": "./packages/synmod-auth"
+        }
+    ]
+}
+```
+
+#### Step 4: Require the Package
+
+```bash
+composer require vm-engine/synmod-auth @dev
+```
+
+The `@dev` flag is required for path-based repositories.
+
+### Method 2: Production Installation
+
+For production environments:
+
+```bash
+composer require vm-engine/synmod-auth
+```
+
+This assumes the package is published to Packagist or your private repository.
+
+### Method 3: Specific Version
+
+To install a specific version:
+
+```bash
+composer require vm-engine/synmod-auth:^1.0
+```
+
+## Configuration
+
+### Step 1: Run Installation Command
+
+The installation command guides you through the setup process:
+
+```bash
+php artisan synapse:auth:install
+```
+
+#### Installation Prompts
+
+**1. Enable user registration?**
+- `yes`: Users can register new accounts
+- `no`: Only admins can create accounts
+- Default: `yes`
+
+```
+Enable user registration? (yes/no) [yes]:
+> yes
+```
+
+**2. Enable email verification?**
+- `yes`: Users must verify email before logging in
+- `no`: Users can login immediately after registration
+- Default: `yes`
+
+```
+Enable email verification? (yes/no) [yes]:
+> yes
+```
+
+**3. Enable Two-Factor Authentication?**
+- `yes`: 2FA available for users to enable
+- `no`: 2FA disabled (except for dev users)
+- Default: `yes`
+
+```
+Enable Two-Factor Authentication? (yes/no) [yes]:
+> yes
+```
+
+**4. Max login attempts before blocking**
+- Number of failed login attempts before temporary block
+- Default: `5`
+
+```
+Max login attempts before blocking [5]:
+> 5
+```
+
+**5. Block duration in minutes**
+- How long to block account after max attempts
+- Default: `30` (minutes)
+
+```
+Block duration in minutes [30]:
+> 30
+```
+
+**6. Dev user credentials**
+- Creates the initial superuser account
+- This user has the "dev" role with full access
+
+```
+Dev user name:
+> System Administrator
+
+Dev user email:
+> admin@example.com
+
+Dev user password:
+> ********
+```
+
+### Step 2: Environment Configuration
+
+Add these variables to your `.env` file:
+
+```env
+# Authentication Settings
+AUTH_MAX_LOGIN_ATTEMPTS=5
+AUTH_BLOCK_DURATION=30
+
+# Mail Settings (required for OTP and password reset)
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.mailtrap.io
+MAIL_PORT=2525
+MAIL_USERNAME=your_username
+MAIL_PASSWORD=your_password
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS="noreply@example.com"
+MAIL_FROM_NAME="${APP_NAME}"
+
+# Session Settings
+SESSION_DRIVER=database
+SESSION_LIFETIME=120
+```
+
+### Step 3: Publish Configuration (Optional)
+
+To customize the default configuration:
+
+```bash
+php artisan vendor:publish --tag=synmod-auth-config
+```
+
+This creates `config/synmod-auth.php`:
+
+```php
+<?php
+
+return [
+    'features' => [
+        'registration' => env('AUTH_FEATURE_REGISTRATION', true),
+        'email_verification' => env('AUTH_FEATURE_EMAIL_VERIFICATION', true),
+        'two_factor' => env('AUTH_FEATURE_TWO_FACTOR', true),
+        'remember_me' => env('AUTH_FEATURE_REMEMBER_ME', true),
+        'password_reset' => env('AUTH_FEATURE_PASSWORD_RESET', true),
+    ],
+
+    'security' => [
+        'max_login_attempts' => env('AUTH_MAX_LOGIN_ATTEMPTS', 5),
+        'block_duration_minutes' => env('AUTH_BLOCK_DURATION', 30),
+        'require_otp_for_dev' => env('AUTH_REQUIRE_DEV_OTP', true),
+        'otp_expiry_minutes' => env('AUTH_OTP_EXPIRY', 10),
+    ],
+
+    'session' => [
+        'lifetime' => env('SESSION_LIFETIME', 120),
+        'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
+    ],
+
+    'routes' => [
+        'prefix' => env('AUTH_ROUTE_PREFIX', ''),
+        'middleware' => ['web'],
+    ],
+
+    'views' => [
+        'fallback_enabled' => true,
+        'fallback_path' => 'vendor.synmod-auth',
+    ],
+];
+```
+
+### Step 4: Publish Views (Optional)
+
+To customize the authentication views:
+
+```bash
+php artisan vendor:publish --tag=synmod-auth-views
+```
+
+Views will be published to `resources/views/vendor/synmod-auth/`.
+
+### Step 5: Discover Modules
+
+Register the module with Synapse:
+
+```bash
+php artisan synapse:discover
+```
+
+This updates `config/synapse.php` and `config/synapps.php`.
+
+### Step 6: Run Migrations
+
+If not automatically run by the installer:
+
+```bash
+php artisan migrate
+```
+
+This creates the following tables:
+- `users`
+- `roles`
+- `permissions`
+- `role_user`
+- `acl_rules`
+- `login_attempts`
+- `user_activities`
+
+### Step 7: Patch Resources (Optional)
+
+If you plan to customize frontend assets:
+
+```bash
+php artisan synapse:patch-resources
+```
+
+## Post-Installation
+
+### Verify Installation
+
+#### 1. Check Database Tables
+
+```bash
+php artisan db:show
+```
+
+You should see all authentication tables listed.
+
+#### 2. Test Dev User Login
+
+Visit `/login` and login with the dev user credentials you created.
+
+#### 3. Verify Routes
+
+```bash
+php artisan route:list --name=auth
+```
+
+You should see all authentication routes registered.
+
+#### 4. Check Livewire Components
+
+```bash
+php artisan livewire:list
+```
+
+Look for components prefixed with `auth::`.
+
+### Initial Setup Tasks
+
+#### 1. Create Additional Roles
+
+```bash
+php artisan tinker
+```
+
+```php
+use VmEngine\SynmodAuth\Models\Role;
+
+Role::create([
+    'name' => 'Administrator',
+    'slug' => 'admin',
+    'level' => 5,
+    'description' => 'Full administrative access',
+]);
+
+Role::create([
+    'name' => 'User',
+    'slug' => 'user',
+    'level' => 10,
+    'description' => 'Standard user access',
+]);
+```
+
+#### 2. Set Up Permissions for Other Modules
+
+In your module's service provider:
+
+```php
+use VmEngine\SynmodAuth\Services\AclService;
+
+public function boot(): void
+{
+    app(AclService::class)->registerModulePermissions('your-module', [
+        'feature1' => ['create', 'read', 'update', 'delete'],
+        'feature2' => ['create', 'read', 'update', 'delete'],
+    ]);
+}
+```
+
+#### 3. Configure Mail Settings
+
+Test email configuration:
+
+```bash
+php artisan tinker
+```
+
+```php
+Mail::raw('Test email', function ($message) {
+    $message->to('test@example.com')->subject('Test');
+});
+```
+
+Check your mail service for the test email.
+
+#### 4. Set Up Session Storage
+
+If using database sessions:
+
+```bash
+php artisan session:table
+php artisan migrate
+```
+
+#### 5. Clear Caches
+
+```bash
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+php artisan cache:clear
+```
+
+## Troubleshooting
+
+### Common Issues
+
+#### Issue: "Class not found" errors
+
+**Solution:**
+
+```bash
+composer dump-autoload
+php artisan config:clear
+php artisan cache:clear
+```
+
+#### Issue: "Table not found" errors
+
+**Solution:**
+
+```bash
+php artisan migrate:fresh
+php artisan synapse:auth:install
+```
+
+**Warning:** This will delete all data!
+
+#### Issue: Livewire components not rendering
+
+**Solution:**
+
+```bash
+php artisan livewire:publish --config
+php artisan view:clear
+```
+
+#### Issue: Routes not found
+
+**Solution:**
+
+```bash
+php artisan route:clear
+php artisan synapse:discover
+php artisan route:cache
+```
+
+#### Issue: Views not found
+
+**Solution:**
+
+```bash
+php artisan vendor:publish --tag=synmod-auth-views --force
+php artisan view:clear
+```
+
+#### Issue: Emails not sending
+
+**Solution:**
+
+1. Check `.env` mail configuration
+2. Test mail connection:
+
+```bash
+php artisan tinker
+```
+
+```php
+Mail::raw('Test', function($m) { $m->to('test@example.com'); });
+```
+
+3. Check Laravel logs:
+
+```bash
+php artisan pail
+```
+
+#### Issue: 2FA OTP not working
+
+**Solution:**
+
+1. Check mail configuration (OTPs sent via email)
+2. Verify `user_activities` table exists
+3. Check OTP expiry setting in config
+
+```bash
+php artisan config:show synmod-auth.security.otp_expiry_minutes
+```
+
+#### Issue: Permission checks always failing
+
+**Solution:**
+
+1. Verify user has roles assigned:
+
+```php
+$user->roles; // Should return collection of roles
+```
+
+2. Verify roles have permissions:
+
+```php
+$role->aclRules()->with('permission')->get();
+```
+
+3. Clear permission cache:
+
+```bash
+php artisan cache:forget permission_cache
+```
+
+### Getting Help
+
+If you encounter issues not covered here:
+
+1. Check the [FAQ](FAQ.md)
+2. Search [existing issues](https://github.com/vm-engine/synmod-auth/issues)
+3. Create a [new issue](https://github.com/vm-engine/synmod-auth/issues/new)
+4. Join our [Discord community](https://discord.gg/vm-engine)
+
+## Next Steps
+
+- [Configuration Guide](CONFIGURATION.md)
+- [Usage Guide](USAGE.md)
+- [API Reference](API.md)
+- [Migration Guide](MIGRATION.md)

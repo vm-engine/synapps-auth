@@ -1,0 +1,596 @@
+# Synapse Authentication Module
+
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![Laravel](https://img.shields.io/badge/laravel-12.x-red.svg)
+![Livewire](https://img.shields.io/badge/livewire-3.x-purple.svg)
+
+Advanced authentication package for Laravel 12 applications built on the Synapse modular architecture. Provides comprehensive authentication, authorization, 2FA, ACL, and role-based permission management.
+
+## Features
+
+- **Complete Authentication System**
+  - User login with remember me functionality
+  - User registration
+  - Email verification with resend capability
+  - Password reset via email
+  - Logout functionality
+
+- **Two-Factor Authentication (2FA)**
+  - OTP-based authentication
+  - Email-delivered verification codes
+  - Special OTP requirement for dev role users
+
+- **Security Features**
+  - Login attempt tracking
+  - Automatic account blocking after failed attempts
+  - Configurable block duration
+  - IP address and user agent logging
+  - User activity tracking
+
+- **Access Control List (ACL)**
+  - Fine-grained permission system
+  - Module-based permissions
+  - Feature and sub-feature level control
+  - CRUD permissions (Create, Read, Update, Delete)
+
+- **Role-Based Access Control (RBAC)**
+  - Hierarchical role system with levels
+  - Role inheritance from higher-level roles
+  - Special "dev" role with superuser access
+  - User-role assignment
+
+- **User Management**
+  - Full CRUD operations for users
+  - User activity log viewing
+  - Blocked login management
+  - Failed login attempt reset
+
+- **Role Management**
+  - Full CRUD operations for roles
+  - Permission assignment to roles
+  - Role hierarchy configuration
+
+- **Administrative Tools**
+  - Blocked logins list and management
+  - Authentication configuration interface
+  - User activity monitoring
+  - Security settings management
+
+- **Developer Experience**
+  - Helper functions for permission checks
+  - Blade directives for UI control
+  - Facades for clean API access
+  - Livewire components for rapid development
+  - View fallback system (app → package)
+
+## Requirements
+
+- PHP 8.2 or higher
+- Laravel 12.x
+- Livewire 3.x
+- vm-engine/synapse ^1.0
+
+## Installation
+
+### Step 1: Install via Composer
+
+For local development, add the package path to your `composer.json`:
+
+```json
+{
+    "repositories": [
+        {
+            "type": "path",
+            "url": "./packages/synmod-auth"
+        }
+    ]
+}
+```
+
+Then install:
+
+```bash
+composer require vm-engine/synmod-auth
+```
+
+For production, install from your package repository:
+
+```bash
+composer require vm-engine/synmod-auth
+```
+
+### Step 2: Run Installation Command
+
+```bash
+php artisan synapse:auth:install
+```
+
+This interactive command will:
+- Prompt for feature configuration
+- Set security settings
+- Create the initial "dev" user
+- Publish configuration files
+- Run migrations
+
+**Example Installation Flow:**
+
+```
+┌ Synapse Authentication Installation ─────────────────────────────┐
+│                                                                   │
+│  Enable user registration? (yes/no) [yes]:                       │
+│  > yes                                                            │
+│                                                                   │
+│  Enable email verification? (yes/no) [yes]:                      │
+│  > yes                                                            │
+│                                                                   │
+│  Enable Two-Factor Authentication? (yes/no) [yes]:               │
+│  > yes                                                            │
+│                                                                   │
+│  Max login attempts before blocking [5]:                         │
+│  > 5                                                              │
+│                                                                   │
+│  Block duration in minutes [30]:                                 │
+│  > 30                                                             │
+│                                                                   │
+│  Dev user name:                                                   │
+│  > Admin User                                                     │
+│                                                                   │
+│  Dev user email:                                                  │
+│  > admin@example.com                                              │
+│                                                                   │
+│  Dev user password:                                               │
+│  > ********                                                       │
+│                                                                   │
+└───────────────────────────────────────────────────────────────────┘
+
+  INFO  Configuration published.
+  INFO  Migrations completed.
+  INFO  Dev user created successfully.
+  INFO  Synapse Auth installation complete!
+```
+
+### Step 3: Discover Modules
+
+```bash
+php artisan synapse:discover
+```
+
+### Step 4: Run Migrations (if not done by installer)
+
+```bash
+php artisan migrate
+```
+
+## Quick Start
+
+### Protecting Routes
+
+Use the `synapse.auth` middleware to protect routes:
+
+```php
+// routes/web.php
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['synapse.auth'])->group(function () {
+    Route::get('/dashboard', function () {
+        return view('dashboard');
+    });
+});
+```
+
+### Checking Permissions in Routes
+
+Use the `check.permission` middleware for fine-grained access control:
+
+```php
+Route::middleware(['synapse.auth', 'check.permission:blog.posts,create'])
+    ->get('/posts/create', [PostController::class, 'create']);
+
+Route::middleware(['synapse.auth', 'check.permission:blog.posts,update'])
+    ->put('/posts/{post}', [PostController::class, 'update']);
+```
+
+### Using Helper Functions
+
+```php
+// Get authenticated user
+$user = auth_user();
+
+// Check permission
+if (has_permission('blog', 'posts', 'create')) {
+    // User can create posts
+}
+
+// Check role
+if (has_role('admin')) {
+    // User is an admin
+}
+
+// Check if dev user
+if (is_dev()) {
+    // User has dev role
+}
+```
+
+### Using Blade Directives
+
+```blade
+{{-- Check permission --}}
+@canAccess('blog.posts', 'create')
+    <a href="/posts/create" class="btn btn-primary">Create Post</a>
+@endCanAccess
+
+{{-- Check role --}}
+@hasRole('admin')
+    <a href="/admin" class="btn btn-secondary">Admin Panel</a>
+@endHasRole
+
+{{-- Check dev role --}}
+@isDev
+    <a href="/dev/tools" class="btn btn-warning">Developer Tools</a>
+@endIsDev
+```
+
+### Using Facades
+
+```php
+use VmEngine\SynmodAuth\Facades\Auth;
+use VmEngine\SynmodAuth\Facades\Permission;
+
+// Get current user
+$user = Auth::user();
+
+// Check permission with facade
+if (Permission::check('blog', 'posts', 'delete')) {
+    // Can delete posts
+}
+
+// Get user permissions
+$permissions = Permission::getUserPermissions($user);
+```
+
+## Configuration
+
+### Publishing Configuration
+
+To customize the configuration, publish the config file:
+
+```bash
+php artisan vendor:publish --tag=synmod-auth-config
+```
+
+This creates `config/synmod-auth.php`:
+
+```php
+return [
+    'features' => [
+        'registration' => true,
+        'email_verification' => true,
+        'two_factor' => true,
+        'remember_me' => true,
+        'password_reset' => true,
+    ],
+
+    'security' => [
+        'max_login_attempts' => env('AUTH_MAX_LOGIN_ATTEMPTS', 5),
+        'block_duration_minutes' => env('AUTH_BLOCK_DURATION', 30),
+        'require_otp_for_dev' => true,
+    ],
+
+    'session' => [
+        'lifetime' => 120,
+        'expire_on_close' => false,
+    ],
+
+    'routes' => [
+        'prefix' => '',
+        'middleware' => ['web'],
+    ],
+];
+```
+
+### Environment Variables
+
+Add these to your `.env` file:
+
+```env
+AUTH_MAX_LOGIN_ATTEMPTS=5
+AUTH_BLOCK_DURATION=30
+```
+
+## Usage
+
+### Registering Module Permissions
+
+In your module's service provider:
+
+```php
+use VmEngine\SynmodAuth\Services\AclService;
+
+class BlogServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        // Register permissions for your module
+        app(AclService::class)->registerModulePermissions('blog', [
+            'posts' => ['create', 'read', 'update', 'delete'],
+            'categories' => ['create', 'read', 'update', 'delete'],
+            'comments' => ['create', 'read', 'update', 'delete'],
+        ]);
+    }
+}
+```
+
+### Creating Roles Programmatically
+
+```php
+use VmEngine\SynmodAuth\Models\Role;
+use VmEngine\SynmodAuth\Models\Permission;
+use VmEngine\SynmodAuth\Models\AclRule;
+
+// Create role
+$role = Role::create([
+    'name' => 'Blog Editor',
+    'slug' => 'blog-editor',
+    'level' => 10,
+    'description' => 'Can manage blog posts',
+]);
+
+// Find permissions
+$createPostPermission = Permission::where('module_slug', 'blog')
+    ->where('feature_slug', 'posts')
+    ->where('can_create', true)
+    ->first();
+
+// Assign permission to role
+AclRule::create([
+    'role_id' => $role->id,
+    'permission_id' => $createPostPermission->id,
+]);
+
+// Assign role to user
+$user->roles()->attach($role->id);
+```
+
+### Logging User Activity
+
+```php
+use VmEngine\SynmodAuth\Services\ActivityLogService;
+
+app(ActivityLogService::class)->log(
+    user: $user,
+    action: 'created',
+    module: 'blog',
+    feature: 'posts',
+    description: 'Created new blog post: ' . $post->title
+);
+```
+
+### View Fallback System
+
+The module uses a view fallback system. To customize views:
+
+1. **Application-level** - Create views in `resources/views/vendor/synmod-auth/`
+2. **Package-level** - Falls back to package views if not found
+
+Example in Livewire component:
+
+```php
+public function render()
+{
+    // Tries: resources/views/vendor/synmod-auth/livewire/login.blade.php
+    // Falls back to: vendor/vm-engine/synmod-auth/resources/views/livewire/login.blade.php
+    return view('synmod-auth::livewire.login');
+}
+```
+
+## Available Routes
+
+After installation, these routes are available:
+
+```
+GET  /login                  - Login page
+POST /login                  - Process login
+GET  /register               - Registration page
+POST /register               - Process registration
+GET  /forgot-password        - Forgot password page
+POST /forgot-password        - Send reset link
+GET  /reset-password/{token} - Reset password page
+POST /reset-password         - Process password reset
+GET  /verify-email           - Email verification page
+POST /verify-email/resend    - Resend verification email
+GET  /two-factor-challenge   - 2FA OTP input page
+POST /two-factor-challenge   - Verify OTP
+POST /logout                 - Logout
+
+# Protected routes (require auth)
+GET  /users                  - User list
+GET  /users/create           - Create user
+POST /users                  - Store user
+GET  /users/{id}/edit        - Edit user
+PUT  /users/{id}             - Update user
+DELETE /users/{id}           - Delete user
+
+GET  /roles                  - Role list
+GET  /roles/create           - Create role
+POST /roles                  - Store role
+GET  /roles/{id}/edit        - Edit role
+PUT  /roles/{id}             - Update role
+DELETE /roles/{id}           - Delete role
+
+# Admin routes (require dev role)
+GET  /admin/blocked-logins   - Blocked logins list
+POST /admin/unblock/{email}  - Unblock user
+GET  /admin/auth-config      - Auth configuration
+PUT  /admin/auth-config      - Update configuration
+GET  /admin/activity-log     - User activity log
+```
+
+## API Reference
+
+### Helper Functions
+
+```php
+// Get authenticated user
+auth_user(): ?User
+
+// Check permission
+has_permission(string $module, string $feature, string $action): bool
+
+// Check role
+has_role(string $role): bool
+
+// Check if user is dev
+is_dev(): bool
+```
+
+### Blade Directives
+
+```blade
+@canAccess($module.feature, $action)
+    <!-- Content -->
+@endCanAccess
+
+@hasRole($role)
+    <!-- Content -->
+@endHasRole
+
+@isDev
+    <!-- Content -->
+@endIsDev
+```
+
+### Facades
+
+```php
+// Auth Facade
+SynapseAuth::user()
+SynapseAuth::login($user)
+SynapseAuth::logout()
+SynapseAuth::check()
+
+// Permission Facade
+Permission::check($module, $feature, $action)
+Permission::getUserPermissions($user)
+Permission::registerModulePermissions($module, $permissions)
+```
+
+### Models
+
+```php
+// User Model
+VmEngine\SynmodAuth\Models\User
+- hasRole($role): bool
+- getRoles(): Collection
+- can($module, $feature, $action): bool
+- isBlocked(): bool
+- block($minutes): void
+- unblock(): void
+
+// Role Model
+VmEngine\SynmodAuth\Models\Role
+- users(): BelongsToMany
+- permissions(): HasManyThrough
+- isHigherThan(Role $role): bool
+
+// Permission Model
+VmEngine\SynmodAuth\Models\Permission
+- roles(): HasManyThrough
+- getFullSlug(): string
+
+// LoginAttempt Model
+VmEngine\SynmodAuth\Models\LoginAttempt
+- scopeForEmail($query, $email)
+- scopeFailed($query)
+- scopeSuccessful($query)
+
+// UserActivity Model
+VmEngine\SynmodAuth\Models\UserActivity
+- user(): BelongsTo
+- scopeForUser($query, $user)
+- scopeForModule($query, $module)
+```
+
+## Testing
+
+### Running Tests
+
+```bash
+# Run all tests
+./vendor/bin/pest packages/synmod-auth/tests
+
+# Run feature tests
+./vendor/bin/pest packages/synmod-auth/tests/Feature
+
+# Run browser tests
+./vendor/bin/pest packages/synmod-auth/tests/Browser
+
+# Run specific test
+./vendor/bin/pest --filter=test_user_can_login
+```
+
+### Example Tests
+
+```php
+use VmEngine\SynmodAuth\Models\User;
+use Livewire\Volt\Volt;
+
+test('user can login with valid credentials', function () {
+    $user = User::factory()->create([
+        'email' => 'test@example.com',
+        'password' => bcrypt('password'),
+    ]);
+
+    $this->post('/login', [
+        'email' => 'test@example.com',
+        'password' => 'password',
+    ])->assertRedirect('/dashboard');
+
+    $this->assertAuthenticated();
+});
+
+test('login is blocked after max attempts', function () {
+    $user = User::factory()->create();
+
+    // Attempt login 5 times with wrong password
+    for ($i = 0; $i < 5; $i++) {
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'wrong-password',
+        ]);
+    }
+
+    // 6th attempt should be blocked
+    $this->post('/login', [
+        'email' => $user->email,
+        'password' => 'correct-password',
+    ])->assertSessionHas('error', 'Account temporarily blocked');
+});
+```
+
+## Security
+
+If you discover any security-related issues, please email security@vm-engine.com instead of using the issue tracker.
+
+## Credits
+
+- [VM Engine Team](https://github.com/vm-engine)
+- [All Contributors](../../contributors)
+
+## License
+
+The MIT License (MIT). Please see [License File](LICENSE.md) for more information.
+
+## Support
+
+- [Documentation](docs/)
+- [Issue Tracker](https://github.com/vm-engine/synmod-auth/issues)
+- [Discussions](https://github.com/vm-engine/synmod-auth/discussions)
+
+## Changelog
+
+Please see [CHANGELOG](CHANGELOG.md) for recent changes.
+
+## Contributing
+
+Please see [CONTRIBUTING](CONTRIBUTING.md) for details.
