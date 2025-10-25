@@ -5,7 +5,7 @@ Quick reference for common tasks in the Synapse Authentication Module.
 ## Installation
 
 ```bash
-composer require vm-engine/synmod-auth
+composer require vm-engine/synapps-auth
 php artisan synapse:auth:install
 php artisan synapse:discover
 php artisan migrate
@@ -63,8 +63,8 @@ if (has_role('admin')) {
 ### Create User
 
 ```php
-use VmEngine\SynmodAuth\Models\User;
-use VmEngine\SynmodAuth\Models\Role;
+use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Models\Role;
 
 $user = User::create([
     'name' => 'John Doe',
@@ -97,7 +97,7 @@ $user->unblock();
 ### Create Role
 
 ```php
-use VmEngine\SynmodAuth\Models\Role;
+use VmEngine\SynAuth\Models\Role;
 
 $role = Role::create([
     'name' => 'Editor',
@@ -126,7 +126,7 @@ if ($user->hasRole('editor')) {
 ### Register Module Permissions
 
 ```php
-use VmEngine\SynmodAuth\Services\AclService;
+use VmEngine\SynAuth\Services\AclService;
 
 app(AclService::class)->registerModulePermissions('blog', [
     'posts' => ['create', 'read', 'update', 'delete'],
@@ -137,7 +137,7 @@ app(AclService::class)->registerModulePermissions('blog', [
 ### Assign Permission to Role
 
 ```php
-use VmEngine\SynmodAuth\Models\{Permission, AclRule};
+use VmEngine\SynAuth\Models\{Permission, AclRule};
 
 $permission = Permission::where('module_slug', 'blog')
     ->where('feature_slug', 'posts')
@@ -159,7 +159,7 @@ if (has_permission('blog', 'posts', 'create')) {
 }
 
 // Using facade
-use VmEngine\SynmodAuth\Facades\Permission;
+use VmEngine\SynAuth\Facades\Permission;
 
 if (Permission::check('blog', 'posts', 'create')) {
     // Has permission
@@ -176,7 +176,7 @@ if ($user->can('blog', 'posts', 'create')) {
 ### Log Activity
 
 ```php
-use VmEngine\SynmodAuth\Services\ActivityLogService;
+use VmEngine\SynAuth\Services\ActivityLogService;
 
 app(ActivityLogService::class)->log(
     user: auth_user(),
@@ -191,7 +191,7 @@ app(ActivityLogService::class)->log(
 ### Retrieve Activities
 
 ```php
-use VmEngine\SynmodAuth\Models\UserActivity;
+use VmEngine\SynAuth\Models\UserActivity;
 
 // For specific user
 $activities = UserActivity::where('user_id', $user->id)->get();
@@ -208,7 +208,7 @@ $recent = UserActivity::latest()->take(10)->get();
 ### Enable 2FA
 
 ```php
-use VmEngine\SynmodAuth\Services\TwoFactorService;
+use VmEngine\SynAuth\Services\TwoFactorService;
 
 $twoFactorService = app(TwoFactorService::class);
 $twoFactorService->enable($user);
@@ -294,7 +294,7 @@ Route::middleware(['check.blocked'])->group(function () {
 ## Facades
 
 ```php
-use VmEngine\SynmodAuth\Facades\{Auth, Permission};
+use VmEngine\SynAuth\Facades\{Auth, Permission};
 
 // Auth facade
 $user = Auth::user();
@@ -312,10 +312,10 @@ Permission::registerModulePermissions('blog', [...]);
 
 ```php
 // Get config value
-config('synmod-auth.security.max_login_attempts'); // 5
+config('synapps-auth.security.max_login_attempts'); // 5
 
 // Check if feature enabled
-config('synmod-auth.features.two_factor'); // true/false
+config('synapps-auth.features.two_factor'); // true/false
 ```
 
 ## Artisan Commands
@@ -336,10 +336,10 @@ php artisan view:clear
 php artisan migrate
 
 # Publish config
-php artisan vendor:publish --tag=synmod-auth-config
+php artisan vendor:publish --tag=synapps-auth-config
 
 # Publish views
-php artisan vendor:publish --tag=synmod-auth-views
+php artisan vendor:publish --tag=synapps-auth-views
 ```
 
 ## Testing
@@ -367,7 +367,7 @@ php artisan vendor:publish --tag=synmod-auth-views
 namespace SynApps\Modules\Blog;
 
 use Illuminate\Support\ServiceProvider;
-use VmEngine\SynmodAuth\Services\AclService;
+use VmEngine\SynAuth\Services\AclService;
 
 class BlogServiceProvider extends ServiceProvider
 {
@@ -460,7 +460,7 @@ php artisan route:cache
 
 ```bash
 php artisan view:clear
-php artisan vendor:publish --tag=synmod-auth-views --force
+php artisan vendor:publish --tag=synapps-auth-views --force
 ```
 
 ## Links

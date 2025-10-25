@@ -175,7 +175,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 1. Update composer dependency:
    ```bash
-   composer update vm-engine/synmod-auth
+   composer update vm-engine/synapps-auth
    ```
 
 2. Run new migrations:
@@ -212,10 +212,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 For upgrade assistance or questions:
 - [Documentation](docs/)
-- [Issue Tracker](https://github.com/vm-engine/synmod-auth/issues)
-- [Discussions](https://github.com/vm-engine/synmod-auth/discussions)
+- [Issue Tracker](https://github.com/vm-engine/synapps-auth/issues)
+- [Discussions](https://github.com/vm-engine/synapps-auth/discussions)
 
-[Unreleased]: https://github.com/vm-engine/synmod-auth/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/vm-engine/synmod-auth/compare/v0.9.0...v1.0.0
-[0.9.0]: https://github.com/vm-engine/synmod-auth/compare/v0.5.0...v0.9.0
-[0.5.0]: https://github.com/vm-engine/synmod-auth/releases/tag/v0.5.0
+[Unreleased]: https://github.com/vm-engine/synapps-auth/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/vm-engine/synapps-auth/compare/v0.9.0...v1.0.0
+[0.9.0]: https://github.com/vm-engine/synapps-auth/compare/v0.5.0...v0.9.0
+[0.5.0]: https://github.com/vm-engine/synapps-auth/releases/tag/v0.5.0

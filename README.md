@@ -81,7 +81,7 @@ For local development, add the package path to your `composer.json`:
     "repositories": [
         {
             "type": "path",
-            "url": "./packages/synmod-auth"
+            "url": "./packages/synapps-auth"
         }
     ]
 }
@@ -90,13 +90,13 @@ For local development, add the package path to your `composer.json`:
 Then install:
 
 ```bash
-composer require vm-engine/synmod-auth
+composer require vm-engine/synapps-auth
 ```
 
 For production, install from your package repository:
 
 ```bash
-composer require vm-engine/synmod-auth
+composer require vm-engine/synapps-auth
 ```
 
 ### Step 2: Run Installation Command
@@ -234,8 +234,8 @@ if (is_dev()) {
 ### Using Facades
 
 ```php
-use VmEngine\SynmodAuth\Facades\Auth;
-use VmEngine\SynmodAuth\Facades\Permission;
+use VmEngine\SynAuth\Facades\Auth;
+use VmEngine\SynAuth\Facades\Permission;
 
 // Get current user
 $user = Auth::user();
@@ -256,10 +256,10 @@ $permissions = Permission::getUserPermissions($user);
 To customize the configuration, publish the config file:
 
 ```bash
-php artisan vendor:publish --tag=synmod-auth-config
+php artisan vendor:publish --tag=synapps-auth-config
 ```
 
-This creates `config/synmod-auth.php`:
+This creates `config/synapps-auth.php`:
 
 ```php
 return [
@@ -305,7 +305,7 @@ AUTH_BLOCK_DURATION=30
 In your module's service provider:
 
 ```php
-use VmEngine\SynmodAuth\Services\AclService;
+use VmEngine\SynAuth\Services\AclService;
 
 class BlogServiceProvider extends ServiceProvider
 {
@@ -324,9 +324,9 @@ class BlogServiceProvider extends ServiceProvider
 ### Creating Roles Programmatically
 
 ```php
-use VmEngine\SynmodAuth\Models\Role;
-use VmEngine\SynmodAuth\Models\Permission;
-use VmEngine\SynmodAuth\Models\AclRule;
+use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Models\Permission;
+use VmEngine\SynAuth\Models\AclRule;
 
 // Create role
 $role = Role::create([
@@ -355,7 +355,7 @@ $user->roles()->attach($role->id);
 ### Logging User Activity
 
 ```php
-use VmEngine\SynmodAuth\Services\ActivityLogService;
+use VmEngine\SynAuth\Services\ActivityLogService;
 
 app(ActivityLogService::class)->log(
     user: $user,
@@ -370,7 +370,7 @@ app(ActivityLogService::class)->log(
 
 The module uses a view fallback system. To customize views:
 
-1. **Application-level** - Create views in `resources/views/vendor/synmod-auth/`
+1. **Application-level** - Create views in `resources/views/vendor/synapps-auth/`
 2. **Package-level** - Falls back to package views if not found
 
 Example in Livewire component:
@@ -378,9 +378,9 @@ Example in Livewire component:
 ```php
 public function render()
 {
-    // Tries: resources/views/vendor/synmod-auth/livewire/login.blade.php
-    // Falls back to: vendor/vm-engine/synmod-auth/resources/views/livewire/login.blade.php
-    return view('synmod-auth::livewire.login');
+    // Tries: resources/views/vendor/synapps-auth/livewire/login.blade.php
+    // Falls back to: vendor/vm-engine/synapps-auth/resources/views/livewire/login.blade.php
+    return view('synapps-auth::livewire.login');
 }
 ```
 
@@ -479,7 +479,7 @@ Permission::registerModulePermissions($module, $permissions)
 
 ```php
 // User Model
-VmEngine\SynmodAuth\Models\User
+VmEngine\SynAuth\Models\User
 - hasRole($role): bool
 - getRoles(): Collection
 - can($module, $feature, $action): bool
@@ -488,24 +488,24 @@ VmEngine\SynmodAuth\Models\User
 - unblock(): void
 
 // Role Model
-VmEngine\SynmodAuth\Models\Role
+VmEngine\SynAuth\Models\Role
 - users(): BelongsToMany
 - permissions(): HasManyThrough
 - isHigherThan(Role $role): bool
 
 // Permission Model
-VmEngine\SynmodAuth\Models\Permission
+VmEngine\SynAuth\Models\Permission
 - roles(): HasManyThrough
 - getFullSlug(): string
 
 // LoginAttempt Model
-VmEngine\SynmodAuth\Models\LoginAttempt
+VmEngine\SynAuth\Models\LoginAttempt
 - scopeForEmail($query, $email)
 - scopeFailed($query)
 - scopeSuccessful($query)
 
 // UserActivity Model
-VmEngine\SynmodAuth\Models\UserActivity
+VmEngine\SynAuth\Models\UserActivity
 - user(): BelongsTo
 - scopeForUser($query, $user)
 - scopeForModule($query, $module)
@@ -517,13 +517,13 @@ VmEngine\SynmodAuth\Models\UserActivity
 
 ```bash
 # Run all tests
-./vendor/bin/pest packages/synmod-auth/tests
+./vendor/bin/pest packages/synapps-auth/tests
 
 # Run feature tests
-./vendor/bin/pest packages/synmod-auth/tests/Feature
+./vendor/bin/pest packages/synapps-auth/tests/Feature
 
 # Run browser tests
-./vendor/bin/pest packages/synmod-auth/tests/Browser
+./vendor/bin/pest packages/synapps-auth/tests/Browser
 
 # Run specific test
 ./vendor/bin/pest --filter=test_user_can_login
@@ -532,7 +532,7 @@ VmEngine\SynmodAuth\Models\UserActivity
 ### Example Tests
 
 ```php
-use VmEngine\SynmodAuth\Models\User;
+use VmEngine\SynAuth\Models\User;
 use Livewire\Volt\Volt;
 
 test('user can login with valid credentials', function () {
@@ -584,8 +584,8 @@ The MIT License (MIT). Please see [License File](LICENSE.md) for more informatio
 ## Support
 
 - [Documentation](docs/)
-- [Issue Tracker](https://github.com/vm-engine/synmod-auth/issues)
-- [Discussions](https://github.com/vm-engine/synmod-auth/discussions)
+- [Issue Tracker](https://github.com/vm-engine/synapps-auth/issues)
+- [Discussions](https://github.com/vm-engine/synapps-auth/discussions)
 
 ## Changelog
 

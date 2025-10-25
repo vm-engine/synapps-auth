@@ -28,7 +28,7 @@ POST /login  - Process login
 **Programmatic Login:**
 
 ```php
-use VmEngine\SynmodAuth\Services\AuthService;
+use VmEngine\SynAuth\Services\AuthService;
 
 $authService = app(AuthService::class);
 
@@ -50,7 +50,7 @@ if ($result['success']) {
 **In Controller:**
 
 ```php
-use VmEngine\SynmodAuth\Facades\Auth;
+use VmEngine\SynAuth\Facades\Auth;
 
 public function login(Request $request)
 {
@@ -75,8 +75,8 @@ POST /register  - Process registration
 **Programmatic Registration:**
 
 ```php
-use VmEngine\SynmodAuth\Models\User;
-use VmEngine\SynmodAuth\Models\Role;
+use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Models\Role;
 
 $user = User::create([
     'name' => 'John Doe',
@@ -89,7 +89,7 @@ $userRole = Role::where('slug', 'user')->first();
 $user->roles()->attach($userRole);
 
 // Send verification email (if enabled)
-if (config('synmod-auth.features.email_verification')) {
+if (config('synapps-auth.features.email_verification')) {
     $user->sendEmailVerificationNotification();
 }
 ```
@@ -104,7 +104,7 @@ POST /logout  - Logout user
 **Programmatic Logout:**
 
 ```php
-use VmEngine\SynmodAuth\Facades\Auth;
+use VmEngine\SynAuth\Facades\Auth;
 
 Auth::logout();
 ```
@@ -122,7 +122,7 @@ POST /reset-password         - Process password reset
 **Programmatic Password Reset:**
 
 ```php
-use VmEngine\SynmodAuth\Services\AuthService;
+use VmEngine\SynAuth\Services\AuthService;
 
 $authService = app(AuthService::class);
 
@@ -226,7 +226,7 @@ Route::middleware(['synapse.auth', 'role:admin'])
 **In Controllers:**
 
 ```php
-use VmEngine\SynmodAuth\Facades\Permission;
+use VmEngine\SynAuth\Facades\Permission;
 
 public function store(Request $request)
 {
@@ -280,7 +280,7 @@ In your module's service provider:
 namespace SynApps\Modules\Blog;
 
 use Illuminate\Support\ServiceProvider;
-use VmEngine\SynmodAuth\Services\AclService;
+use VmEngine\SynAuth\Services\AclService;
 
 class BlogServiceProvider extends ServiceProvider
 {
@@ -332,7 +332,7 @@ if (has_permission('blog', 'posts', '*')) {
 **Programmatically:**
 
 ```php
-use VmEngine\SynmodAuth\Models\Role;
+use VmEngine\SynAuth\Models\Role;
 
 $role = Role::create([
     'name' => 'Blog Editor',
@@ -366,8 +366,8 @@ $moderator = Role::create([
 ### Assigning Permissions to Roles
 
 ```php
-use VmEngine\SynmodAuth\Models\Permission;
-use VmEngine\SynmodAuth\Models\AclRule;
+use VmEngine\SynAuth\Models\Permission;
+use VmEngine\SynAuth\Models\AclRule;
 
 // Find permissions
 $permissions = Permission::where('module_slug', 'blog')
@@ -388,7 +388,7 @@ foreach ($permissions as $permission) {
 ### Assigning Roles to Users
 
 ```php
-use VmEngine\SynmodAuth\Models\User;
+use VmEngine\SynAuth\Models\User;
 
 $user = User::find(1);
 
@@ -474,8 +474,8 @@ has_permission('any', 'module', 'any'); // true for dev users
 **Programmatically:**
 
 ```php
-use VmEngine\SynmodAuth\Models\User;
-use VmEngine\SynmodAuth\Models\Role;
+use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Models\Role;
 
 $user = User::create([
     'name' => 'Jane Doe',
@@ -567,7 +567,7 @@ $users = User::where('email_verified_at', '!=', null)
 **Programmatically:**
 
 ```php
-use VmEngine\SynmodAuth\Services\TwoFactorService;
+use VmEngine\SynAuth\Services\TwoFactorService;
 
 $twoFactorService = app(TwoFactorService::class);
 
@@ -619,7 +619,7 @@ The module automatically logs:
 ### Manual Activity Logging
 
 ```php
-use VmEngine\SynmodAuth\Services\ActivityLogService;
+use VmEngine\SynAuth\Services\ActivityLogService;
 
 $activityLog = app(ActivityLogService::class);
 
@@ -649,7 +649,7 @@ $activityLog->log(
 ### Retrieving Activity Logs
 
 ```php
-use VmEngine\SynmodAuth\Models\UserActivity;
+use VmEngine\SynAuth\Models\UserActivity;
 
 // All activities for a user
 $activities = UserActivity::where('user_id', $user->id)->get();
@@ -692,7 +692,7 @@ Create a custom guard for API authentication:
 Extend the permission system with custom logic:
 
 ```php
-use VmEngine\SynmodAuth\Services\AclService;
+use VmEngine\SynAuth\Services\AclService;
 
 class CustomAclService extends AclService
 {
@@ -725,8 +725,8 @@ Listen to authentication events:
 
 ```php
 use Illuminate\Support\Facades\Event;
-use VmEngine\SynmodAuth\Events\UserLoggedIn;
-use VmEngine\SynmodAuth\Events\UserBlocked;
+use VmEngine\SynAuth\Events\UserLoggedIn;
+use VmEngine\SynAuth\Events\UserBlocked;
 
 Event::listen(UserLoggedIn::class, function ($event) {
     // Handle user login
@@ -748,10 +748,10 @@ The module uses a fallback system for views:
 public function render()
 {
     // First tries: resources/views/components/layout/login.blade.php
-    // Then tries: resources/views/vendor/synmod-auth/livewire/login.blade.php
-    // Finally uses: vendor/vm-engine/synmod-auth/resources/views/livewire/login.blade.php
+    // Then tries: resources/views/vendor/synapps-auth/livewire/login.blade.php
+    // Finally uses: vendor/vm-engine/synapps-auth/resources/views/livewire/login.blade.php
 
-    return view('synmod-auth::livewire.login')
+    return view('synapps-auth::livewire.login')
         ->layout('components.layout.app');
 }
 ```
@@ -760,19 +760,19 @@ public function render()
 
 1. Publish views:
 ```bash
-php artisan vendor:publish --tag=synmod-auth-views
+php artisan vendor:publish --tag=synapps-auth-views
 ```
 
-2. Edit views in `resources/views/vendor/synmod-auth/`
+2. Edit views in `resources/views/vendor/synapps-auth/`
 
 ### Multi-Tenancy Support
 
 Integrate with multi-tenancy packages:
 
 ```php
-use VmEngine\SynmodAuth\Models\User;
+use VmEngine\SynAuth\Models\User;
 
-class User extends \VmEngine\SynmodAuth\Models\User
+class User extends \VmEngine\SynAuth\Models\User
 {
     use BelongsToTenant; // From your tenancy package
 

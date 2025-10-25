@@ -42,7 +42,7 @@ For local development with the ability to modify the package:
 #### Step 1: Create Package Directory
 
 ```bash
-mkdir -p packages/synmod-auth
+mkdir -p packages/synapps-auth
 ```
 
 #### Step 2: Clone or Copy Package
@@ -50,10 +50,10 @@ mkdir -p packages/synmod-auth
 ```bash
 # If using git
 cd packages
-git clone https://github.com/vm-engine/synmod-auth.git
+git clone https://github.com/vm-engine/synapps-auth.git
 
 # Or copy from another location
-cp -r /path/to/synmod-auth packages/
+cp -r /path/to/synapps-auth packages/
 ```
 
 #### Step 3: Update Root composer.json
@@ -65,7 +65,7 @@ Add the package path to your repositories:
     "repositories": [
         {
             "type": "path",
-            "url": "./packages/synmod-auth"
+            "url": "./packages/synapps-auth"
         }
     ]
 }
@@ -74,7 +74,7 @@ Add the package path to your repositories:
 #### Step 4: Require the Package
 
 ```bash
-composer require vm-engine/synmod-auth @dev
+composer require vm-engine/synapps-auth @dev
 ```
 
 The `@dev` flag is required for path-based repositories.
@@ -84,7 +84,7 @@ The `@dev` flag is required for path-based repositories.
 For production environments:
 
 ```bash
-composer require vm-engine/synmod-auth
+composer require vm-engine/synapps-auth
 ```
 
 This assumes the package is published to Packagist or your private repository.
@@ -94,7 +94,7 @@ This assumes the package is published to Packagist or your private repository.
 To install a specific version:
 
 ```bash
-composer require vm-engine/synmod-auth:^1.0
+composer require vm-engine/synapps-auth:^1.0
 ```
 
 ## Configuration
@@ -201,10 +201,10 @@ SESSION_LIFETIME=120
 To customize the default configuration:
 
 ```bash
-php artisan vendor:publish --tag=synmod-auth-config
+php artisan vendor:publish --tag=synapps-auth-config
 ```
 
-This creates `config/synmod-auth.php`:
+This creates `config/synapps-auth.php`:
 
 ```php
 <?php
@@ -237,7 +237,7 @@ return [
 
     'views' => [
         'fallback_enabled' => true,
-        'fallback_path' => 'vendor.synmod-auth',
+        'fallback_path' => 'vendor.synapps-auth',
     ],
 ];
 ```
@@ -247,10 +247,10 @@ return [
 To customize the authentication views:
 
 ```bash
-php artisan vendor:publish --tag=synmod-auth-views
+php artisan vendor:publish --tag=synapps-auth-views
 ```
 
-Views will be published to `resources/views/vendor/synmod-auth/`.
+Views will be published to `resources/views/vendor/synapps-auth/`.
 
 ### Step 5: Discover Modules
 
@@ -328,7 +328,7 @@ php artisan tinker
 ```
 
 ```php
-use VmEngine\SynmodAuth\Models\Role;
+use VmEngine\SynAuth\Models\Role;
 
 Role::create([
     'name' => 'Administrator',
@@ -350,7 +350,7 @@ Role::create([
 In your module's service provider:
 
 ```php
-use VmEngine\SynmodAuth\Services\AclService;
+use VmEngine\SynAuth\Services\AclService;
 
 public function boot(): void
 {
@@ -444,7 +444,7 @@ php artisan route:cache
 **Solution:**
 
 ```bash
-php artisan vendor:publish --tag=synmod-auth-views --force
+php artisan vendor:publish --tag=synapps-auth-views --force
 php artisan view:clear
 ```
 
@@ -478,7 +478,7 @@ php artisan pail
 3. Check OTP expiry setting in config
 
 ```bash
-php artisan config:show synmod-auth.security.otp_expiry_minutes
+php artisan config:show synapps-auth.security.otp_expiry_minutes
 ```
 
 #### Issue: Permission checks always failing
@@ -508,8 +508,8 @@ php artisan cache:forget permission_cache
 If you encounter issues not covered here:
 
 1. Check the [FAQ](FAQ.md)
-2. Search [existing issues](https://github.com/vm-engine/synmod-auth/issues)
-3. Create a [new issue](https://github.com/vm-engine/synmod-auth/issues/new)
+2. Search [existing issues](https://github.com/vm-engine/synapps-auth/issues)
+3. Create a [new issue](https://github.com/vm-engine/synapps-auth/issues/new)
 4. Join our [Discord community](https://discord.gg/vm-engine)
 
 ## Next Steps

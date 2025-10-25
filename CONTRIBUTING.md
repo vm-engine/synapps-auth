@@ -50,7 +50,7 @@ Before contributing, ensure you have:
 
 ### Finding Issues to Work On
 
-1. Check the [issue tracker](https://github.com/vm-engine/synmod-auth/issues)
+1. Check the [issue tracker](https://github.com/vm-engine/synapps-auth/issues)
 2. Look for issues labeled `good first issue` or `help wanted`
 3. Comment on the issue to let others know you're working on it
 4. Wait for maintainer confirmation before starting major work
@@ -62,8 +62,8 @@ Before contributing, ensure you have:
 ```bash
 # Fork the repository on GitHub
 # Then clone your fork
-git clone https://github.com/YOUR_USERNAME/synmod-auth.git
-cd synmod-auth
+git clone https://github.com/YOUR_USERNAME/synapps-auth.git
+cd synapps-auth
 ```
 
 ### 2. Install Dependencies
@@ -457,7 +457,7 @@ Fixes #123
 
 ### Before Reporting
 
-1. Check [existing issues](https://github.com/vm-engine/synmod-auth/issues)
+1. Check [existing issues](https://github.com/vm-engine/synapps-auth/issues)
 2. Verify on latest version
 3. Check [documentation](docs/)
 4. Try to reproduce consistently
@@ -551,7 +551,7 @@ Any other relevant information
 ## Getting Help
 
 - **Documentation:** [docs/](docs/)
-- **Discussions:** [GitHub Discussions](https://github.com/vm-engine/synmod-auth/discussions)
+- **Discussions:** [GitHub Discussions](https://github.com/vm-engine/synapps-auth/discussions)
 - **Discord:** [VM Engine Discord](https://discord.gg/vm-engine)
 - **Email:** support@vm-engine.com
 

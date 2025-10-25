@@ -17,7 +17,7 @@ Complete API reference for the Synapse Authentication Module.
 
 ### User Model
 
-`VmEngine\SynmodAuth\Models\User`
+`VmEngine\SynAuth\Models\User`
 
 Extends Laravel's Authenticatable model with additional authentication features.
 
@@ -191,7 +191,7 @@ if ($user->hasTwoFactorEnabled()) {
 
 ### Role Model
 
-`VmEngine\SynmodAuth\Models\Role`
+`VmEngine\SynAuth\Models\Role`
 
 Represents user roles with hierarchical levels.
 
@@ -274,7 +274,7 @@ $permissions = $role->getAllPermissions();
 
 ### Permission Model
 
-`VmEngine\SynmodAuth\Models\Permission`
+`VmEngine\SynAuth\Models\Permission`
 
 Represents module-feature-action permissions.
 
@@ -350,7 +350,7 @@ Permission::forFeature('posts')->get();
 
 ### AclRule Model
 
-`VmEngine\SynmodAuth\Models\AclRule`
+`VmEngine\SynAuth\Models\AclRule`
 
 Represents role-permission associations.
 
@@ -377,7 +377,7 @@ public function permission(): BelongsTo
 
 ### LoginAttempt Model
 
-`VmEngine\SynmodAuth\Models\LoginAttempt`
+`VmEngine\SynAuth\Models\LoginAttempt`
 
 Tracks login attempts for security monitoring.
 
@@ -436,7 +436,7 @@ LoginAttempt::recent(30)->get();
 
 ### UserActivity Model
 
-`VmEngine\SynmodAuth\Models\UserActivity`
+`VmEngine\SynAuth\Models\UserActivity`
 
 Logs user actions for audit trail.
 
@@ -498,7 +498,7 @@ UserActivity::forAction('created')->get();
 
 ### AuthService
 
-`VmEngine\SynmodAuth\Services\AuthService`
+`VmEngine\SynAuth\Services\AuthService`
 
 Core authentication service.
 
@@ -585,7 +585,7 @@ $reset = $authService->resetPassword([
 
 ### AclService
 
-`VmEngine\SynmodAuth\Services\AclService`
+`VmEngine\SynAuth\Services\AclService`
 
 Manages permissions and access control.
 
@@ -642,7 +642,7 @@ $permissions = $aclService->getRolePermissions($role);
 
 ### TwoFactorService
 
-`VmEngine\SynmodAuth\Services\TwoFactorService`
+`VmEngine\SynAuth\Services\TwoFactorService`
 
 Manages two-factor authentication.
 
@@ -694,7 +694,7 @@ $otp = $twoFactorService->generateOtp($user);
 
 ### RoleService
 
-`VmEngine\SynmodAuth\Services\RoleService`
+`VmEngine\SynAuth\Services\RoleService`
 
 Manages roles and role assignments.
 
@@ -752,7 +752,7 @@ $roleService->removeFromUser($user, $role);
 
 ### ActivityLogService
 
-`VmEngine\SynmodAuth\Services\ActivityLogService`
+`VmEngine\SynAuth\Services\ActivityLogService`
 
 Logs user activities.
 
@@ -795,10 +795,10 @@ $activities = $activityLogService->getForModule('blog', 100);
 
 ### Auth Facade
 
-`VmEngine\SynmodAuth\Facades\Auth`
+`VmEngine\SynAuth\Facades\Auth`
 
 ```php
-use VmEngine\SynmodAuth\Facades\Auth;
+use VmEngine\SynAuth\Facades\Auth;
 
 // Get current user
 $user = Auth::user();
@@ -822,10 +822,10 @@ if (Auth::attempt($credentials)) {
 
 ### Permission Facade
 
-`VmEngine\SynmodAuth\Facades\Permission`
+`VmEngine\SynAuth\Facades\Permission`
 
 ```php
-use VmEngine\SynmodAuth\Facades\Permission;
+use VmEngine\SynAuth\Facades\Permission;
 
 // Check permission
 if (Permission::check('blog', 'posts', 'create')) {
@@ -849,7 +849,7 @@ Permission::registerModulePermissions('blog', [
 
 ### SynapseAuth
 
-`VmEngine\SynmodAuth\Middleware\SynapseAuth`
+`VmEngine\SynAuth\Middleware\SynapseAuth`
 
 Ensures user is authenticated.
 
@@ -861,7 +861,7 @@ Route::middleware(['synapse.auth'])->group(function () {
 
 ### CheckPermission
 
-`VmEngine\SynmodAuth\Middleware\CheckPermission`
+`VmEngine\SynAuth\Middleware\CheckPermission`
 
 Checks user has specific permission.
 
@@ -877,7 +877,7 @@ Route::middleware(['check.permission:blog.posts,update|blog.posts,delete'])
 
 ### CheckBlocked
 
-`VmEngine\SynmodAuth\Middleware\CheckBlocked`
+`VmEngine\SynAuth\Middleware\CheckBlocked`
 
 Prevents blocked users from accessing routes.
 
@@ -973,7 +973,7 @@ Check dev role in views.
 Fired when user successfully logs in.
 
 ```php
-namespace VmEngine\SynmodAuth\Events;
+namespace VmEngine\SynAuth\Events;
 
 class UserLoggedIn
 {
@@ -1029,7 +1029,7 @@ class PermissionDenied
 Sends OTP code via email.
 
 ```php
-use VmEngine\SynmodAuth\Notifications\OtpNotification;
+use VmEngine\SynAuth\Notifications\OtpNotification;
 
 $user->notify(new OtpNotification($otpCode));
 ```
@@ -1039,7 +1039,7 @@ $user->notify(new OtpNotification($otpCode));
 Sends password reset link.
 
 ```php
-use VmEngine\SynmodAuth\Notifications\PasswordResetNotification;
+use VmEngine\SynAuth\Notifications\PasswordResetNotification;
 
 $user->notify(new PasswordResetNotification($token));
 ```
@@ -1049,7 +1049,7 @@ $user->notify(new PasswordResetNotification($token));
 Notifies user of account blocking.
 
 ```php
-use VmEngine\SynmodAuth\Notifications\UserBlockedNotification;
+use VmEngine\SynAuth\Notifications\UserBlockedNotification;
 
 $user->notify(new UserBlockedNotification($durationMinutes));
 ```
