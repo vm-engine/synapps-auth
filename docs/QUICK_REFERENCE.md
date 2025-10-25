@@ -16,7 +16,7 @@ php artisan migrate
 ### Protect Routes
 
 ```php
-Route::middleware(['synapse.auth'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index']);
 });
 ```
@@ -24,7 +24,7 @@ Route::middleware(['synapse.auth'])->group(function () {
 ### Check Permissions in Routes
 
 ```php
-Route::middleware(['synapse.auth', 'check.permission:blog.posts,create'])
+Route::middleware(['auth', 'permission:blog.posts,create'])
     ->post('/posts', [PostController::class, 'store']);
 ```
 
@@ -273,16 +273,16 @@ is_dev(); // bool
 
 ```php
 // Authentication
-Route::middleware(['synapse.auth'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     // Protected routes
 });
 
 // Permission check
-Route::middleware(['check.permission:blog.posts,create'])
+Route::middleware(['permission:blog.posts,create'])
     ->post('/posts', [PostController::class, 'store']);
 
 // Multiple permissions (OR)
-Route::middleware(['check.permission:blog.posts,update|blog.posts,delete'])
+Route::middleware(['permission:blog.posts,update|blog.posts,delete'])
     ->get('/posts/{id}/edit', [PostController::class, 'edit']);
 
 // Block check
@@ -312,10 +312,10 @@ Permission::registerModulePermissions('blog', [...]);
 
 ```php
 // Get config value
-config('synapps-auth.security.max_login_attempts'); // 5
+config('synapps.auth.security.max_login_attempts'); // 5
 
 // Check if feature enabled
-config('synapps-auth.features.two_factor'); // true/false
+config('synapps.auth.features.two_factor'); // true/false
 ```
 
 ## Artisan Commands
@@ -335,10 +335,7 @@ php artisan view:clear
 # Run migrations
 php artisan migrate
 
-# Publish config
-php artisan vendor:publish --tag=synapps-auth-config
-
-# Publish views
+# Publish views (optional)
 php artisan vendor:publish --tag=synapps-auth-views
 ```
 
@@ -423,7 +420,7 @@ class PostController extends Controller
 ### Admin-Only Routes
 
 ```php
-Route::middleware(['synapse.auth'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     Route::get('/admin', function () {
         if (!has_role('admin') && !is_dev()) {
             abort(403);

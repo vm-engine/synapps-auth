@@ -109,7 +109,17 @@ php artisan synapse:auth:install
 
 #### Installation Prompts
 
-**1. Enable user registration?**
+**1. Use Synapse Auth as default authentication?**
+- `yes`: Standard "auth" middleware uses Synapse
+- `no`: Use "auth:synapse" middleware explicitly
+- Default: `yes`
+
+```
+Use Synapse Auth as default authentication? (yes/no) [yes]:
+> yes
+```
+
+**2. Enable user registration?**
 - `yes`: Users can register new accounts
 - `no`: Only admins can create accounts
 - Default: `yes`
@@ -119,7 +129,7 @@ Enable user registration? (yes/no) [yes]:
 > yes
 ```
 
-**2. Enable email verification?**
+**3. Enable email verification?**
 - `yes`: Users must verify email before logging in
 - `no`: Users can login immediately after registration
 - Default: `yes`
@@ -129,7 +139,7 @@ Enable email verification? (yes/no) [yes]:
 > yes
 ```
 
-**3. Enable Two-Factor Authentication?**
+**4. Enable Two-Factor Authentication?**
 - `yes`: 2FA available for users to enable
 - `no`: 2FA disabled (except for dev users)
 - Default: `yes`
@@ -139,7 +149,7 @@ Enable Two-Factor Authentication? (yes/no) [yes]:
 > yes
 ```
 
-**4. Max login attempts before blocking**
+**5. Max login attempts before blocking**
 - Number of failed login attempts before temporary block
 - Default: `5`
 
@@ -148,7 +158,7 @@ Max login attempts before blocking [5]:
 > 5
 ```
 
-**5. Block duration in minutes**
+**6. Block duration in minutes**
 - How long to block account after max attempts
 - Default: `30` (minutes)
 
@@ -157,7 +167,7 @@ Block duration in minutes [30]:
 > 30
 ```
 
-**6. Dev user credentials**
+**7. Dev user credentials**
 - Creates the initial superuser account
 - This user has the "dev" role with full access
 
@@ -172,15 +182,11 @@ Dev user password:
 > ********
 ```
 
-### Step 2: Environment Configuration
+### Step 2: Mail Configuration
 
-Add these variables to your `.env` file:
+The auth module uses email for OTP and password reset. Configure mail settings in your `.env` file:
 
 ```env
-# Authentication Settings
-AUTH_MAX_LOGIN_ATTEMPTS=5
-AUTH_BLOCK_DURATION=30
-
 # Mail Settings (required for OTP and password reset)
 MAIL_MAILER=smtp
 MAIL_HOST=smtp.mailtrap.io
@@ -196,51 +202,46 @@ SESSION_DRIVER=database
 SESSION_LIFETIME=120
 ```
 
-### Step 3: Publish Configuration (Optional)
+### Step 3: Configuration File
 
-To customize the default configuration:
+The installation command automatically creates `synapps/config/auth.json` with your settings:
 
-```bash
-php artisan vendor:publish --tag=synapps-auth-config
+```json
+{
+    "override_default_auth": true,
+    "features": {
+        "registration": true,
+        "email_verification": true,
+        "two_factor": true,
+        "remember_me": true,
+        "password_reset": true
+    },
+    "security": {
+        "max_login_attempts": 5,
+        "block_duration_minutes": 30,
+        "require_otp_for_dev": true,
+        "otp_expiry_minutes": 10
+    },
+    "session": {
+        "lifetime": 120,
+        "expire_on_close": false
+    },
+    "routes": {
+        "prefix": "",
+        "middleware": ["web"]
+    }
+}
 ```
 
-This creates `config/synapps-auth.php`:
+**Configuration is accessed via:** `config('synapps.auth.{key}')`
 
+For example:
 ```php
-<?php
-
-return [
-    'features' => [
-        'registration' => env('AUTH_FEATURE_REGISTRATION', true),
-        'email_verification' => env('AUTH_FEATURE_EMAIL_VERIFICATION', true),
-        'two_factor' => env('AUTH_FEATURE_TWO_FACTOR', true),
-        'remember_me' => env('AUTH_FEATURE_REMEMBER_ME', true),
-        'password_reset' => env('AUTH_FEATURE_PASSWORD_RESET', true),
-    ],
-
-    'security' => [
-        'max_login_attempts' => env('AUTH_MAX_LOGIN_ATTEMPTS', 5),
-        'block_duration_minutes' => env('AUTH_BLOCK_DURATION', 30),
-        'require_otp_for_dev' => env('AUTH_REQUIRE_DEV_OTP', true),
-        'otp_expiry_minutes' => env('AUTH_OTP_EXPIRY', 10),
-    ],
-
-    'session' => [
-        'lifetime' => env('SESSION_LIFETIME', 120),
-        'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
-    ],
-
-    'routes' => [
-        'prefix' => env('AUTH_ROUTE_PREFIX', ''),
-        'middleware' => ['web'],
-    ],
-
-    'views' => [
-        'fallback_enabled' => true,
-        'fallback_path' => 'vendor.synapps-auth',
-    ],
-];
+config('synapps.auth.features.registration'); // true/false
+config('synapps.auth.security.max_login_attempts'); // 5
 ```
+
+You can edit this file manually and then run `php artisan config:clear` to apply changes.
 
 ### Step 4: Publish Views (Optional)
 

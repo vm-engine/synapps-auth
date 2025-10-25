@@ -107,15 +107,19 @@ php artisan synapse:auth:install
 
 This interactive command will:
 - Prompt for feature configuration
+- Ask if you want to override Laravel's default auth middleware
 - Set security settings
 - Create the initial "dev" user
-- Publish configuration files
+- Save configuration to `synapps/config/auth.json`
 - Run migrations
 
 **Example Installation Flow:**
 
 ```
 ┌ Synapse Authentication Installation ─────────────────────────────┐
+│                                                                   │
+│  Use Synapse Auth as default (standard "auth" middleware)?       │
+│  > yes                                                            │
 │                                                                   │
 │  Enable user registration? (yes/no) [yes]:                       │
 │  > yes                                                            │
@@ -143,7 +147,7 @@ This interactive command will:
 │                                                                   │
 └───────────────────────────────────────────────────────────────────┘
 
-  INFO  Configuration published.
+  INFO  Configuration saved to synapps/config/auth.json
   INFO  Migrations completed.
   INFO  Dev user created successfully.
   INFO  Synapse Auth installation complete!
@@ -165,13 +169,27 @@ php artisan migrate
 
 ### Protecting Routes
 
-Use the `synapse.auth` middleware to protect routes:
+**If you enabled "Use Synapse Auth as default" during installation:**
+
+Use Laravel's standard `auth` middleware - it works automatically!
 
 ```php
 // routes/web.php
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['synapse.auth'])->group(function () {
+Route::middleware(['auth'])->group(function () {
+    Route::get('/dashboard', function () {
+        return view('dashboard');
+    });
+});
+```
+
+**If you did NOT override default auth:**
+
+Use the explicit `auth:synapse` middleware:
+
+```php
+Route::middleware(['auth:synapse'])->group(function () {
     Route::get('/dashboard', function () {
         return view('dashboard');
     });
@@ -180,13 +198,13 @@ Route::middleware(['synapse.auth'])->group(function () {
 
 ### Checking Permissions in Routes
 
-Use the `check.permission` middleware for fine-grained access control:
+Use the `permission` middleware for fine-grained access control:
 
 ```php
-Route::middleware(['synapse.auth', 'check.permission:blog.posts,create'])
+Route::middleware(['auth', 'permission:blog.posts,create'])
     ->get('/posts/create', [PostController::class, 'create']);
 
-Route::middleware(['synapse.auth', 'check.permission:blog.posts,update'])
+Route::middleware(['auth', 'permission:blog.posts,update'])
     ->put('/posts/{post}', [PostController::class, 'update']);
 ```
 
@@ -251,51 +269,63 @@ $permissions = Permission::getUserPermissions($user);
 
 ## Configuration
 
-### Publishing Configuration
+### Configuration File
 
-To customize the configuration, publish the config file:
+The installation command automatically creates `synapps/config/auth.json` with your chosen settings.
 
-```bash
-php artisan vendor:publish --tag=synapps-auth-config
+**Configuration Structure:**
+
+```json
+{
+    "override_default_auth": true,
+    "features": {
+        "registration": true,
+        "email_verification": true,
+        "two_factor": true,
+        "remember_me": true,
+        "password_reset": true
+    },
+    "security": {
+        "max_login_attempts": 5,
+        "block_duration_minutes": 30,
+        "require_otp_for_dev": true,
+        "otp_expiry_minutes": 10
+    },
+    "session": {
+        "lifetime": 120,
+        "expire_on_close": false
+    },
+    "routes": {
+        "prefix": "",
+        "middleware": ["web"]
+    }
+}
 ```
 
-This creates `config/synapps-auth.php`:
+### Accessing Configuration
+
+The auth configuration is merged into the Synapse config and accessible via `config('synapps.auth')`:
 
 ```php
-return [
-    'features' => [
-        'registration' => true,
-        'email_verification' => true,
-        'two_factor' => true,
-        'remember_me' => true,
-        'password_reset' => true,
-    ],
+// Check if feature is enabled
+if (config('synapps.auth.features.registration')) {
+    // Registration is enabled
+}
 
-    'security' => [
-        'max_login_attempts' => env('AUTH_MAX_LOGIN_ATTEMPTS', 5),
-        'block_duration_minutes' => env('AUTH_BLOCK_DURATION', 30),
-        'require_otp_for_dev' => true,
-    ],
+// Get security settings
+$maxAttempts = config('synapps.auth.security.max_login_attempts');
+$blockDuration = config('synapps.auth.security.block_duration_minutes');
 
-    'session' => [
-        'lifetime' => 120,
-        'expire_on_close' => false,
-    ],
-
-    'routes' => [
-        'prefix' => '',
-        'middleware' => ['web'],
-    ],
-];
+// Check if default auth is overridden
+$useDefaultAuth = config('synapps.auth.override_default_auth');
 ```
 
-### Environment Variables
+### Editing Configuration
 
-Add these to your `.env` file:
+You can manually edit `synapps/config/auth.json` to change settings. After editing, clear the config cache:
 
-```env
-AUTH_MAX_LOGIN_ATTEMPTS=5
-AUTH_BLOCK_DURATION=30
+```bash
+php artisan config:clear
 ```
 
 ## Usage

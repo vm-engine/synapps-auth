@@ -854,7 +854,7 @@ Permission::registerModulePermissions('blog', [
 Ensures user is authenticated.
 
 ```php
-Route::middleware(['synapse.auth'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     // Protected routes
 });
 ```
@@ -867,11 +867,11 @@ Checks user has specific permission.
 
 ```php
 // Single permission
-Route::middleware(['check.permission:blog.posts,create'])
+Route::middleware(['permission:blog.posts,create'])
     ->post('/posts', [PostController::class, 'store']);
 
 // Multiple permissions (OR)
-Route::middleware(['check.permission:blog.posts,update|blog.posts,delete'])
+Route::middleware(['permission:blog.posts,update|blog.posts,delete'])
     ->get('/posts/{id}/edit', [PostController::class, 'edit']);
 ```
 
@@ -882,7 +882,7 @@ Route::middleware(['check.permission:blog.posts,update|blog.posts,delete'])
 Prevents blocked users from accessing routes.
 
 ```php
-Route::middleware(['synapse.auth', 'check.blocked'])
+Route::middleware(['auth', 'check.blocked'])
     ->group(function () {
         // Routes that blocked users can't access
     });

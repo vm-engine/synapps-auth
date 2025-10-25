@@ -89,7 +89,7 @@ $userRole = Role::where('slug', 'user')->first();
 $user->roles()->attach($userRole);
 
 // Send verification email (if enabled)
-if (config('synapps-auth.features.email_verification')) {
+if (config('synapps.auth.features.email_verification')) {
     $user->sendEmailVerificationNotification();
 }
 ```
@@ -148,10 +148,10 @@ Protect routes requiring authentication:
 // Single route
 Route::get('/dashboard', function () {
     return view('dashboard');
-})->middleware('synapse.auth');
+})->middleware('auth');
 
 // Route group
-Route::middleware(['synapse.auth'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::get('/settings', [SettingsController::class, 'index']);
 });
@@ -161,7 +161,7 @@ class DashboardController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('synapse.auth');
+        $this->middleware('auth');
     }
 }
 ```
@@ -172,17 +172,17 @@ Protect routes with specific permissions:
 
 ```php
 // Single permission
-Route::middleware(['synapse.auth', 'check.permission:blog.posts,create'])
+Route::middleware(['auth', 'permission:blog.posts,create'])
     ->get('/posts/create', [PostController::class, 'create']);
 
 // Multiple permissions (any match)
 Route::middleware([
-    'synapse.auth',
-    'check.permission:blog.posts,update|blog.posts,delete'
+    'auth',
+    'permission:blog.posts,update|blog.posts,delete'
 ])->get('/posts/{id}/edit', [PostController::class, 'edit']);
 
 // Module-level permission
-Route::middleware(['synapse.auth', 'check.permission:admin.*,read'])
+Route::middleware(['auth', 'permission:admin.*,read'])
     ->prefix('admin')
     ->group(function () {
         // All admin routes
@@ -215,7 +215,7 @@ class CheckRole
 })
 
 // Use in routes
-Route::middleware(['synapse.auth', 'role:admin'])
+Route::middleware(['auth', 'role:admin'])
     ->get('/admin', [AdminController::class, 'index']);
 ```
 
