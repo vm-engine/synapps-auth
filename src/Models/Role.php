@@ -77,8 +77,12 @@ class Role extends Model
      * Check if this role is higher level than another role.
      * Lower level numbers mean higher privilege (dev = 0 is highest).
      */
-    public function isHigherThan(Role $role): bool
+    public function isHigherThan(Role|string $role): bool
     {
+        if (is_string($role)) {
+            $role = Role::where('slug', $role)->first();
+        }
+
         return $this->level < $role->level;
     }
 
@@ -131,9 +135,12 @@ class Role extends Model
         // If this role is based on another, include those permissions
         if ($this->based_on_id && $this->basedOn) {
             $inheritedPermissions = $this->basedOn->getAllPermissions();
-            $permissions = $permissions->merge($inheritedPermissions)->unique(function ($permission) {
-                return $permission->module_slug . '.' . $permission->feature_slug . '.' . $permission->sub_feature_slug;
-            });
+            $permissions = $permissions->merge($inheritedPermissions)
+                ->unique(function ($permission) {
+                    return $permission->module_slug.'.'.$permission->feature_slug
+                        .($permission->sub_feature_slug
+                            ? '.'.$permission->sub_feature_slug : '');
+                });
         }
 
         return $permissions;

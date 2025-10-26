@@ -103,6 +103,11 @@ class User extends Authenticatable
         return $this->roles()->pluck('slug')->toArray();
     }
 
+    public function isDev(): bool
+    {
+        return $this->hasRole('dev');
+    }
+
     /**
      * Check if user can perform an action on a module feature.
      *
@@ -111,6 +116,18 @@ class User extends Authenticatable
      */
     public function can($abilities, $arguments = []): bool
     {
+        // Dev role bypasses all permission checks
+        if ($this->isDev()) {
+            return true;
+        }
+
+        // Get all user's roles
+        $roles = $this->roles;
+
+        if ($roles->isEmpty()) {
+            return false;
+        }
+
         $abilityArray = explode('.', $abilities);
 
         // Parse abilities string
@@ -123,24 +140,25 @@ class User extends Authenticatable
             return false; // Invalid format
         }
 
-        // Dev role bypasses all permission checks
-        if ($this->hasRole('dev')) {
-            return true;
-        }
-
-        // Get all user's roles
-        $roles = $this->roles;
-
-        if ($roles->isEmpty()) {
-            return false;
-        }
+        $roleIds = $roles->pluck('id')->toArray();
 
         // Check if any of the user's roles have the required permission
-        foreach ($roles as $role) {
-            if ($role->hasPermission($module, $feature, $action, $subFeature)) {
-                return true;
-            }
+        if (
+            RolePermission::whereIn('role_id', $roleIds)
+                ->where('module_slug', $module)
+                ->where('feature_slug', $feature)
+                ->where('sub_feature_slug', $subFeature)
+                ->where('can_'.$action, true)
+                ->exists()
+        ) {
+            return true;
         }
+        // Old checking, no need to check parent roles
+        // foreach ($roles as $role) {
+        //     if ($role->hasPermission($module, $feature, $action, $subFeature)) {
+        //         return true;
+        //     }
+        // }
 
         return false;
     }

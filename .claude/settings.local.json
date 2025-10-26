@@ -2,7 +2,10 @@
   "permissions": {
     "allow": [
       "Read(//d/Data/Works/Internal/vm-engine/laravel/synapps/modules/**)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Read(//d/Data/Works/Internal/vm-engine/laravel/**)"
     ]
   },
   "enableAllProjectMcpServers": true,

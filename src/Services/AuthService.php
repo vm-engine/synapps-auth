@@ -1,0 +1,235 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VmEngine\SynAuth\Services;
+
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use VmEngine\SynAuth\Models\LoginAttempt;
+use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Models\UserActivity;
+
+class AuthService
+{
+    /**
+     * Attempt to authenticate a user.
+     */
+    public function login(string $email, string $password, bool $remember = false): array
+    {
+        $user = User::where('email', $email)->first();
+
+        // Check if user exists
+        if (! $user) {
+            $this->recordFailedAttempt($email, 'user_not_found');
+
+            return [
+                'success' => false,
+                'message' => 'Invalid credentials.',
+                'error' => 'invalid_credentials',
+            ];
+        }
+
+        // Check if account is blocked
+        if ($user->isBlocked()) {
+            $this->recordFailedAttempt($email, 'account_blocked', $user->id);
+
+            return [
+                'success' => false,
+                'message' => 'Your account has been temporarily blocked due to too many failed login attempts. Please try again later.',
+                'error' => 'account_blocked',
+                'blocked_until' => $user->blocked_until,
+            ];
+        }
+
+        // Verify password
+        if (! Hash::check($password, $user->password)) {
+            $this->handleFailedLogin($user, $email, 'invalid_password');
+
+            return [
+                'success' => false,
+                'message' => 'Invalid credentials.',
+                'error' => 'invalid_credentials',
+                'attempts_remaining' => $this->getAttemptsRemaining($user),
+            ];
+        }
+
+        // Check if 2FA is enabled
+        if ($user->two_factor_enabled) {
+            return [
+                'success' => false,
+                'requires_2fa' => true,
+                'user_id' => $user->id,
+                'message' => 'Two-factor authentication required.',
+            ];
+        }
+
+        // Successful login
+        $this->handleSuccessfulLogin($user, $email, $remember);
+
+        return [
+            'success' => true,
+            'message' => 'Login successful.',
+            'user' => $user,
+        ];
+    }
+
+    /**
+     * Verify 2FA code and complete login.
+     */
+    public function verify2FA(int $userId, string $code, bool $remember = false): array
+    {
+        $user = User::find($userId);
+
+        if (! $user) {
+            return [
+                'success' => false,
+                'message' => 'User not found.',
+                'error' => 'user_not_found',
+            ];
+        }
+
+        if (! $user->two_factor_enabled) {
+            return [
+                'success' => false,
+                'message' => 'Two-factor authentication is not enabled.',
+                'error' => '2fa_not_enabled',
+            ];
+        }
+
+        // Verify the 2FA code
+        if ($user->two_factor_secret !== $code) {
+            $this->recordFailedAttempt($user->email, 'invalid_2fa_code', $user->id);
+
+            return [
+                'success' => false,
+                'message' => 'Invalid verification code.',
+                'error' => 'invalid_2fa_code',
+            ];
+        }
+
+        // Complete login
+        $this->handleSuccessfulLogin($user, $user->email, $remember);
+
+        return [
+            'success' => true,
+            'message' => 'Login successful.',
+            'user' => $user,
+        ];
+    }
+
+    /**
+     * Logout the current user.
+     */
+    public function logout(): void
+    {
+        $user = Auth::user();
+
+        if ($user) {
+            $this->logActivity($user->id, 'logout', 'User logged out');
+        }
+
+        Auth::logout();
+
+        request()->session()->invalidate();
+        request()->session()->regenerateToken();
+    }
+
+    /**
+     * Handle successful login.
+     */
+    protected function handleSuccessfulLogin(User $user, string $email, bool $remember): void
+    {
+        // Reset failed login attempts
+        $user->failed_login_attempts = 0;
+        $user->save();
+
+        // Record successful login attempt
+        $this->recordSuccessfulAttempt($email, $user->id);
+
+        // Log activity
+        $this->logActivity($user->id, 'login', 'User logged in successfully');
+
+        // Authenticate user
+        Auth::login($user, $remember);
+
+        request()->session()->regenerate();
+    }
+
+    /**
+     * Handle failed login.
+     */
+    protected function handleFailedLogin(User $user, string $email, string $reason): void
+    {
+        $user->increment('failed_login_attempts');
+
+        $maxAttempts = config('synapps.auth.max_login_attempts', 5);
+        $blockDuration = config('synapps.auth.block_duration_minutes', 30);
+
+        // Block account if max attempts reached
+        if ($user->failed_login_attempts >= $maxAttempts) {
+            $user->block($blockDuration);
+            $this->recordFailedAttempt($email, 'account_blocked_after_max_attempts', $user->id);
+            $this->logActivity($user->id, 'account_blocked', "Account blocked after {$maxAttempts} failed login attempts");
+        } else {
+            $this->recordFailedAttempt($email, $reason, $user->id);
+        }
+    }
+
+    /**
+     * Record successful login attempt.
+     */
+    protected function recordSuccessfulAttempt(string $email, int $userId): void
+    {
+        LoginAttempt::create([
+            'email' => $email,
+            'user_id' => $userId,
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+            'successful' => true,
+            'attempted_at' => now(),
+        ]);
+    }
+
+    /**
+     * Record failed login attempt.
+     */
+    protected function recordFailedAttempt(string $email, string $reason, ?int $userId = null): void
+    {
+        LoginAttempt::create([
+            'email' => $email,
+            'user_id' => $userId,
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+            'successful' => false,
+            'failure_reason' => $reason,
+            'attempted_at' => now(),
+        ]);
+    }
+
+    /**
+     * Log user activity.
+     */
+    protected function logActivity(int $userId, string $action, string $description): void
+    {
+        UserActivity::create([
+            'user_id' => $userId,
+            'action' => $action,
+            'module' => 'auth',
+            'feature' => 'authentication',
+            'description' => $description,
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+        ]);
+    }
+
+    /**
+     * Get remaining login attempts for a user.
+     */
+    protected function getAttemptsRemaining(User $user): int
+    {
+        $maxAttempts = config('synapps.auth.max_login_attempts', 5);
+
+        return max(0, $maxAttempts - $user->failed_login_attempts);
+    }
+}

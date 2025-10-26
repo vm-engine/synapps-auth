@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VmEngine\SynAuth\Livewire;
+
+use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use VmEngine\SynAuth\Services\AuthService;
+
+#[Layout('synauth::layouts.guest')]
+#[Title('Login')]
+class Login extends Component
+{
+    public string $email = '';
+
+    public string $password = '';
+
+    public bool $remember = false;
+
+    public bool $showPassword = false;
+
+    public bool $requires2FA = false;
+
+    public ?int $pendingUserId = null;
+
+    public string $twoFactorCode = '';
+
+    public ?string $errorMessage = null;
+
+    public ?int $attemptsRemaining = null;
+
+    public function mount(): void
+    {
+        // Redirect if already authenticated
+        if (auth()->check()) {
+            $this->redirect(config('synapps.auth.redirect_after_login', '/dashboard'), navigate: true);
+        }
+    }
+
+    /**
+     * Attempt to log the user in.
+     */
+    public function login(AuthService $authService): void
+    {
+        $this->validate([
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $this->errorMessage = null;
+        $this->attemptsRemaining = null;
+
+        $result = $authService->login($this->email, $this->password, $this->remember);
+
+        if ($result['success']) {
+            session()->flash('success', $result['message']);
+            $this->redirect(config('synapps.auth.redirect_after_login', '/dashboard'), navigate: true);
+
+            return;
+        }
+
+        // Handle 2FA requirement
+        if (isset($result['requires_2fa']) && $result['requires_2fa']) {
+            $this->requires2FA = true;
+            $this->pendingUserId = $result['user_id'];
+
+            return;
+        }
+
+        // Handle errors
+        $this->errorMessage = $result['message'];
+
+        if (isset($result['attempts_remaining'])) {
+            $this->attemptsRemaining = $result['attempts_remaining'];
+        }
+
+        // Clear password on failed login
+        $this->password = '';
+    }
+
+    /**
+     * Verify 2FA code and complete login.
+     */
+    public function verify2FA(AuthService $authService): void
+    {
+        $this->validate([
+            'twoFactorCode' => ['required', 'string', 'size:6'],
+        ]);
+
+        $this->errorMessage = null;
+
+        $result = $authService->verify2FA($this->pendingUserId, $this->twoFactorCode, $this->remember);
+
+        if ($result['success']) {
+            session()->flash('success', $result['message']);
+            $this->redirect(config('synapps.auth.redirect_after_login', '/dashboard'), navigate: true);
+
+            return;
+        }
+
+        $this->errorMessage = $result['message'];
+        $this->twoFactorCode = '';
+    }
+
+    /**
+     * Cancel 2FA and go back to login.
+     */
+    public function cancel2FA(): void
+    {
+        $this->requires2FA = false;
+        $this->pendingUserId = null;
+        $this->twoFactorCode = '';
+        $this->errorMessage = null;
+        $this->password = '';
+    }
+
+    /**
+     * Toggle password visibility.
+     */
+    public function togglePasswordVisibility(): void
+    {
+        $this->showPassword = ! $this->showPassword;
+    }
+
+    /**
+     * Render the component.
+     */
+    public function render(): View
+    {
+        return view('synauth::livewire.login');
+    }
+}
