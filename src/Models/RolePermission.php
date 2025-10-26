@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -116,33 +117,37 @@ class RolePermission extends Model
     /**
      * Scope query to specific role.
      */
-    public function scopeForRole($query, int $roleId)
+    #[Scope]
+    public function forRole($query, int $roleId)
     {
-        return $query->where('role_id', $roleId);
+        $query->where('role_id', $roleId);
     }
 
     /**
      * Scope query to module.
      */
-    public function scopeForModule($query, string $module)
+    #[Scope]
+    public function forModule($query, string $module)
     {
-        return $query->where('module_slug', $module);
+        $query->where('module_slug', $module);
     }
 
     /**
      * Scope query to feature.
      */
-    public function scopeForFeature($query, string $feature)
+    #[Scope]
+    public function forFeature($query, string $feature)
     {
-        return $query->where('feature_slug', $feature);
+        $query->where('feature_slug', $feature);
     }
 
     /**
      * Scope query to specific action.
      */
-    public function scopeWithAction($query, string $action)
+    #[Scope]
+    public function withAction($query, string $action)
     {
-        return $query->where('can_' . $action, true);
+        $query->where('can_' . $action, true);
     }
 
     /**

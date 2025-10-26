@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -52,40 +53,45 @@ class UserActivity extends Model
     /**
      * Scope query to specific user.
      */
-    public function scopeForUser($query, int $userId)
+    #[Scope]
+    public function forUser($query, int $userId)
     {
-        return $query->where('user_id', $userId);
+        $query->where('user_id', $userId);
     }
 
     /**
      * Scope query to specific module.
      */
-    public function scopeForModule($query, string $module)
+    #[Scope]
+    public function forModule($query, string $module)
     {
-        return $query->where('module', $module);
+        $query->where('module', $module);
     }
 
     /**
      * Scope query to specific feature.
      */
-    public function scopeForFeature($query, string $feature)
+    #[Scope]
+    public function forFeature($query, string $feature)
     {
-        return $query->where('feature', $feature);
+        $query->where('feature', $feature);
     }
 
     /**
      * Scope query to specific action.
      */
-    public function scopeForAction($query, string $action)
+    #[Scope]
+    public function forAction($query, string $action)
     {
-        return $query->where('action', $action);
+        $query->where('action', $action);
     }
 
     /**
      * Scope query to recent activities.
      */
-    public function scopeRecent($query, int $limit = 10)
+    #[Scope]
+    public function recent($query, int $limit = 10)
     {
-        return $query->latest()->limit($limit);
+        $query->latest()->limit($limit);
     }
 }

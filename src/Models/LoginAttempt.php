@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -52,40 +53,45 @@ class LoginAttempt extends Model
     /**
      * Scope query to specific email.
      */
-    public function scopeForEmail($query, string $email)
+    #[Scope]
+    public function forEmail($query, string $email)
     {
-        return $query->where('email', $email);
+        $query->where('email', $email);
     }
 
     /**
      * Scope query to failed attempts.
      */
-    public function scopeFailed($query)
+    #[Scope]
+    public function failed($query)
     {
-        return $query->where('successful', false);
+        $query->where('successful', false);
     }
 
     /**
      * Scope query to successful attempts.
      */
-    public function scopeSuccessful($query)
+    #[Scope]
+    public function successful($query)
     {
-        return $query->where('successful', true);
+        $query->where('successful', true);
     }
 
     /**
      * Scope query to recent attempts within specified minutes.
      */
-    public function scopeRecent($query, int $minutes = 30)
+    #[Scope]
+    public function recent($query, int $minutes = 30)
     {
-        return $query->where('attempted_at', '>=', now()->subMinutes($minutes));
+        $query->where('attempted_at', '>=', now()->subMinutes($minutes));
     }
 
     /**
      * Scope query to specific IP address.
      */
-    public function scopeFromIp($query, string $ipAddress)
+    #[Scope]
+    public function fromIp($query, string $ipAddress)
     {
-        return $query->where('ip_address', $ipAddress);
+        $query->where('ip_address', $ipAddress);
     }
 }
