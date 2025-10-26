@@ -37,40 +37,39 @@ class RolePermissionsTableSeeder extends Seeder
     }
 
     /**
-     * Seed admin role permissions with full CRUD access to auth module.
+     * Seed admin role permissions from ACL configuration.
+     * Admin gets full access to all features defined in module ACL.
      */
     private function seedAdminPermissions(Role $role): void
     {
-        $permissions = [
-            // Full CRUD on users
-            ['module_slug' => 'auth', 'feature_slug' => 'users', 'sub_feature_slug' => null, 'can_create' => true, 'can_read' => true, 'can_update' => true, 'can_delete' => true],
+        $acl = $this->loadAcl();
 
-            // Full CRUD on roles
-            ['module_slug' => 'auth', 'feature_slug' => 'roles', 'sub_feature_slug' => null, 'can_create' => true, 'can_read' => true, 'can_update' => true, 'can_delete' => true],
+        foreach ($acl as $moduleSlug => $features) {
+            foreach ($features as $featureSlug => $featureData) {
+                // Create main feature permission with full CRUD
+                $this->createPermission(
+                    role: $role,
+                    module: $moduleSlug,
+                    feature: $featureSlug,
+                    subFeature: null,
+                    acl: $featureData,
+                    fullAccess: true  // Admin gets full access
+                );
 
-            // Read-only on login attempts
-            ['module_slug' => 'auth', 'feature_slug' => 'login-attempts', 'sub_feature_slug' => null, 'can_create' => false, 'can_read' => true, 'can_update' => false, 'can_delete' => false],
-
-            // Read-only on user activities
-            ['module_slug' => 'auth', 'feature_slug' => 'user-activities', 'sub_feature_slug' => null, 'can_create' => false, 'can_read' => true, 'can_update' => false, 'can_delete' => false],
-
-            // Read and update settings
-            ['module_slug' => 'auth', 'feature_slug' => 'settings', 'sub_feature_slug' => null, 'can_create' => false, 'can_read' => true, 'can_update' => true, 'can_delete' => false],
-
-            // Read and update profile
-            ['module_slug' => 'auth', 'feature_slug' => 'profile', 'sub_feature_slug' => null, 'can_create' => false, 'can_read' => true, 'can_update' => true, 'can_delete' => false],
-        ];
-
-        foreach ($permissions as $permission) {
-            RolePermission::firstOrCreate(
-                [
-                    'role_id' => $role->id,
-                    'module_slug' => $permission['module_slug'],
-                    'feature_slug' => $permission['feature_slug'],
-                    'sub_feature_slug' => $permission['sub_feature_slug'],
-                ],
-                $permission
-            );
+                // Create sub-feature permissions if they exist
+                if (isset($featureData['sub']) && is_array($featureData['sub'])) {
+                    foreach ($featureData['sub'] as $subFeatureSlug => $subFeatureData) {
+                        $this->createPermission(
+                            role: $role,
+                            module: $moduleSlug,
+                            feature: $featureSlug,
+                            subFeature: $subFeatureSlug,
+                            acl: $subFeatureData,
+                            fullAccess: true  // Admin gets full access
+                        );
+                    }
+                }
+            }
         }
     }
 
@@ -113,6 +112,86 @@ class RolePermissionsTableSeeder extends Seeder
                 'can_update' => false,
                 'can_delete' => false,
             ]
+        );
+    }
+
+    /**
+     * Load ACL configuration from compiled file or module.json.
+     */
+    private function loadAcl(): array
+    {
+        // Check if compiled ACL file exists (created by config:cache)
+        $aclFile = synapps_path('config/compiled/acl.json');
+
+        if (File::exists($aclFile)) {
+            $aclData = json_decode(File::get($aclFile), true);
+
+            if ($aclData) {
+                return $aclData;
+            }
+        }
+
+        // Fallback: Load from auth module.json directly
+        return $this->loadFromModuleJson();
+    }
+
+    /**
+     * Fallback: Load ACL from auth module.json directly.
+     */
+    private function loadFromModuleJson(): array
+    {
+        $moduleJsonPath = __DIR__ . '/../../module.json';
+
+        if (! File::exists($moduleJsonPath)) {
+            $this->command->warn('module.json not found. Skipping permission seeding.');
+
+            return [];
+        }
+
+        $moduleData = json_decode(File::get($moduleJsonPath), true);
+
+        if (! isset($moduleData['acl']) || ! is_array($moduleData['acl'])) {
+            return [];
+        }
+
+        $moduleSlug = $moduleData['id'] ?? 'auth';
+
+        // Return ACL in same format as compiled ACL
+        return [$moduleSlug => $moduleData['acl']];
+    }
+
+    /**
+     * Create a role permission from ACL data.
+     */
+    private function createPermission(
+        Role $role,
+        string $module,
+        string $feature,
+        ?string $subFeature,
+        array $acl,
+        bool $fullAccess = false
+    ): void {
+        // If fullAccess is true, grant all available actions from ACL
+        // Otherwise, only grant actions that are enabled in ACL
+        $permissionData = [
+            'role_id' => $role->id,
+            'module_slug' => $module,
+            'feature_slug' => $feature,
+            'sub_feature_slug' => $subFeature,
+            'can_create' => $fullAccess ? (bool) ($acl['create'] ?? 0) : false,
+            'can_read' => $fullAccess ? (bool) ($acl['read'] ?? 0) : false,
+            'can_update' => $fullAccess ? (bool) ($acl['update'] ?? 0) : false,
+            'can_delete' => $fullAccess ? (bool) ($acl['delete'] ?? 0) : false,
+        ];
+
+        RolePermission::firstOrCreate(
+            [
+                'role_id' => $role->id,
+                'module_slug' => $module,
+                'feature_slug' => $feature,
+                'sub_feature_slug' => $subFeature,
+            ],
+            $permissionData
         );
     }
 }
