@@ -29,11 +29,6 @@ class SynAuthServiceProvider extends ServiceProvider
             __DIR__.'/../resources/views' => resource_path('views/vendor/synauth'),
         ], 'synauth-views');
 
-        // Publish config
-        $this->publishes([
-            __DIR__.'/../config/synauth.php' => config_path('synauth.php'),
-        ], 'synauth-config');
-
         // Publish migrations
         $this->publishes([
             __DIR__.'/../database/migrations' => database_path('migrations'),
@@ -52,12 +47,6 @@ class SynAuthServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // Merge config
-        $this->mergeConfigFrom(
-            __DIR__.'/../config/synauth.php',
-            'synauth'
-        );
-
         // Register commands
         $this->commands([
             SynAuthInstall::class,
