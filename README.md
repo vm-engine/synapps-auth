@@ -102,7 +102,7 @@ composer require vm-engine/synapps-auth
 ### Step 2: Run Installation Command
 
 ```bash
-php artisan synapse:auth:install
+php artisan synauth:install
 ```
 
 This interactive command will:
@@ -159,7 +159,15 @@ This interactive command will:
 php artisan synapse:discover
 ```
 
-### Step 4: Run Migrations (if not done by installer)
+### Step 4: Compile Configuration (includes ACL)
+
+```bash
+php artisan config:cache
+```
+
+This compiles all module ACLs into `synapps/config/compiled/acl.json`.
+
+### Step 5: Run Migrations (if not done by installer)
 
 ```bash
 php artisan migrate

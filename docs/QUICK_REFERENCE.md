@@ -6,9 +6,9 @@ Quick reference for common tasks in the Synapse Authentication Module.
 
 ```bash
 composer require vm-engine/synapps-auth
-php artisan synapse:auth:install
+php artisan synauth:install
 php artisan synapse:discover
-php artisan migrate
+php artisan config:cache  # Compile ACL from all modules
 ```
 
 ## Basic Usage
@@ -322,10 +322,13 @@ config('synapps.auth.features.two_factor'); // true/false
 
 ```bash
 # Install auth module
-php artisan synapse:auth:install
+php artisan synauth:install
 
 # Discover modules
 php artisan synapse:discover
+
+# Compile configuration (includes ACL)
+php artisan config:cache
 
 # Clear caches
 php artisan config:clear

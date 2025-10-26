@@ -1,0 +1,604 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+This is the **synapps-auth** package - a comprehensive Laravel 12 authentication module built for the Synapse modular architecture. It provides authentication, authorization, two-factor authentication (2FA), access control lists (ACL), and role-based permission management.
+
+**Package Name:** `vm-engine/synapps-auth`
+**Type:** Laravel Package for Synapse modular system
+**Requirements:** PHP 8.2+, Laravel 12.x, Livewire 3.x, vm-engine/synapse ^1.0
+
+## Current Development Status
+
+**Important:** This package is currently in the **documentation phase**. The comprehensive documentation has been completed and committed, but the actual implementation code files (src/, tests/, resources/, routes/, etc.) have **not yet been committed** to the repository.
+
+When implementing features:
+1. Follow the architecture defined in `docs/ARCHITECTURE.md`
+2. Reference the API specifications in `docs/API.md`
+3. Use the patterns described in `docs/USAGE.md`
+4. Adhere to the database schema in `docs/ARCHITECTURE.md`
+
+## Development Commands
+
+### Installation & Setup
+```bash
+# For local development (add to root composer.json first)
+composer require vm-engine/synapps-auth @dev
+
+# Run interactive installer
+php artisan synauth:install
+
+# Discover modules
+php artisan synapse:discover
+
+# Run migrations (if not done by installer)
+php artisan migrate
+```
+
+### Testing
+```bash
+# Run all package tests
+./vendor/bin/pest packages/synapps-auth/tests
+
+# Run feature tests
+./vendor/bin/pest packages/synapps-auth/tests/Feature
+
+# Run browser tests (Pest Browser Testing with Playwright)
+./vendor/bin/pest packages/synapps-auth/tests/Browser
+
+# Run specific test
+./vendor/bin/pest --filter=test_user_can_login
+
+# Run with coverage
+./vendor/bin/pest --coverage
+```
+
+### Code Quality
+```bash
+# Fix code style
+./vendor/bin/pint
+
+# Check without fixing
+./vendor/bin/pint --test
+```
+
+### Development Workflow
+```bash
+# Clear caches during development
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+
+# After making changes to modules
+php artisan synapse:discover
+```
+
+## Architecture Overview
+
+### Layered Architecture
+
+The package follows a strict layered architecture:
+
+```
+Application Layer (Routes, Controllers, Livewire Components)
+    ↓
+Middleware Layer (SynapseAuth, CheckPermission, CheckBlocked)
+    ↓
+Service Layer (AuthService, AclService, TwoFactorService, RoleService)
+    ↓
+Model Layer (User, Role, Permission, AclRule, LoginAttempt, UserActivity)
+    ↓
+Database Layer (Migrations, Seeders, Factories)
+```
+
+### Key Components
+
+**Namespace:** `VmEngine\SynAuth\`
+
+**Models:**
+- `Models\User` - User with roles and permissions
+- `Models\Role` - Hierarchical roles with inheritance (level-based)
+- `Models\Permission` - Module-feature-action permissions with CRUD flags
+- `Models\AclRule` - Role-permission associations
+- `Models\LoginAttempt` - Security audit log
+- `Models\UserActivity` - User activity audit log
+
+**Services:**
+- `Services\AuthService` - Core authentication (login, logout, password reset)
+- `Services\AclService` - Permission checking and registration
+- `Services\TwoFactorService` - 2FA management (OTP via email)
+- `Services\RoleService` - Role management and hierarchy
+- `Services\ActivityLogService` - User activity logging
+
+**Middleware:**
+- `Middleware\SynapseAuth` - Authentication guard
+- `Middleware\CheckPermission` - Permission validation
+- `Middleware\CheckBlocked` - Block check for failed login attempts
+
+**Facades:**
+- `Facades\Auth` - Authentication facade
+- `Facades\Permission` - Permission checking facade
+
+**Helpers:**
+- `auth_user()` - Get authenticated user
+- `has_permission($module, $feature, $action)` - Check permission
+- `has_role($role)` - Check role
+- `is_dev()` - Check if user is dev/superuser
+
+**Blade Directives:**
+- `@canAccess('module.feature', 'action')` - Permission check
+- `@hasRole('role')` - Role check
+- `@isDev` - Dev role check
+
+### Database Schema
+
+**7 Main Tables:**
+1. `users` - User accounts with 2FA fields, blocking status
+2. `roles` - Hierarchical roles (level 0-10+, level 0 = dev/superuser)
+3. `role_permissions` - Permission rules defined per role with CRUD flags
+4. `role_user` - Pivot table (many-to-many users ↔ roles)
+5. `login_attempts` - Login security tracking (IP, user agent, success/fail)
+6. `user_activities` - Audit log with metadata
+7. `password_reset_tokens` - Password reset tokens
+
+### Permission System
+
+**Structure:** `module.feature.sub_feature[action]`
+
+**Examples:**
+- `blog.posts[create]` - Create posts in blog module
+- `blog.posts.categories[read]` - Read post categories
+- `ecommerce.products.variants[update]` - Update product variants
+
+**ACL Definition in module.json:**
+
+Each module defines its ACL structure in `module.json`:
+
+```json
+{
+    "acl": {
+        "feature-name": {
+            "label": "__module::acl.feature_name",
+            "create": 1,
+            "read": 1,
+            "update": 1,
+            "delete": 1,
+            "sub": {
+                "sub-feature-name": {
+                    "label": "__module::acl.sub_feature_name",
+                    "create": 1,
+                    "read": 1,
+                    "update": 1,
+                    "delete": 1
+                }
+            }
+        }
+    }
+}
+```
+
+**Compiled ACL:**
+- Synapse compiles all module ACLs into `synapps/config/compiled/acl.json`
+- This is generated when you run `php artisan config:cache`
+- The seeder loads permissions from this compiled file
+- Falls back to individual `module.json` if compiled file doesn't exist
+
+**Role-Based Permission System:**
+
+Each role has its own set of permission rules stored in the `role_permissions` table. Permissions are **granular per action** (create, read, update, delete).
+
+**Example:** Admin role with `auth.users` permission:
+```
+role_permissions table:
++----+---------+-------------+--------------+------------------+------------+----------+------------+------------+
+| id | role_id | module_slug | feature_slug | sub_feature_slug | can_create | can_read | can_update | can_delete |
++----+---------+-------------+--------------+------------------+------------+----------+------------+------------+
+| 1  | 2       | auth        | users        | null             | 1          | 1        | 1          | 1          |
+| 2  | 2       | auth        | roles        | null             | 1          | 1        | 1          | 1          |
+| 3  | 3       | auth        | profile      | null             | 0          | 1        | 1          | 0          |
+| 4  | 4       | auth        | profile      | null             | 0          | 1        | 0          | 0          |
++----+---------+-------------+--------------+------------------+------------+----------+------------+------------+
+```
+
+**Benefits:**
+- **Role-specific permissions** - Each role defines exactly what it can do
+- **Granular control** - Enable/disable individual CRUD actions per feature
+- **Simple UI** - Checkboxes in role form for each feature's actions
+- **Flexible** - Same feature can have different permissions for different roles
+
+**Role Form UI (Imagined):**
+```
+Auth Module:
+  □ Users
+    ☑ Create  ☑ Read  ☑ Update  ☑ Delete    (Admin role)
+  □ Roles
+    ☑ Create  ☑ Read  ☑ Update  ☑ Delete    (Admin role)
+  □ Profile
+    ☐ Create  ☑ Read  ☑ Update  ☐ Delete    (User role)
+    ☐ Create  ☑ Read  ☐ Update  ☐ Delete    (Guest role - read-only)
+```
+
+**Creating Role Permissions:**
+```php
+use VmEngine\SynAuth\Models\{Role, RolePermission};
+
+// Admin role: Full CRUD on users
+RolePermission::create([
+    'role_id' => $adminRole->id,
+    'module_slug' => 'auth',
+    'feature_slug' => 'users',
+    'can_create' => true,
+    'can_read' => true,
+    'can_update' => true,
+    'can_delete' => true,
+]);
+
+// User role: Read and update profile only
+RolePermission::create([
+    'role_id' => $userRole->id,
+    'module_slug' => 'auth',
+    'feature_slug' => 'profile',
+    'can_create' => false,
+    'can_read' => true,
+    'can_update' => true,
+    'can_delete' => false,
+]);
+```
+
+**Permission Resolution:**
+1. Dev role (level 0) bypasses all checks (returns true)
+2. Check user's roles for matching permissions
+3. Each action is checked individually against ACL rules
+4. Permissions inherit through role hierarchy (based_on_id)
+
+### Role Hierarchy
+
+Roles have numeric levels (0-10+):
+- **Level 0:** Dev/superuser role (special protected role)
+- **Higher levels:** More restricted access
+- **Inheritance:** Roles can be based on other roles (`based_on_id`)
+- **Dev Role:** Always has all permissions, mandatory 2FA requirement
+
+### Authentication Flow
+
+1. User submits credentials (email + password)
+2. Validate input
+3. Check if user is blocked (`blocked_until` timestamp)
+4. Verify password hash
+5. Track login attempt (success/fail)
+6. Block user after max failed attempts (configurable, default: 5)
+7. Check if 2FA required (dev role OR user has 2FA enabled)
+8. Send OTP via email if required (expires in 10 minutes by default)
+9. Verify OTP code
+10. Create session and log activity
+11. Redirect to dashboard
+
+### Configuration System
+
+**File:** `synapps/config/auth.json`
+
+Created by installer command, merged into `config('synapps.auth')`:
+
+```json
+{
+    "override_default_auth": true,
+    "features": {
+        "registration": true,
+        "email_verification": true,
+        "two_factor": true,
+        "remember_me": true,
+        "password_reset": true
+    },
+    "security": {
+        "max_login_attempts": 5,
+        "block_duration_minutes": 30,
+        "require_otp_for_dev": true,
+        "otp_expiry_minutes": 10
+    },
+    "session": {
+        "lifetime": 120,
+        "expire_on_close": false
+    },
+    "routes": {
+        "prefix": "",
+        "middleware": ["web"]
+    }
+}
+```
+
+Access via: `config('synapps.auth.{key}')`
+
+## Key Features Implementation
+
+### 1. Complete Authentication System
+- Login with remember me
+- Registration with validation
+- Email verification (resend capability)
+- Password reset via email tokens
+- Logout and session management
+
+### 2. Two-Factor Authentication (2FA)
+- OTP-based (6-digit codes)
+- Email delivery via notifications
+- Configurable expiry (default: 10 minutes)
+- Mandatory for dev role users
+- Optional per-user enable/disable
+
+### 3. Security Features
+- Login attempt tracking
+- Automatic account blocking (configurable duration)
+- IP address and user agent logging
+- Activity audit log with metadata
+- Password hashing (bcrypt)
+- CSRF protection via Laravel
+
+### 4. Access Control List (ACL)
+- Module-feature-action structure
+- CRUD permissions
+- Wildcard support
+- Permission caching for performance
+- Module permission registration API
+
+### 5. Role-Based Access Control (RBAC)
+- Hierarchical roles with levels
+- Role inheritance via `based_on_id`
+- Many-to-many user-role relationships
+- Special dev role with superuser access
+- Role management UI (Livewire)
+
+### 6. User Management
+- CRUD operations for users
+- Bulk operations support
+- User search and filtering
+- Block/unblock functionality
+- Role assignment
+- Activity log viewing
+
+### 7. Administrative Tools
+- Blocked logins management (dev only)
+- Auth configuration interface (dev only)
+- Activity log viewer with filters (dev only)
+- Failed login attempt reset
+
+## Development Patterns
+
+### Creating New Features
+
+When implementing new features for this package:
+
+1. **Service Layer First** - Create service class in `src/Services/`
+2. **Model & Migration** - Create Eloquent model and migration
+3. **Routes** - Add to `routes/web.php` or `routes/api.php`
+4. **Livewire Components** - Create in `src/Livewire/` for UI
+5. **Views** - Add to `resources/views/livewire/`
+6. **Tests** - Create feature and browser tests
+7. **Factories** - Create factories for testing
+8. **Documentation** - Update relevant docs
+
+### Creating Role Permissions
+
+**Example: Blog module with different permission levels**
+
+```php
+use VmEngine\SynAuth\Models\{Role, RolePermission};
+
+// Create roles
+$admin = Role::create(['name' => 'Admin', 'slug' => 'admin', 'level' => 5]);
+$editor = Role::create(['name' => 'Editor', 'slug' => 'editor', 'level' => 8]);
+$viewer = Role::create(['name' => 'Viewer', 'slug' => 'viewer', 'level' => 10]);
+
+// Admin: Full CRUD access to blog posts
+RolePermission::create([
+    'role_id' => $admin->id,
+    'module_slug' => 'blog',
+    'feature_slug' => 'posts',
+    'can_create' => true,
+    'can_read' => true,
+    'can_update' => true,
+    'can_delete' => true,
+]);
+
+// Editor: Can create, read, and update posts (but not delete)
+RolePermission::create([
+    'role_id' => $editor->id,
+    'module_slug' => 'blog',
+    'feature_slug' => 'posts',
+    'can_create' => true,
+    'can_read' => true,
+    'can_update' => true,
+    'can_delete' => false,  // No delete permission
+]);
+
+// Viewer: Read-only access
+RolePermission::create([
+    'role_id' => $viewer->id,
+    'module_slug' => 'blog',
+    'feature_slug' => 'posts',
+    'can_create' => false,
+    'can_read' => true,
+    'can_update' => false,
+    'can_delete' => false,
+]);
+```
+
+**Result:**
+- **Admin** can: create, read, update, delete posts ✅✅✅✅
+- **Editor** can: create, read, update posts (but not delete) ✅✅✅❌
+- **Viewer** can: only read posts ✅❌❌❌
+
+**Checking Permissions:**
+```php
+// User with editor role
+$user->can('blog.posts.create'); // ✅ true
+$user->can('blog.posts.read');   // ✅ true
+$user->can('blog.posts.update'); // ✅ true
+$user->can('blog.posts.delete'); // ❌ false
+```
+
+### View Fallback System
+
+Views use a fallback pattern:
+1. **Application-level:** `resources/views/vendor/synapps-auth/`
+2. **Package-level:** `vendor/vm-engine/synapps-auth/resources/views/`
+
+Use in Livewire: `view('synapps-auth::livewire.login')`
+
+### Testing Approach
+
+- **Feature Tests:** Test authentication flows, permission checks, role management
+- **Browser Tests:** Test UI interactions using Pest Browser Testing (Playwright)
+- **Unit Tests:** Test services, models, helpers in isolation
+- **Use RefreshDatabase trait** for database tests
+- **Use factories** for test data generation
+- **Target 80%+ coverage**, 100% for critical security paths
+
+### Middleware Usage
+
+```php
+// Protect routes with auth
+Route::middleware(['auth'])->group(function () {
+    // Protected routes
+});
+
+// Check specific permission
+Route::middleware(['permission:blog.posts,create'])
+    ->post('/posts', [PostController::class, 'store']);
+
+// Multiple permissions (OR logic)
+Route::middleware(['permission:blog.posts,update|blog.posts,delete'])
+    ->get('/posts/{id}/edit', [PostController::class, 'edit']);
+```
+
+## Important Implementation Notes
+
+### Security Considerations
+
+1. **Always validate user input** in form requests
+2. **Check permissions in controllers** even with middleware
+3. **Log sensitive actions** using ActivityLogService
+4. **Hash passwords** with bcrypt before storing
+5. **Rate limit** login attempts (handled automatically)
+6. **Verify OTP** within expiry window
+7. **Block users** after max failed attempts
+8. **Use CSRF protection** on all forms
+
+### Dev Role Special Handling
+
+The dev role (level 0) is special:
+- Always has all permissions (bypasses ACL checks)
+- Cannot be deleted or demoted
+- Mandatory 2FA requirement
+- Access to admin-only routes
+
+### Permission Caching
+
+Permissions should be cached for performance:
+- Cache user permissions on login
+- Clear cache when roles/permissions change
+- Use cache tags: `user:{id}:permissions`
+
+### Event Handling
+
+Dispatch events for important actions:
+- `UserLoggedIn` - After successful login
+- `UserLoggedOut` - After logout
+- `UserBlocked` - When user is blocked
+- `PermissionDenied` - When permission check fails
+
+### Notification System
+
+Send notifications for:
+- OTP codes (email)
+- Password reset links (email)
+- Account blocking alerts (email)
+- Security events (optional)
+
+## Common Issues & Solutions
+
+### Routes Not Working
+```bash
+php artisan route:clear
+php artisan synapse:discover
+```
+
+### Permissions Always Return False
+```bash
+php artisan cache:clear
+# Check user has roles assigned
+# Verify permissions are registered
+```
+
+### Views Not Rendering
+```bash
+php artisan view:clear
+php artisan vendor:publish --tag=synapps-auth-views --force
+```
+
+### Migrations Failing
+```bash
+# Check database connection
+# Verify migrations order (dependencies)
+# Run: php artisan migrate:fresh (dev only)
+```
+
+## Documentation Reference
+
+- **README.md** - Feature overview and quick start
+- **docs/ARCHITECTURE.md** - System design, database schema, flows
+- **docs/INSTALLATION.md** - Detailed installation guide
+- **docs/USAGE.md** - Complete usage examples
+- **docs/API.md** - Full API reference for all components
+- **docs/QUICK_REFERENCE.md** - Quick lookup for common tasks
+- **docs/CONTRIBUTING.md** - Contributing guidelines
+
+## Package Structure
+
+```
+packages/synapps-auth/
+├── src/                    # Source code (to be implemented)
+│   ├── Console/           # Artisan commands
+│   ├── Facades/           # Facades
+│   ├── Http/
+│   │   ├── Controllers/   # Controllers
+│   │   └── Middleware/    # Middleware
+│   ├── Livewire/          # Livewire components
+│   ├── Models/            # Eloquent models
+│   ├── Services/          # Business logic services
+│   └── SynAuthServiceProvider.php
+├── resources/
+│   └── views/             # Blade templates
+├── routes/
+│   ├── web.php            # Web routes
+│   └── api.php            # API routes (future)
+├── database/
+│   ├── migrations/        # Database migrations
+│   ├── factories/         # Model factories
+│   └── seeders/           # Database seeders
+├── tests/
+│   ├── Feature/           # Feature tests
+│   ├── Browser/           # Browser tests (Playwright)
+│   └── Unit/              # Unit tests
+├── config/
+│   └── synapps-auth.php   # Package config
+└── docs/                  # Documentation files
+```
+
+## Design Patterns Used
+
+1. **Service Layer Pattern** - Business logic in services, controllers stay thin
+2. **Repository Pattern** - Data access through Eloquent models
+3. **Facade Pattern** - Clean API via facades
+4. **Strategy Pattern** - Different auth strategies (password, 2FA, OTP)
+5. **Observer Pattern** - Event-driven architecture
+6. **Factory Pattern** - Model factories for testing
+
+## Extension Points
+
+- Custom guards can be registered
+- Permission resolver classes can be extended
+- Event listeners for all auth events
+- Service classes can be extended via inheritance
+- View customization via fallback system
+- Middleware can be extended or replaced

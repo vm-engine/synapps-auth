@@ -1,0 +1,210 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VmEngine\SynAuth\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Hash;
+
+class User extends Authenticatable
+{
+    use HasFactory;
+    use Notifiable;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'name',
+        'email',
+        'password',
+        'two_factor_secret',
+        'two_factor_enabled',
+        'two_factor_verified_at',
+        'blocked_until',
+        'failed_login_attempts',
+        'last_failed_login_at',
+    ];
+
+    /**
+     * The attributes that should be hidden for serialization.
+     *
+     * @var array<int, string>
+     */
+    protected $hidden = [
+        'password',
+        'remember_token',
+        'two_factor_secret',
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'two_factor_enabled' => 'boolean',
+            'two_factor_verified_at' => 'datetime',
+            'blocked_until' => 'datetime',
+            'failed_login_attempts' => 'integer',
+            'last_failed_login_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * Get the roles that belong to the user.
+     */
+    public function roles(): BelongsToMany
+    {
+        return $this->belongsToMany(Role::class, 'role_user')
+            ->withTimestamps();
+    }
+
+    /**
+     * Get the login attempts for the user.
+     */
+    public function loginAttempts(): HasMany
+    {
+        return $this->hasMany(LoginAttempt::class);
+    }
+
+    /**
+     * Get the activities for the user.
+     */
+    public function activities(): HasMany
+    {
+        return $this->hasMany(UserActivity::class);
+    }
+
+    /**
+     * Check if user has a specific role.
+     */
+    public function hasRole(string $roleSlug): bool
+    {
+        return $this->roles()->where('slug', $roleSlug)->exists();
+    }
+
+    /**
+     * Get all roles for the user.
+     */
+    public function getRoles(): array
+    {
+        return $this->roles()->pluck('slug')->toArray();
+    }
+
+    /**
+     * Check if user can perform an action on a module feature.
+     *
+     * @param  string  $abilities  Format: "module.feature.action" or "module.feature.subfeature.action"
+     * @param  mixed  $arguments  Additional arguments (not used in current implementation)
+     */
+    public function can($abilities, $arguments = []): bool
+    {
+        $abilityArray = explode('.', $abilities);
+
+        // Parse abilities string
+        $subFeature = null;
+        if (count($abilityArray) === 3) {
+            [$module, $feature, $action] = $abilityArray;
+        } elseif (count($abilityArray) === 4) {
+            [$module, $feature, $subFeature, $action] = $abilityArray;
+        } else {
+            return false; // Invalid format
+        }
+
+        // Dev role bypasses all permission checks
+        if ($this->hasRole('dev')) {
+            return true;
+        }
+
+        // Get all user's roles
+        $roles = $this->roles;
+
+        if ($roles->isEmpty()) {
+            return false;
+        }
+
+        // Check if any of the user's roles have the required permission
+        foreach ($roles as $role) {
+            if ($role->hasPermission($module, $feature, $action, $subFeature)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Check if user is currently blocked.
+     */
+    public function isBlocked(): bool
+    {
+        if ($this->blocked_until === null) {
+            return false;
+        }
+
+        return $this->blocked_until->isFuture();
+    }
+
+    /**
+     * Block the user for a specified number of minutes.
+     */
+    public function block(int $minutes): void
+    {
+        $this->update([
+            'blocked_until' => now()->addMinutes($minutes),
+        ]);
+    }
+
+    /**
+     * Unblock the user.
+     */
+    public function unblock(): void
+    {
+        $this->update([
+            'blocked_until' => null,
+            'failed_login_attempts' => 0,
+        ]);
+    }
+
+    /**
+     * Increment failed login attempts.
+     */
+    public function incrementFailedAttempts(): void
+    {
+        $this->increment('failed_login_attempts');
+        $this->update([
+            'last_failed_login_at' => now(),
+        ]);
+    }
+
+    /**
+     * Reset failed login attempts.
+     */
+    public function resetFailedAttempts(): void
+    {
+        $this->update([
+            'failed_login_attempts' => 0,
+            'last_failed_login_at' => null,
+        ]);
+    }
+
+    /**
+     * Set the user's password.
+     */
+    public function setPasswordAttribute(string $value): void
+    {
+        $this->attributes['password'] = Hash::needsRehash($value) ? Hash::make($value) : $value;
+    }
+}

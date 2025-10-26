@@ -1,0 +1,141 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VmEngine\SynAuth\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Role extends Model
+{
+    use HasFactory;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'name',
+        'slug',
+        'level',
+        'based_on_id',
+        'description',
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'level' => 'integer',
+            'based_on_id' => 'integer',
+        ];
+    }
+
+    /**
+     * Get the users that belong to the role.
+     */
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'role_user')
+            ->withTimestamps();
+    }
+
+    /**
+     * Get the role permissions for this role.
+     */
+    public function rolePermissions(): HasMany
+    {
+        return $this->hasMany(RolePermission::class);
+    }
+
+    /**
+     * Get the role this role is based on.
+     */
+    public function basedOn(): BelongsTo
+    {
+        return $this->belongsTo(Role::class, 'based_on_id');
+    }
+
+    /**
+     * Get the roles based on this role.
+     */
+    public function derivedRoles(): HasMany
+    {
+        return $this->hasMany(Role::class, 'based_on_id');
+    }
+
+    /**
+     * Check if this role is higher level than another role.
+     * Lower level numbers mean higher privilege (dev = 0 is highest).
+     */
+    public function isHigherThan(Role $role): bool
+    {
+        return $this->level < $role->level;
+    }
+
+    /**
+     * Check if this role is the dev role.
+     */
+    public function isDev(): bool
+    {
+        return $this->slug === 'dev' && $this->level === 0;
+    }
+
+    /**
+     * Check if this role has permission for a specific action.
+     */
+    public function hasPermission(
+        string $module,
+        string $feature,
+        string $action,
+        ?string $subFeature = null
+    ): bool {
+        // Check current role's permissions
+        $hasPermission = RolePermission::checkPermission(
+            $this->id,
+            $module,
+            $feature,
+            $action,
+            $subFeature
+        );
+
+        // If found, return true
+        if ($hasPermission) {
+            return true;
+        }
+
+        // If this role is based on another, check inherited permissions
+        if ($this->based_on_id && $this->basedOn) {
+            return $this->basedOn->hasPermission($module, $feature, $action, $subFeature);
+        }
+
+        return false;
+    }
+
+    /**
+     * Get all permissions including inherited from based_on role.
+     */
+    public function getAllPermissions(): \Illuminate\Database\Eloquent\Collection
+    {
+        $permissions = $this->rolePermissions;
+
+        // If this role is based on another, include those permissions
+        if ($this->based_on_id && $this->basedOn) {
+            $inheritedPermissions = $this->basedOn->getAllPermissions();
+            $permissions = $permissions->merge($inheritedPermissions)->unique(function ($permission) {
+                return $permission->module_slug . '.' . $permission->feature_slug . '.' . $permission->sub_feature_slug;
+            });
+        }
+
+        return $permissions;
+    }
+}

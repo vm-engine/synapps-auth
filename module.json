@@ -1,0 +1,106 @@
+{
+    "id": "auth",
+    "id_case": {
+        "snake": "auth",
+        "pascal": "Auth",
+        "slug": "auth",
+        "studly": "auth"
+    },
+    "name": "Synapse Authentication Module",
+    "description": "Example Module",
+    "version": "0.1.0",
+    "author": "Adods",
+    "email": "theadods@gmail.com",
+    "git_repo": "",
+    "url_prefix": "auth",
+    "load_priority": 0,
+    "dependencies": {
+        "npm": {
+            "main": {},
+            "dev": {}
+        },
+        "composer": {
+            "main": {},
+            "dev": {}
+        }
+    },
+    "nav": {
+        "frontend": {
+            "profile": {
+                "id": "profile",
+                "name": "__auth::menu.fe.profile",
+                "route": "auth.profile"
+            }
+        },
+        "backend": {
+            "name": "__auth::menu.be.auth",
+            "position": 99,
+            "class": "",
+            "icon": "fa-solid fa-users-gear",
+            "sub": {
+                "users": {
+                    "id": "users",
+                    "name": "__auth::menu.be.users",
+                    "route": "auth.users",
+                    "class": "",
+                    "icon": "fa-solid fa-users"
+                },
+                "form": {
+                    "id": "roles",
+                    "name": "__auth::menu.be.roles",
+                    "route": "auth.roles",
+                    "class": "",
+                    "icon": "fa-solid fa-user-group"
+                }
+            }
+        }
+    },
+    "acl": {
+        "users": {
+            "label": "__auth::acl.users",
+            "create": 1,
+            "read": 1,
+            "update": 1,
+            "delete": 1
+        },
+        "roles": {
+            "label": "__auth::acl.roles",
+            "create": 1,
+            "read": 1,
+            "update": 1,
+            "delete": 1
+        },
+        "permissions": {
+            "label": "__auth::acl.permissions",
+            "create": 1,
+            "read": 1,
+            "update": 1,
+            "delete": 1
+        },
+        "acl-rules": {
+            "label": "__auth::acl.acl_rules",
+            "create": 1,
+            "read": 1,
+            "update": 1,
+            "delete": 1
+        },
+        "login-attempts": {
+            "label": "__auth::acl.login_attempts",
+            "read": 1
+        },
+        "user-activities": {
+            "label": "__auth::acl.user_activities",
+            "read": 1
+        },
+        "profile": {
+            "label": "__auth::acl.profile",
+            "read": 1,
+            "update": 1
+        },
+        "settings": {
+            "label": "__auth::acl.settings",
+            "read": 1,
+            "update": 1
+        }
+    }
+}

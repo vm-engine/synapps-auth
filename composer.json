@@ -1,0 +1,69 @@
+{
+    "name": "vm-engine/synapps-auth",
+    "description": "Advanced authentication package for Laravel 12 applications built on the Synapse modular architecture. Provides comprehensive authentication, authorization, 2FA, ACL, and role-based permission management.",
+    "version": "1.0.0",
+    "type": "synapse-module",
+    "keywords": [
+        "laravel",
+        "authentication",
+        "authorization",
+        "2fa",
+        "acl",
+        "rbac",
+        "permissions",
+        "roles",
+        "synapse",
+        "livewire"
+    ],
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Achmad Ardiansyah",
+            "email": "theadods@gmail.com"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "laravel/framework": "^12.0",
+        "livewire/livewire": "^3.0",
+        "vm-engine/synapse": "^1.0"
+    },
+    "require-dev": {
+        "pestphp/pest": "^4.0",
+        "pestphp/pest-plugin-laravel": "^4.0",
+        "laravel/pint": "^1.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "VmEngine\\SynAuth\\": "src/",
+            "VmEngine\\SynAuth\\Database\\Factories\\": "database/factories/",
+            "VmEngine\\SynAuth\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "VmEngine\\SynAuth\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "VmEngine\\SynAuth\\SynAuthServiceProvider"
+            ],
+            "aliases": {
+                "SynAuth": "VmEngine\\SynAuth\\Facades\\Auth",
+                "Permission": "VmEngine\\SynAuth\\Facades\\Permission"
+            }
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

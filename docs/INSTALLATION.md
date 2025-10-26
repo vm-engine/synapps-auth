@@ -104,7 +104,7 @@ composer require vm-engine/synapps-auth:^1.0
 The installation command guides you through the setup process:
 
 ```bash
-php artisan synapse:auth:install
+php artisan synauth:install
 ```
 
 #### Installation Prompts
@@ -416,10 +416,22 @@ php artisan cache:clear
 
 ```bash
 php artisan migrate:fresh
-php artisan synapse:auth:install
+php artisan synauth:install
 ```
 
 **Warning:** This will delete all data!
+
+#### Issue: Permissions not loading from all modules
+
+**Solution:**
+
+```bash
+# Compile ACL from all modules
+php artisan config:cache
+
+# Re-run seeder to load all permissions
+php artisan db:seed --class=VmEngine\\SynAuth\\Database\\Seeders\\PermissionsTableSeeder
+```
 
 #### Issue: Livewire components not rendering
 
