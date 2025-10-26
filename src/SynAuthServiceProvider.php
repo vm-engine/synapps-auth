@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth;
 
-use Illuminate\Support\Facades\Route;
+use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Console\Commands\SynAuthInstall;
+use VmEngine\SynAuth\Http\Middleware\Authenticate;
 use VmEngine\SynAuth\Livewire\Login;
-use VmEngine\SynAuth\Livewire\Logout;
 
 class SynAuthServiceProvider extends ServiceProvider
 {
@@ -24,22 +24,11 @@ class SynAuthServiceProvider extends ServiceProvider
         // Load views
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'synauth');
 
-        // Publish views
-        $this->publishes([
-            __DIR__.'/../resources/views' => resource_path('views/vendor/synauth'),
-        ], 'synauth-views');
-
-        // Publish migrations
-        $this->publishes([
-            __DIR__.'/../database/migrations' => database_path('migrations'),
-        ], 'synauth-migrations');
-
         // Register Livewire components
         Livewire::component('synauth::login', Login::class);
-        Livewire::component('synauth::logout', Logout::class);
 
-        // Register routes
-        $this->registerRoutes();
+        // Register custom middleware
+        $this->registerMiddleware();
     }
 
     /**
@@ -54,24 +43,18 @@ class SynAuthServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the package routes.
+     * Register custom middleware.
      */
-    protected function registerRoutes(): void
+    protected function registerMiddleware(): void
     {
-        Route::group($this->routeConfiguration(), function () {
-            $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
-        });
-    }
+        $router = $this->app->make(Router::class);
 
-    /**
-     * Get the route group configuration array.
-     *
-     * @return array<string, mixed>
-     */
-    protected function routeConfiguration(): array
-    {
-        return [
-            'middleware' => ['web'],
-        ];
+        // Register the custom authenticate middleware
+        $router->aliasMiddleware('synauth:auth', Authenticate::class);
+
+        // Override Laravel's default auth middleware if configured
+        if (config('synapps.auth.override_default_auth', false)) {
+            $router->aliasMiddleware('auth', Authenticate::class);
+        }
     }
 }

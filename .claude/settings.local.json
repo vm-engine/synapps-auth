@@ -5,7 +5,9 @@
       "Bash(git add:*)",
       "Bash(git commit:*)",
       "Bash(git push:*)",
-      "Read(//d/Data/Works/Internal/vm-engine/laravel/**)"
+      "Read(//d/Data/Works/Internal/vm-engine/laravel/**)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:free-demo.tailadmin.com)"
     ]
   },
   "enableAllProjectMcpServers": true,

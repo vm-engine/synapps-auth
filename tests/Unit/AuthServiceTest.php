@@ -100,7 +100,7 @@ test('successful login resets attempt counter', function () {
 });
 
 test('account blocks after max attempts', function () {
-    config(['synapps.auth.max_login_attempts' => 3]);
+    config(['synapps.auth.security.max_login_attempts' => 3]);
 
     for ($i = 0; $i < 3; $i++) {
         $this->authService->login('test@example.com', 'wrong-password');

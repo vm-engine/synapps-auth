@@ -36,7 +36,7 @@ class Login extends Component
     {
         // Redirect if already authenticated
         if (auth()->check()) {
-            $this->redirect(config('synapps.auth.redirect_after_login', '/dashboard'), navigate: true);
+            $this->redirectRoute(config('synapps.auth.routes.after_login'), navigate: true);
         }
     }
 
@@ -57,7 +57,7 @@ class Login extends Component
 
         if ($result['success']) {
             session()->flash('success', $result['message']);
-            $this->redirect(config('synapps.auth.redirect_after_login', '/dashboard'), navigate: true);
+            $this->redirectRoute(config('synapps.auth.routes.after_login'), navigate: true);
 
             return;
         }
@@ -96,7 +96,7 @@ class Login extends Component
 
         if ($result['success']) {
             session()->flash('success', $result['message']);
-            $this->redirect(config('synapps.auth.redirect_after_login', '/dashboard'), navigate: true);
+            $this->redirectRoute(config('synapps.auth.routes.after_login'), navigate: true);
 
             return;
         }
@@ -130,6 +130,10 @@ class Login extends Component
      */
     public function render(): View
     {
+        if (view()->exists('synapps::components.layout.login')) {
+            return view('synapps::components.layout.login');
+        }
+
         return view('synauth::livewire.login');
     }
 }

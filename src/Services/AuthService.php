@@ -163,8 +163,8 @@ class AuthService
     {
         $user->increment('failed_login_attempts');
 
-        $maxAttempts = config('synapps.auth.max_login_attempts', 5);
-        $blockDuration = config('synapps.auth.block_duration_minutes', 30);
+        $maxAttempts = config('synapps.auth.security.max_login_attempts', 5);
+        $blockDuration = config('synapps.auth.security.block_duration_minutes', 30);
 
         // Block account if max attempts reached
         if ($user->failed_login_attempts >= $maxAttempts) {
@@ -228,7 +228,7 @@ class AuthService
      */
     protected function getAttemptsRemaining(User $user): int
     {
-        $maxAttempts = config('synapps.auth.max_login_attempts', 5);
+        $maxAttempts = config('synapps.auth.security.max_login_attempts', 5);
 
         return max(0, $maxAttempts - $user->failed_login_attempts);
     }

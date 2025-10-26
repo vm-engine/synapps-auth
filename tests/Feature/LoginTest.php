@@ -155,7 +155,7 @@ test('successful login resets failed attempts counter', function () {
 });
 
 test('account is blocked after max failed attempts', function () {
-    config(['synapps.auth.max_login_attempts' => 3]);
+    config(['synapps.auth.security.max_login_attempts' => 3]);
 
     // Make 3 failed attempts
     for ($i = 0; $i < 3; $i++) {
@@ -269,7 +269,7 @@ test('authenticated users are redirected from login page', function () {
 });
 
 test('attempts remaining is displayed after failed login', function () {
-    config(['synapps.auth.max_login_attempts' => 5]);
+    config(['synapps.auth.security.max_login_attempts' => 5]);
 
     Livewire::test(Login::class)
         ->set('email', 'test@example.com')

@@ -203,6 +203,9 @@ class SynAuthInstall extends Command
             ],
             'routes' => [
                 'prefix' => '',
+                'backend_prefix' => 'apps',
+                'after_login' => 'home.home',
+                'after_logout' => 'home.guest',
                 'middleware' => ['web'],
             ],
         ];
@@ -212,7 +215,7 @@ class SynAuthInstall extends Command
         File::put($configFile, json_encode($authConfig, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
         $this->newLine();
-        $this->components->info('Configuration saved to: ' . $configFile);
+        $this->components->info('Configuration saved to: '.$configFile);
 
         // Clear config cache
         $this->call('config:clear');
@@ -222,9 +225,10 @@ class SynAuthInstall extends Command
         $this->newLine();
 
         $this->components->info('Next steps:');
-        $this->components->bullet('Run: php artisan synapse:discover');
-        $this->components->bullet('Run: php artisan config:cache (to compile ACL)');
-        $this->components->bullet('Dev user: ' . $devEmail);
+        $this->line('  • Run: php artisan synapse:discover');
+        $this->line('  • Run: php artisan config:cache (to compile ACL)');
+        $this->line('  • Dev user: '.$devEmail);
+        $this->newLine();
 
         return 0;
     }

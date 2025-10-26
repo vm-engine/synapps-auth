@@ -13,12 +13,13 @@ Advanced authentication package for Laravel 12 applications built on the Synapse
   - User registration
   - Email verification with resend capability
   - Password reset via email
-  - Logout functionality
+  - Logout functionality (Blade component with CSRF protection)
 
 - **Two-Factor Authentication (2FA)**
   - OTP-based authentication
   - Email-delivered verification codes
   - Special OTP requirement for dev role users
+  - Integrated with Synapse Alert component for error display
 
 - **Security Features**
   - Login attempt tracking
@@ -62,6 +63,8 @@ Advanced authentication package for Laravel 12 applications built on the Synapse
   - Facades for clean API access
   - Livewire components for rapid development
   - View fallback system (app → package)
+  - Custom Authenticate middleware with module route support
+  - Synapse Alert component integration for consistent error messaging
 
 ## Requirements
 
@@ -192,12 +195,17 @@ Route::middleware(['auth'])->group(function () {
 });
 ```
 
+When `override_default_auth` is `true` in your configuration, Synapse Auth automatically:
+- Overrides Laravel's default `auth` middleware
+- Redirects unauthenticated users to `auth.login` (the Synapse module prefixed route)
+- Maintains all standard Laravel authentication behavior
+
 **If you did NOT override default auth:**
 
-Use the explicit `auth:synapse` middleware:
+Use the explicit `synauth:auth` middleware:
 
 ```php
-Route::middleware(['auth:synapse'])->group(function () {
+Route::middleware(['synauth:auth'])->group(function () {
     Route::get('/dashboard', function () {
         return view('dashboard');
     });
@@ -305,6 +313,9 @@ The installation command automatically creates `synapps/config/auth.json` with y
     },
     "routes": {
         "prefix": "",
+        "backend_prefix": "apps",
+        "after_login": "home.home",
+        "after_logout": "home.guest",
         "middleware": ["web"]
     }
 }
@@ -421,6 +432,59 @@ public function render()
     return view('synapps-auth::livewire.login');
 }
 ```
+
+### Using Components
+
+#### Logout Button Component
+
+The package provides a Blade component for logout functionality:
+
+```blade
+{{-- Basic logout button --}}
+<x-synauth::logout>
+    Logout
+</x-synauth::logout>
+
+{{-- With custom styling --}}
+<x-synauth::logout class="btn btn-danger">
+    <i class="fa-solid fa-right-from-bracket"></i> Sign Out
+</x-synauth::logout>
+
+{{-- As a link-styled button --}}
+<x-synauth::logout class="text-sm text-red-600 hover:underline">
+    Logout
+</x-synauth::logout>
+```
+
+The component:
+- Automatically creates a POST form with CSRF protection
+- Redirects to `synapps.auth.routes.after_logout` configured route
+- Supports all standard HTML button attributes via `$attributes`
+- Uses the slot for button content
+
+#### Error Display with Synapse Alert
+
+The login page uses the Synapse Alert component for consistent error messaging:
+
+```blade
+{{-- In your views --}}
+@if ($errorMessage)
+    <x-synapse::alert
+        type="danger"
+        title="Authentication Error"
+        class="mb-4"
+    >
+        {{ $errorMessage }}
+        @if ($attemptsRemaining !== null)
+            <div class="mt-2 text-sm">
+                <strong>{{ $attemptsRemaining }}</strong> attempt(s) remaining before account lockout.
+            </div>
+        @endif
+    </x-synapse::alert>
+@endif
+```
+
+Available alert types: `success`, `warning`, `danger`, `info`
 
 ## Available Routes
 
