@@ -138,6 +138,170 @@ $authService->resetPassword([
 ]);
 ```
 
+## Routing Structure
+
+The auth module uses a three-tier routing structure to organize public, backend, and standard routes.
+
+### Route Files
+
+#### 1. Backend Routes (`routes/web.backend.php`)
+
+Backend routes are for authenticated admin/backend functionality.
+
+**Characteristics:**
+- **Auto-auth middleware**: All routes automatically have `auth` middleware applied
+- **Backend prefix**: URLs prefixed with `config('synapps.auth.routes.backend_prefix')` (default: `admin`)
+- **Name prefix**: Route names automatically prefixed with `backend.`
+
+**Example routes:**
+```php
+// routes/web.backend.php
+Route::get('/users', [UserController::class, 'index'])->name('users.index');
+// → URL: /admin/users
+// → Name: backend.users.index
+// → Middleware: auth
+
+Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
+// → URL: /admin/roles
+// → Name: backend.roles.index
+```
+
+**Admin routes in auth module:**
+- `/admin/users` - User management
+- `/admin/roles` - Role management
+- `/admin/permissions` - Permission management
+- `/admin/activity` - Activity logs
+- `/admin/blocked-logins` - Blocked logins management
+- `/admin/auth/config` - Auth configuration (dev only)
+
+#### 2. Override Routes (`routes/web.override.php`)
+
+Override routes bypass the module's URL prefix. Used for public routes that need to be at root level.
+
+**Characteristics:**
+- **No URL prefix**: URLs are NOT prefixed with module's `url_prefix`
+- **Direct URLs**: URLs start from root regardless of module configuration
+- **Module name prefix still applies**: Route names are still prefixed with module name
+
+**Example routes:**
+```php
+// routes/web.override.php (in auth module)
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+// → URL: /login (no URL prefix)
+// → Name: auth.login (module prefix applied)
+
+Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+// → URL: /login
+// → Name: auth.login.post
+
+Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+// → URL: /register
+// → Name: auth.register
+```
+
+**Public auth routes:**
+- `/login` → `auth.login` - Login page
+- `/register` → `auth.register` - Registration page
+- `/forgot-password` → `auth.password.request` - Password reset request
+- `/reset-password/{token}` → `auth.password.reset` - Password reset form
+- `/email/verify` → `auth.verification.verify` - Email verification
+- `/email/resend` → `auth.verification.resend` - Resend verification email
+- `/2fa` → `auth.2fa.verify` - Two-factor authentication
+
+#### 3. Standard Routes (`routes/web.php`)
+
+Standard module routes with module prefix applied (traditional Synapse behavior).
+
+**Characteristics:**
+- **Module prefix applied**: URLs prefixed with module's `url_prefix` from `module.json`
+- **Standard naming**: Route names prefixed with module ID
+
+**Example:**
+```php
+// routes/web.php (in module with url_prefix="blog")
+Route::get('/posts', [PostController::class, 'index'])->name('posts.index');
+// → URL: /blog/posts
+// → Name: blog.posts.index
+```
+
+### Configuration
+
+Configure backend URL prefix in `synapps/config/auth.json`:
+
+```json
+{
+    "routes": {
+        "prefix": "",
+        "backend_prefix": "admin",  // Change to "dashboard", "cp", "backend", etc.
+        "middleware": ["web"]
+    }
+}
+```
+
+### Generating Route URLs
+
+**Backend routes:**
+```php
+// Using route helper
+route('backend.users.index');  // → /admin/users
+route('backend.roles.edit', $role);  // → /admin/roles/{id}/edit
+
+// In Blade
+<a href="{{ route('backend.users.index') }}">Users</a>
+```
+
+**Override routes:**
+```php
+// Public routes (note: module prefix still in route name)
+route('auth.login');  // → /login
+route('auth.register');  // → /register
+route('auth.password.reset', $token);  // → /reset-password/{token}
+```
+
+**Standard module routes:**
+```php
+// Standard routes (if applicable)
+route('auth.profile');  // → /auth/profile (example)
+```
+
+### Navigation Examples
+
+**Backend admin menu:**
+```blade
+<nav>
+    <a href="{{ route('backend.users.index') }}"
+       class="{{ is_route('backend.users.*') }}">
+        Users
+    </a>
+    <a href="{{ route('backend.roles.index') }}"
+       class="{{ is_route('backend.roles.*') }}">
+        Roles
+    </a>
+    <a href="{{ route('backend.activity.index') }}"
+       class="{{ is_route('backend.activity.*') }}">
+        Activity Log
+    </a>
+</nav>
+```
+
+**Public authentication links:**
+```blade
+<div>
+    @guest
+        <a href="{{ route('auth.login') }}">Login</a>
+        <a href="{{ route('auth.register') }}">Register</a>
+    @endguest
+
+    @auth
+        <a href="{{ route('backend.users.index') }}">Dashboard</a>
+        <form action="{{ route('auth.logout') }}" method="POST">
+            @csrf
+            <button>Logout</button>
+        </form>
+    @endauth
+</div>
+```
+
 ## Route Protection
 
 ### Basic Authentication Middleware

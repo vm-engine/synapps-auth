@@ -18,7 +18,7 @@ return [
     ],
 
     'be' => [
-        'auth' => 'Authentication',
+        'auth' => 'User Management',
         'users' => 'Users',
         'roles' => 'Roles',
     ],

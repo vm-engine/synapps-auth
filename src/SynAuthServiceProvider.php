@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth;
 
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Console\Commands\SynAuthInstall;
 use VmEngine\SynAuth\Http\Middleware\Authenticate;
@@ -29,6 +31,9 @@ class SynAuthServiceProvider extends ServiceProvider
 
         // Register custom middleware
         $this->registerMiddleware();
+
+        // Register custom routes
+        $this->registerRoutes();
     }
 
     /**
@@ -55,6 +60,29 @@ class SynAuthServiceProvider extends ServiceProvider
         // Override Laravel's default auth middleware if configured
         if (config('synapps.auth.override_default_auth', false)) {
             $router->aliasMiddleware('auth', Authenticate::class);
+        }
+    }
+
+    protected function registerRoutes()
+    {
+        $modulePaths = config('synapse.module_path.general', []);
+
+        $urlPrefix = config('synapps.apps.urls.prefix', '/');
+        $backendPrefix = config('synapps.auth.routes.backend_prefix');
+
+        foreach ($modulePaths as $id => $path) {
+            $modulePrefix = config(
+                'synapps.modules.'.$id.'.url_prefix',
+                Str::slug($id, '-')
+            );
+            $routesPath = rtrim($path, DS).DS.'routes'.DS;
+            if (file_exists($routesPath.DS.'web.backend.php')) {
+                Route::middleware(['web', 'auth'])
+                    ->name('backend.'.$id.'.')
+                    ->prefix($urlPrefix.'/'.$backendPrefix.'/'.$modulePrefix)
+                    ->group($routesPath.'web.backend.php');
+
+            }
         }
     }
 }

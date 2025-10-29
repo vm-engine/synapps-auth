@@ -303,12 +303,121 @@ Created by installer command, merged into `config('synapps.auth')`:
     },
     "routes": {
         "prefix": "",
+        "backend_prefix": "admin",
         "middleware": ["web"]
     }
 }
 ```
 
 Access via: `config('synapps.auth.{key}')`
+
+### Routing System
+
+The package uses a three-tier routing structure for different types of routes:
+
+#### 1. Backend Routes (`routes/web.backend.php`)
+
+Backend routes are for authenticated admin/backend functionality.
+
+**Features:**
+- **Auto-auth middleware**: All routes automatically have `auth` middleware applied
+- **Backend prefix**: URLs prefixed with `config('synapps.auth.routes.backend_prefix')` (default: `admin`)
+- **Name prefix**: Route names automatically prefixed with `backend.`
+- **Module prefix**: Still respects module's `url_prefix` from `module.json`
+
+**Example:**
+```php
+// routes/web.backend.php
+Route::get('/users', [UserController::class, 'index'])->name('users.index');
+Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
+```
+
+**Result:**
+- URL: `/admin/users` (if module prefix is empty, or `/admin/{module-prefix}/users`)
+- Route name: `backend.users.index`
+- Middleware: Automatically includes `auth` middleware
+
+#### 2. Override Routes (`routes/web.override.php`)
+
+Override routes bypass the module's URL prefix. Useful for public routes that need to be at root level.
+
+**Features:**
+- **No URL prefix**: URLs are NOT prefixed with module's `url_prefix`
+- **Direct URLs**: URLs start from root regardless of module configuration
+- **Module name prefix still applies**: Route names are still prefixed with module name
+
+**Example:**
+```php
+// routes/web.override.php (in auth module)
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+```
+
+**Result:**
+- URLs: `/login`, `/register` (no URL prefix applied)
+- Route names: `auth.login`, `auth.login.post`, `auth.register` (module prefix still applied)
+- Use case: Public authentication pages, password reset, etc.
+
+**Usage:**
+```php
+route('auth.login');  // → /login
+route('auth.register');  // → /register
+```
+
+#### 3. Standard Routes (`routes/web.php`)
+
+Standard module routes with module prefix applied (traditional Synapse behavior).
+
+**Features:**
+- **Module prefix applied**: URLs prefixed with module's `url_prefix` from `module.json`
+- **Standard naming**: Route names prefixed with module ID
+
+**Example:**
+```php
+// routes/web.php (in module with url_prefix="blog")
+Route::get('/posts', [PostController::class, 'index'])->name('posts.index');
+```
+
+**Result:**
+- URL: `/blog/posts`
+- Route name: `blog.posts.index`
+
+#### Route Structure in synapps-auth Module
+
+The auth module uses all three routing files:
+
+**`routes/web.backend.php`** - Admin/backend routes:
+- User management (`/admin/users`)
+- Role management (`/admin/roles`)
+- Permission management (`/admin/permissions`)
+- Activity logs (`/admin/activity`)
+- Blocked logins (`/admin/blocked-logins`)
+- Auth configuration (`/admin/auth/config`)
+
+**`routes/web.override.php`** - Public authentication routes (no URL prefix):
+- Login page (`/login` → `auth.login`)
+- Register page (`/register` → `auth.register`)
+- Password reset (`/password/reset` → `auth.password.reset`)
+- Email verification (`/email/verify` → `auth.verification.verify`)
+- Two-factor authentication (`/2fa` → `auth.2fa.verify`)
+
+**`routes/api.php`** - API routes (future):
+- RESTful API endpoints for auth operations
+
+#### Configuration
+
+Backend URL prefix is configurable in `synapps/config/auth.json`:
+
+```json
+{
+    "routes": {
+        "prefix": "",
+        "backend_prefix": "admin",  // Change to "dashboard", "cp", etc.
+        "middleware": ["web"]
+    }
+}
+```
 
 ## Key Features Implementation
 
@@ -370,7 +479,11 @@ When implementing new features for this package:
 
 1. **Service Layer First** - Create service class in `src/Services/`
 2. **Model & Migration** - Create Eloquent model and migration
-3. **Routes** - Add to `routes/web.php` or `routes/api.php`
+3. **Routes** - Add to appropriate route file:
+   - `routes/web.php` - Standard module routes (URL and name prefixed with module)
+   - `routes/web.backend.php` - Backend/admin routes (auto-auth, backend_prefix for URL, 'backend.' for name)
+   - `routes/web.override.php` - Override routes (no URL prefix, but name still prefixed with module)
+   - `routes/api.php` - API routes
 4. **Livewire Components** - Create in `src/Livewire/` for UI
 5. **Views** - Add to `resources/views/livewire/`
 6. **Tests** - Create feature and browser tests
@@ -570,7 +683,8 @@ packages/synapps-auth/
 ├── resources/
 │   └── views/             # Blade templates
 ├── routes/
-│   ├── web.php            # Web routes
+│   ├── web.backend.php    # Backend routes (auto-auth, backend_prefix URL, 'backend.' name)
+│   ├── web.override.php   # Override routes (no URL prefix, module name prefix)
 │   └── api.php            # API routes (future)
 ├── database/
 │   ├── migrations/        # Database migrations

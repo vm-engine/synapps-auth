@@ -1,4 +1,4 @@
-<form method="POST" action="{{ route('auth.logout') }}">
+<form method="POST" action="{{ route('backend.auth.logout') }}">
     @csrf
     <button
         type="submit"

@@ -65,5 +65,11 @@
         }
     },
     "minimum-stability": "dev",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "repositories": {
+        "vm-engine/synapse": {
+            "type": "path",
+            "url": "../synapse/"
+        }
+    }
 }
