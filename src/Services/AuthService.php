@@ -119,6 +119,49 @@ class AuthService
     }
 
     /**
+     * Register a new user.
+     */
+    public function register(array $data): array
+    {
+        // Check if email already exists
+        if (User::where('email', $data['email'])->exists()) {
+            return [
+                'success' => false,
+                'message' => 'This email address is already registered.',
+                'error' => 'email_exists',
+            ];
+        }
+
+        // Create user
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+        ]);
+
+        // Assign default 'user' role
+        $userRole = \VmEngine\SynAuth\Models\Role::where('slug', 'user')->first();
+        if ($userRole) {
+            $user->roles()->attach($userRole);
+        }
+
+        // Log activity
+        $this->logActivity($user->id, 'register', 'User registered successfully');
+
+        // Auto-login after registration (optional)
+        if (config('synapps.auth.features.auto_login_after_registration', true)) {
+            Auth::login($user);
+            request()->session()->regenerate();
+        }
+
+        return [
+            'success' => true,
+            'message' => 'Registration successful.',
+            'user' => $user,
+        ];
+    }
+
+    /**
      * Logout the current user.
      */
     public function logout(): void

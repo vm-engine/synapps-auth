@@ -8,7 +8,8 @@
       "Read(//d/Data/Works/Internal/vm-engine/laravel/**)",
       "WebFetch(domain:github.com)",
       "WebFetch(domain:free-demo.tailadmin.com)",
-      "Read(//home/ubuntu/apps/dev/l12base/**)"
+      "Read(//home/ubuntu/apps/dev/l12base/**)",
+      "Bash(cat:*)"
     ]
   },
   "enableAllProjectMcpServers": true,

@@ -12,6 +12,7 @@ use Livewire\Livewire;
 use VmEngine\SynAuth\Console\Commands\SynAuthInstall;
 use VmEngine\SynAuth\Http\Middleware\Authenticate;
 use VmEngine\SynAuth\Livewire\Login;
+use VmEngine\SynAuth\Livewire\Register;
 
 class SynAuthServiceProvider extends ServiceProvider
 {
@@ -28,6 +29,7 @@ class SynAuthServiceProvider extends ServiceProvider
 
         // Register Livewire components
         Livewire::component('synauth::login', Login::class);
+        Livewire::component('synauth::register', Register::class);
 
         // Register custom middleware
         $this->registerMiddleware();

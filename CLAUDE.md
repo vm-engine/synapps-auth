@@ -424,6 +424,10 @@ Backend URL prefix is configurable in `synapps/config/auth.json`:
 ### 1. Complete Authentication System
 - Login with remember me
 - Registration with validation
+  - User registration form (Livewire component)
+  - Automatic "user" role assignment
+  - Optional auto-login after registration (configurable)
+  - Email uniqueness validation
 - Email verification (resend capability)
 - Password reset via email tokens
 - Logout and session management
