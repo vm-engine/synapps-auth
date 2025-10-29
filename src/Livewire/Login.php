@@ -62,6 +62,14 @@ class Login extends Component
             return;
         }
 
+        // Handle email verification requirement
+        if (isset($result['requires_verification']) && $result['requires_verification']) {
+            session()->flash('info', $result['message']);
+            $this->redirectRoute('auth.verification.notice', navigate: true);
+
+            return;
+        }
+
         // Handle 2FA requirement
         if (isset($result['requires_2fa']) && $result['requires_2fa']) {
             $this->requires2FA = true;

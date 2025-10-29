@@ -14,6 +14,8 @@ use VmEngine\SynAuth\Services\AuthService;
 #[Title('Verify Email')]
 class VerifyEmail extends Component
 {
+    public string $email = '';
+
     public ?string $successMessage = null;
 
     public ?string $errorMessage = null;
@@ -22,14 +24,16 @@ class VerifyEmail extends Component
 
     public function mount(): void
     {
-        // Redirect if not authenticated
-        if (! auth()->check()) {
-            $this->redirectRoute('auth.login', navigate: true);
+        // If user is authenticated and already verified, redirect to dashboard
+        if (auth()->check() && auth()->user()?->hasVerifiedEmail()) {
+            $this->redirectRoute(config('synapps.auth.routes.after_login'), navigate: true);
+
+            return;
         }
 
-        // Redirect if email is already verified
-        if (auth()->user()->hasVerifiedEmail()) {
-            $this->redirectRoute(config('synapps.auth.routes.after_login'), navigate: true);
+        // Pre-fill email if user is authenticated but not verified
+        if (auth()->check() && auth()->user()) {
+            $this->email = auth()->user()->email;
         }
 
         // Check if we should show the verification sent message
@@ -47,7 +51,12 @@ class VerifyEmail extends Component
         $this->successMessage = null;
         $this->errorMessage = null;
 
-        $result = $authService->resendVerificationEmail(auth()->user()->email);
+        // Validate email
+        $this->validate([
+            'email' => ['required', 'email', 'exists:users,email'],
+        ]);
+
+        $result = $authService->resendVerificationEmail($this->email);
 
         if ($result['success']) {
             $this->successMessage = $result['message'];

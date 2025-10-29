@@ -63,7 +63,7 @@ return [
         'didnt_receive' => "Didn't receive the email?",
         'resend' => 'Resend Verification Email',
         'resending' => 'Sending...',
-        'back_to_dashboard' => 'Back to Dashboard',
+        'back_to_login' => 'Back to Login',
     ],
 
     '2fa' => [

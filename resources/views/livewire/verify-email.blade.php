@@ -31,8 +31,8 @@
                     />
                 @endif
 
-                <div class="text-center space-y-4">
-                    <p class="text-sm">
+                <div class="space-y-4">
+                    <p class="text-sm text-center">
                         {{ __('synauth::auth.verify_email.instructions') }}
                     </p>
 
@@ -45,33 +45,60 @@
                         </div>
                     @endif
 
-                    <div class="pt-4">
-                        <p class="text-sm mb-3">
-                            {{ __('synauth::auth.verify_email.didnt_receive') }}
-                        </p>
-                        <button
-                            class="btn primary w-full"
-                            type="button"
-                            wire:click="resendVerificationEmail"
-                            wire:loading.attr="disabled"
-                        >
-                            <span wire:loading.remove>
-                                <span class="fa-solid fa-paper-plane"></span> {{ __('synauth::auth.verify_email.resend') }}
-                            </span>
-                            <span wire:loading>
-                                <span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::auth.verify_email.resending') }}
-                            </span>
-                        </button>
-                    </div>
+                    <form wire:submit="resendVerificationEmail">
+                        <div class="pt-4">
+                            <p class="text-sm mb-3 text-center">
+                                {{ __('synauth::auth.verify_email.didnt_receive') }}
+                            </p>
 
-                    <div class="pt-4 border-t border-gray-200 dark:border-gray-700">
+                            {{-- Email Field --}}
+                            <div class="form-box required">
+                                <label for="email">{{ __('synauth::auth.login.email') }}</label>
+                                <div class="input-group">
+                                    <span class="input-group-item left">
+                                        <span class="fa-solid fa-envelope"></span>
+                                    </span>
+                                    <input
+                                        class="form-input pl-[62px]! @error('email') has-error @enderror"
+                                        id="email"
+                                        name="email"
+                                        type="email"
+                                        wire:model="email"
+                                        autocomplete="email"
+                                        required
+                                        placeholder="{{ __('synauth::auth.login.email_placeholder') }}"
+                                    />
+                                </div>
+                                @error('email')
+                                    <p class="form-error-message">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div class="form-box">
+                                <button
+                                    class="btn primary w-full"
+                                    type="submit"
+                                    wire:loading.attr="disabled"
+                                >
+                                    <span wire:loading.remove>
+                                        <span class="fa-solid fa-paper-plane"></span> {{ __('synauth::auth.verify_email.resend') }}
+                                    </span>
+                                    <span wire:loading>
+                                        <span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::auth.verify_email.resending') }}
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="pt-4 border-t border-gray-200 dark:border-gray-700 text-center">
                         <p class="text-sm">
                             <a
                                 class="text-primary hover:underline"
-                                href="{{ route(config('synapps.auth.routes.after_login', 'home.index')) }}"
+                                href="{{ route('auth.login') }}"
                                 wire:navigate
                             >
-                                <span class="fa-solid fa-arrow-left mr-1"></span> {{ __('synauth::auth.verify_email.back_to_dashboard') }}
+                                <span class="fa-solid fa-arrow-left mr-1"></span> {{ __('synauth::auth.verify_email.back_to_login') }}
                             </a>
                         </p>
                     </div>

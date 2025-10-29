@@ -54,6 +54,16 @@ class AuthService
             ];
         }
 
+        // Check email verification if enabled
+        if (config('synapps.auth.features.email_verification', false) && ! $user->hasVerifiedEmail()) {
+            return [
+                'success' => false,
+                'message' => 'Please verify your email address before logging in.',
+                'error' => 'email_not_verified',
+                'requires_verification' => true,
+            ];
+        }
+
         // Check if 2FA is enabled
         if ($user->two_factor_enabled) {
             return [
