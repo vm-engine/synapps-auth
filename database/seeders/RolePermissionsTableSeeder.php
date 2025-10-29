@@ -140,7 +140,7 @@ class RolePermissionsTableSeeder extends Seeder
      */
     private function loadFromModuleJson(): array
     {
-        $moduleJsonPath = __DIR__ . '/../../module.json';
+        $moduleJsonPath = __DIR__.'/../../module.json';
 
         if (! File::exists($moduleJsonPath)) {
             $this->command->warn('module.json not found. Skipping permission seeding.');

@@ -12,7 +12,12 @@
                             <p class="text-sm">
                                 @if (config('synapps.auth.features.registration', true))
                                     {!! __('synauth::auth.login.subtitle_with_register', [
-                                        'register' => '<a class="text-primary hover:underline" href="' . route('auth.register') . '" wire:navigate>' . __('synauth::auth.login.register_link') . '</a>'
+                                        'register' =>
+                                            '<a class="text-primary hover:underline" href="' .
+                                            route('auth.register') .
+                                            '" wire:navigate>' .
+                                            __('synauth::auth.login.register_link') .
+                                            '</a>',
                                     ]) !!}
                                 @else
                                     {{ __('synauth::auth.login.subtitle') }}
@@ -20,11 +25,21 @@
                             </p>
                         </div>
 
+                        @session('success')
+                            <x-synapse-alert
+                                class="mb-4"
+                                type="success"
+                                :title="__('synauth::auth.messages.registration_success')"
+                            >
+                                {{ session('success') }}
+                            </x-synapse-alert>
+                        @endsession
+
                         @if ($errorMessage)
                             <x-synapse-alert
+                                class="mb-4"
                                 type="danger"
                                 :title="__('synauth::auth.login.error_title')"
-                                class="mb-4"
                             >
                                 {{ $errorMessage }}
                                 @if ($attemptsRemaining !== null)
@@ -95,8 +110,10 @@
                                 type="submit"
                                 wire:loading.attr="disabled"
                             >
-                                <span wire:loading.remove><span class="fa-solid fa-right-to-bracket"></span> {{ __('synauth::auth.login.submit') }}</span>
-                                <span wire:loading><span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::auth.login.submitting') }}</span>
+                                <span wire:loading.remove><span class="fa-solid fa-right-to-bracket"></span>
+                                    {{ __('synauth::auth.login.submit') }}</span>
+                                <span wire:loading><span class="fa-solid fa-spinner fa-spin"></span>
+                                    {{ __('synauth::auth.login.submitting') }}</span>
                             </button>
                         </div>
 
@@ -145,10 +162,10 @@
                     <form wire:submit="verify2FA">
                         @if ($errorMessage)
                             <x-synapse-alert
+                                class="mb-4"
                                 type="danger"
                                 :title="__('synauth::auth.2fa.error_title')"
                                 :message="$errorMessage"
-                                class="mb-4"
                             />
                         @endif
 
@@ -185,8 +202,10 @@
                                 type="submit"
                                 wire:loading.attr="disabled"
                             >
-                                <span wire:loading.remove><span class="fa-solid fa-check"></span> {{ __('synauth::auth.2fa.verify') }}</span>
-                                <span wire:loading><span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::auth.2fa.verifying') }}</span>
+                                <span wire:loading.remove><span class="fa-solid fa-check"></span>
+                                    {{ __('synauth::auth.2fa.verify') }}</span>
+                                <span wire:loading><span class="fa-solid fa-spinner fa-spin"></span>
+                                    {{ __('synauth::auth.2fa.verifying') }}</span>
                             </button>
                         </div>
                     </form>

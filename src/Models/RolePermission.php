@@ -65,10 +65,10 @@ class RolePermission extends Model
      */
     public function getFullSlug(): string
     {
-        $slug = $this->module_slug . '.' . $this->feature_slug;
+        $slug = $this->module_slug.'.'.$this->feature_slug;
 
         if ($this->sub_feature_slug) {
-            $slug .= '.' . $this->sub_feature_slug;
+            $slug .= '.'.$this->sub_feature_slug;
         }
 
         return $slug;
@@ -147,7 +147,7 @@ class RolePermission extends Model
     #[Scope]
     public function withAction($query, string $action)
     {
-        $query->where('can_' . $action, true);
+        $query->where('can_'.$action, true);
     }
 
     /**
@@ -164,7 +164,7 @@ class RolePermission extends Model
             ->where('module_slug', $module)
             ->where('feature_slug', $feature)
             ->where('sub_feature_slug', $subFeature)
-            ->where('can_' . $action, true)
+            ->where('can_'.$action, true)
             ->exists();
     }
 }

@@ -71,7 +71,10 @@ class Register extends Component
             session()->flash('success', $result['message']);
 
             // Redirect based on configuration
-            if (config('synapps.auth.features.auto_login_after_registration', true)) {
+            if (
+                ! config('synapps.auth.features.email_verification', true) &&
+                config('synapps.auth.features.auto_login_after_registration', true)
+            ) {
                 $this->redirectRoute(config('synapps.auth.routes.after_login'), navigate: true);
             } else {
                 $this->redirectRoute('auth.login', navigate: true);

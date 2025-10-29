@@ -17,17 +17,17 @@
 
                 @if ($successMessage)
                     <x-synapse-alert
+                        class="mb-4"
                         type="success"
                         :message="$successMessage"
-                        class="mb-4"
                     />
                 @endif
 
                 @if ($errorMessage)
                     <x-synapse-alert
+                        class="mb-4"
                         type="danger"
                         :message="$errorMessage"
-                        class="mb-4"
                     />
                 @endif
 
@@ -36,21 +36,8 @@
                         {{ __('synauth::auth.verify_email.instructions') }}
                     </p>
 
-                    @if ($emailSent)
-                        <div class="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
-                            <p class="text-sm text-green-800 dark:text-green-200">
-                                <span class="fa-solid fa-circle-check mr-2"></span>
-                                {{ __('synauth::auth.verify_email.email_sent') }}
-                            </p>
-                        </div>
-                    @endif
-
                     <form wire:submit="resendVerificationEmail">
                         <div class="pt-4">
-                            <p class="text-sm mb-3 text-center">
-                                {{ __('synauth::auth.verify_email.didnt_receive') }}
-                            </p>
-
                             {{-- Email Field --}}
                             <div class="form-box required mb-5">
                                 <label for="email">{{ __('synauth::auth.login.email') }}</label>
@@ -81,10 +68,12 @@
                                     wire:loading.attr="disabled"
                                 >
                                     <span wire:loading.remove>
-                                        <span class="fa-solid fa-paper-plane"></span> {{ __('synauth::auth.verify_email.resend') }}
+                                        <span class="fa-solid fa-paper-plane"></span>
+                                        {{ __('synauth::auth.verify_email.resend') }}
                                     </span>
                                     <span wire:loading>
-                                        <span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::auth.verify_email.resending') }}
+                                        <span class="fa-solid fa-spinner fa-spin"></span>
+                                        {{ __('synauth::auth.verify_email.resending') }}
                                     </span>
                                 </button>
                             </div>
@@ -98,7 +87,8 @@
                                 href="{{ route('auth.login') }}"
                                 wire:navigate
                             >
-                                <span class="fa-solid fa-arrow-left mr-1"></span> {{ __('synauth::auth.verify_email.back_to_login') }}
+                                <span class="fa-solid fa-arrow-left mr-1"></span>
+                                {{ __('synauth::auth.verify_email.back_to_login') }}
                             </a>
                         </p>
                     </div>

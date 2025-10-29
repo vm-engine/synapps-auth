@@ -11,8 +11,10 @@ use Illuminate\Support\Str;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Console\Commands\SynAuthInstall;
 use VmEngine\SynAuth\Http\Middleware\Authenticate;
+use VmEngine\SynAuth\Livewire\ForgotPassword;
 use VmEngine\SynAuth\Livewire\Login;
 use VmEngine\SynAuth\Livewire\Register;
+use VmEngine\SynAuth\Livewire\ResetPassword;
 use VmEngine\SynAuth\Livewire\VerifyEmail;
 
 class SynAuthServiceProvider extends ServiceProvider
@@ -57,6 +59,8 @@ class SynAuthServiceProvider extends ServiceProvider
         Livewire::component('synauth::login', Login::class);
         Livewire::component('synauth::register', Register::class);
         Livewire::component('synauth::verify-email', VerifyEmail::class);
+        Livewire::component('synauth::forgot-password', ForgotPassword::class);
+        Livewire::component('synauth::reset-password', ResetPassword::class);
     }
 
     /**

@@ -6,7 +6,6 @@ use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Livewire\Login;
 use VmEngine\SynAuth\Models\LoginAttempt;
-use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
 

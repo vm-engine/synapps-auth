@@ -234,4 +234,12 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         $this->notify(new \VmEngine\SynAuth\Notifications\VerifyEmail);
     }
+
+    /**
+     * Get the email address for password reset.
+     */
+    public function getEmailForPasswordReset(): string
+    {
+        return $this->email;
+    }
 }

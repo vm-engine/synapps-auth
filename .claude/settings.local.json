@@ -9,7 +9,8 @@
       "WebFetch(domain:github.com)",
       "WebFetch(domain:free-demo.tailadmin.com)",
       "Read(//home/ubuntu/apps/dev/l12base/**)",
-      "Bash(cat:*)"
+      "Bash(cat:*)",
+      "Bash(../../vendor/bin/pint:*)"
     ]
   },
   "enableAllProjectMcpServers": true,

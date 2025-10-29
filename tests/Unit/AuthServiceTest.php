@@ -11,7 +11,7 @@ use VmEngine\SynAuth\Services\AuthService;
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
-    $this->authService = new AuthService();
+    $this->authService = new AuthService;
     $this->user = User::factory()->create([
         'email' => 'test@example.com',
         'password' => Hash::make('password123'),

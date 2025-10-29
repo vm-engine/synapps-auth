@@ -1,0 +1,259 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Livewire\Livewire;
+use VmEngine\SynAuth\Livewire\ForgotPassword;
+use VmEngine\SynAuth\Livewire\ResetPassword;
+use VmEngine\SynAuth\Models\PasswordResetToken;
+use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Notifications\ResetPassword as ResetPasswordNotification;
+
+uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+beforeEach(function () {
+    // Create a test user
+    $this->user = User::factory()->create([
+        'email' => 'test@example.com',
+        'password' => Hash::make('OldPassword123!'),
+    ]);
+});
+
+test('forgot password page can be rendered', function () {
+    $response = $this->get('/password/reset');
+
+    $response->assertStatus(200);
+    $response->assertSeeLivewire(ForgotPassword::class);
+});
+
+test('users can request password reset link', function () {
+    Notification::fake();
+
+    Livewire::test(ForgotPassword::class)
+        ->set('email', 'test@example.com')
+        ->call('sendResetLink')
+        ->assertHasNoErrors()
+        ->assertSet('successMessage', 'If an account exists with that email, you will receive a password reset link shortly.');
+
+    // Assert notification was sent
+    Notification::assertSentTo($this->user, ResetPasswordNotification::class);
+
+    // Assert token was created in database
+    $this->assertDatabaseHas('password_reset_tokens', [
+        'email' => 'test@example.com',
+    ]);
+});
+
+test('password reset request with non-existent email returns success message for security', function () {
+    Notification::fake();
+
+    Livewire::test(ForgotPassword::class)
+        ->set('email', 'nonexistent@example.com')
+        ->call('sendResetLink')
+        ->assertHasNoErrors()
+        ->assertSet('successMessage', 'If an account exists with that email, you will receive a password reset link shortly.');
+
+    // Assert no notification was sent
+    Notification::assertNothingSent();
+});
+
+test('password reset request validates email format', function () {
+    Livewire::test(ForgotPassword::class)
+        ->set('email', 'invalid-email')
+        ->call('sendResetLink')
+        ->assertHasErrors(['email']);
+});
+
+test('password reset request requires email', function () {
+    Livewire::test(ForgotPassword::class)
+        ->set('email', '')
+        ->call('sendResetLink')
+        ->assertHasErrors(['email']);
+});
+
+test('reset password page can be rendered with valid token', function () {
+    // Create a reset token
+    $token = \Illuminate\Support\Str::random(64);
+    PasswordResetToken::create([
+        'email' => 'test@example.com',
+        'token' => Hash::make($token),
+        'created_at' => now(),
+    ]);
+
+    $response = $this->get(route('auth.password.reset', [
+        'token' => $token,
+        'email' => 'test@example.com',
+    ]));
+
+    $response->assertStatus(200);
+    $response->assertSeeLivewire(ResetPassword::class);
+});
+
+test('users can reset password with valid token', function () {
+    // Create a reset token
+    $token = \Illuminate\Support\Str::random(64);
+    PasswordResetToken::create([
+        'email' => 'test@example.com',
+        'token' => Hash::make($token),
+        'created_at' => now(),
+    ]);
+
+    Livewire::test(ResetPassword::class, [
+        'token' => $token,
+        'email' => 'test@example.com',
+    ])
+        ->set('password', 'NewPassword123!')
+        ->set('passwordConfirmation', 'NewPassword123!')
+        ->call('resetPassword')
+        ->assertHasNoErrors()
+        ->assertRedirect('/login');
+
+    // Verify password was updated
+    $this->user->refresh();
+    expect(Hash::check('NewPassword123!', $this->user->password))->toBeTrue();
+
+    // Verify token was deleted
+    expect(PasswordResetToken::where('email', 'test@example.com')->exists())->toBeFalse();
+});
+
+test('password reset fails with invalid token', function () {
+    Livewire::test(ResetPassword::class, [
+        'token' => 'invalid-token',
+        'email' => 'test@example.com',
+    ])
+        ->set('password', 'NewPassword123!')
+        ->set('passwordConfirmation', 'NewPassword123!')
+        ->call('resetPassword')
+        ->assertSet('errorMessage', 'Invalid or expired reset token.');
+});
+
+test('password reset fails with expired token', function () {
+    // Create an expired token (older than 60 minutes)
+    $token = \Illuminate\Support\Str::random(64);
+    PasswordResetToken::create([
+        'email' => 'test@example.com',
+        'token' => Hash::make($token),
+        'created_at' => now()->subMinutes(61),
+    ]);
+
+    Livewire::test(ResetPassword::class, [
+        'token' => $token,
+        'email' => 'test@example.com',
+    ])
+        ->set('password', 'NewPassword123!')
+        ->set('passwordConfirmation', 'NewPassword123!')
+        ->call('resetPassword')
+        ->assertSet('errorMessage', 'Password reset link has expired. Please request a new one.');
+
+    // Verify token was deleted
+    expect(PasswordResetToken::where('email', 'test@example.com')->exists())->toBeFalse();
+});
+
+test('password reset validates password requirements', function () {
+    $token = \Illuminate\Support\Str::random(64);
+    PasswordResetToken::create([
+        'email' => 'test@example.com',
+        'token' => Hash::make($token),
+        'created_at' => now(),
+    ]);
+
+    // Test weak password
+    Livewire::test(ResetPassword::class, [
+        'token' => $token,
+        'email' => 'test@example.com',
+    ])
+        ->set('password', 'weak')
+        ->set('passwordConfirmation', 'weak')
+        ->call('resetPassword')
+        ->assertHasErrors(['password']);
+});
+
+test('password reset requires password confirmation to match', function () {
+    $token = \Illuminate\Support\Str::random(64);
+    PasswordResetToken::create([
+        'email' => 'test@example.com',
+        'token' => Hash::make($token),
+        'created_at' => now(),
+    ]);
+
+    Livewire::test(ResetPassword::class, [
+        'token' => $token,
+        'email' => 'test@example.com',
+    ])
+        ->set('password', 'NewPassword123!')
+        ->set('passwordConfirmation', 'DifferentPassword123!')
+        ->call('resetPassword')
+        ->assertHasErrors(['password']);
+});
+
+test('password reset clears failed login attempts', function () {
+    // Set failed login attempts
+    $this->user->update(['failed_login_attempts' => 3]);
+
+    $token = \Illuminate\Support\Str::random(64);
+    PasswordResetToken::create([
+        'email' => 'test@example.com',
+        'token' => Hash::make($token),
+        'created_at' => now(),
+    ]);
+
+    Livewire::test(ResetPassword::class, [
+        'token' => $token,
+        'email' => 'test@example.com',
+    ])
+        ->set('password', 'NewPassword123!')
+        ->set('passwordConfirmation', 'NewPassword123!')
+        ->call('resetPassword')
+        ->assertHasNoErrors();
+
+    $this->user->refresh();
+    expect($this->user->failed_login_attempts)->toBe(0);
+});
+
+test('password reset unblocks blocked user', function () {
+    // Block the user
+    $this->user->block(30);
+
+    $token = \Illuminate\Support\Str::random(64);
+    PasswordResetToken::create([
+        'email' => 'test@example.com',
+        'token' => Hash::make($token),
+        'created_at' => now(),
+    ]);
+
+    Livewire::test(ResetPassword::class, [
+        'token' => $token,
+        'email' => 'test@example.com',
+    ])
+        ->set('password', 'NewPassword123!')
+        ->set('passwordConfirmation', 'NewPassword123!')
+        ->call('resetPassword')
+        ->assertHasNoErrors();
+
+    $this->user->refresh();
+    expect($this->user->isBlocked())->toBeFalse();
+});
+
+test('old reset tokens are deleted when requesting new one', function () {
+    Notification::fake();
+
+    // Create old token
+    PasswordResetToken::create([
+        'email' => 'test@example.com',
+        'token' => Hash::make('old-token'),
+        'created_at' => now()->subMinutes(10),
+    ]);
+
+    // Request new token
+    Livewire::test(ForgotPassword::class)
+        ->set('email', 'test@example.com')
+        ->call('sendResetLink')
+        ->assertHasNoErrors();
+
+    // Assert only one token exists
+    $tokens = PasswordResetToken::where('email', 'test@example.com')->get();
+
+    expect($tokens)->toHaveCount(1);
+});

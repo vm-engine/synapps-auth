@@ -6,9 +6,12 @@ namespace VmEngine\SynAuth\Services;
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use VmEngine\SynAuth\Models\LoginAttempt;
+use VmEngine\SynAuth\Models\PasswordResetToken;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
+use VmEngine\SynAuth\Notifications\ResetPassword;
 
 class AuthService
 {
@@ -281,6 +284,133 @@ class AuthService
     }
 
     /**
+     * Send a password reset link to the user.
+     */
+    public function sendResetLink(string $email): array
+    {
+        $user = User::where('email', $email)->first();
+
+        if (! $user) {
+            // Return success message even if user doesn't exist for security
+            return [
+                'success' => true,
+                'message' => 'If an account exists with that email, you will receive a password reset link shortly.',
+            ];
+        }
+
+        // Delete existing tokens for this email
+        PasswordResetToken::where('email', $email)->delete();
+
+        // Generate new token
+        $token = Str::random(64);
+
+        // Store token in database
+        PasswordResetToken::create([
+            'email' => $email,
+            'token' => Hash::make($token),
+            'created_at' => now(),
+        ]);
+
+        // Send notification
+        $user->notify(new ResetPassword($token));
+
+        // Log activity
+        $this->logActivity($user->id, 'password_reset_requested', 'Password reset link requested', 'password_reset');
+
+        return [
+            'success' => true,
+            'message' => 'If an account exists with that email, you will receive a password reset link shortly.',
+        ];
+    }
+
+    /**
+     * Reset the user's password.
+     */
+    public function resetPassword(string $email, string $password, string $token): array
+    {
+        // Find user
+        $user = User::where('email', $email)->first();
+
+        if (! $user) {
+            return [
+                'success' => false,
+                'message' => 'Invalid reset token.',
+                'error' => 'invalid_token',
+            ];
+        }
+
+        // Find and verify token
+        $resetToken = PasswordResetToken::findByEmailAndToken($email, $token);
+
+        if (! $resetToken) {
+            return [
+                'success' => false,
+                'message' => 'Invalid or expired reset token.',
+                'error' => 'invalid_token',
+            ];
+        }
+
+        // Check if token is expired
+        if ($resetToken->isExpired()) {
+            // Delete expired token
+            $resetToken->delete();
+
+            return [
+                'success' => false,
+                'message' => 'Password reset link has expired. Please request a new one.',
+                'error' => 'token_expired',
+            ];
+        }
+
+        // Reset password
+        $user->update([
+            'password' => Hash::make($password),
+        ]);
+
+        // Reset failed login attempts if any
+        $user->resetFailedAttempts();
+
+        // Unblock user if blocked
+        if ($user->isBlocked()) {
+            $user->unblock();
+        }
+
+        // Delete used token
+        $resetToken->delete();
+
+        // Log activity
+        $this->logActivity($user->id, 'password_reset', 'Password reset successfully', 'password_reset');
+
+        return [
+            'success' => true,
+            'message' => 'Your password has been reset successfully. You can now log in with your new password.',
+            'user' => $user,
+        ];
+    }
+
+    /**
+     * Validate password reset token.
+     */
+    public function validateToken(string $email, string $token): bool
+    {
+        $resetToken = PasswordResetToken::findByEmailAndToken($email, $token);
+
+        if (! $resetToken) {
+            return false;
+        }
+
+        // Check if token is expired
+        if ($resetToken->isExpired()) {
+            // Delete expired token
+            $resetToken->delete();
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * Handle successful login.
      */
     protected function handleSuccessfulLogin(User $user, string $email, bool $remember): void
@@ -355,13 +485,13 @@ class AuthService
     /**
      * Log user activity.
      */
-    protected function logActivity(int $userId, string $action, string $description): void
+    protected function logActivity(int $userId, string $action, string $description, string $feature = 'authentication'): void
     {
         UserActivity::create([
             'user_id' => $userId,
             'action' => $action,
             'module' => 'auth',
-            'feature' => 'authentication',
+            'feature' => $feature,
             'description' => $description,
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
