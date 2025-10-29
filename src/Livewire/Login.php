@@ -118,14 +118,6 @@ class Login extends Component
     }
 
     /**
-     * Toggle password visibility.
-     */
-    public function togglePasswordVisibility(): void
-    {
-        $this->showPassword = ! $this->showPassword;
-    }
-
-    /**
      * Render the component.
      */
     public function render(): View

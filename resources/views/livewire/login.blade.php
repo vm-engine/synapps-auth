@@ -7,16 +7,15 @@
                         {{-- Standard Login Form --}}
                         <div class="text-center mb-6">
                             <h2 class="text-2xl font-bold mb-2">
-                                Sign In to Synapse
+                                {{ __('synauth::auth.login.title') }}
                             </h2>
                             <p class="text-sm">
-                                Enter your email and password to sign in
                                 @if (config('synapps.auth.features.registration', true))
-                                    or <a
-                                        class="text-primary hover:underline"
-                                        href="{{ route('auth.register') }}"
-                                        wire:navigate
-                                    >create a new account</a>
+                                    {!! __('synauth::auth.login.subtitle_with_register', [
+                                        'register' => '<a class="text-primary hover:underline" href="' . route('auth.register') . '" wire:navigate>' . __('synauth::auth.login.register_link') . '</a>'
+                                    ]) !!}
+                                @else
+                                    {{ __('synauth::auth.login.subtitle') }}
                                 @endif
                             </p>
                         </div>
@@ -24,20 +23,20 @@
                         @if ($errorMessage)
                             <x-synapse::alert
                                 type="danger"
-                                title="Authentication Error"
+                                :title="__('synauth::auth.login.error_title')"
                                 class="mb-4"
                             >
                                 {{ $errorMessage }}
                                 @if ($attemptsRemaining !== null)
                                     <div class="mt-2 text-sm">
-                                        <strong>{{ $attemptsRemaining }}</strong> attempt(s) remaining before account lockout.
+                                        {{ __('synauth::auth.login.attempts_remaining', ['count' => $attemptsRemaining]) }}
                                     </div>
                                 @endif
                             </x-synapse::alert>
                         @endif
 
                         <div class="form-box required">
-                            <label for="email">Email</label>
+                            <label for="email">{{ __('synauth::auth.login.email') }}</label>
                             <div class="input-group">
                                 <span class="input-group-item left">
                                     <span class="fa-solid fa-envelope"></span>
@@ -50,7 +49,7 @@
                                     wire:model="email"
                                     autocomplete="email"
                                     required
-                                    placeholder="Enter your email"
+                                    placeholder="{{ __('synauth::auth.login.email_placeholder') }}"
                                 />
                             </div>
                             @error('email')
@@ -59,7 +58,7 @@
                         </div>
 
                         <div class="form-box required">
-                            <label for="password">Password</label>
+                            <label for="password">{{ __('synauth::auth.login.password') }}</label>
                             <x-synapse-password
                                 class="@error('password') has-error @enderror"
                                 id="password"
@@ -86,7 +85,7 @@
                                     type="checkbox"
                                     wire:model="remember"
                                 />
-                                <span class="ml-2">Keep me signed in</span>
+                                <span class="ml-2">{{ __('synauth::auth.login.remember_me') }}</span>
                             </label>
                         </div>
 
@@ -96,24 +95,37 @@
                                 type="submit"
                                 wire:loading.attr="disabled"
                             >
-                                <span wire:loading.remove><span class="fa-solid fa-right-to-bracket"></span> Sign
-                                    In</span>
-                                <span wire:loading><span class="fa-solid fa-spinner fa-spin"></span> Signing
-                                    In...</span>
+                                <span wire:loading.remove><span class="fa-solid fa-right-to-bracket"></span> {{ __('synauth::auth.login.submit') }}</span>
+                                <span wire:loading><span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::auth.login.submitting') }}</span>
                             </button>
                         </div>
 
-                        @if (config('synapps.auth.features.password_reset', true))
-                            <div class="text-center mt-4">
-                                <a
-                                    class="text-sm text-primary hover:underline"
-                                    href="{{ route('auth.password.request') }}"
-                                    wire:navigate
-                                >
-                                    Forgot Password?
-                                </a>
-                            </div>
-                        @endif
+                        <div class="text-center mt-4 space-y-2">
+                            @if (config('synapps.auth.features.password_reset', true))
+                                <div>
+                                    <a
+                                        class="text-sm text-primary hover:underline"
+                                        href="{{ route('auth.password.request') }}"
+                                        wire:navigate
+                                    >
+                                        {{ __('synauth::auth.login.forgot_password') }}
+                                    </a>
+                                </div>
+                            @endif
+
+                            @if (config('synapps.auth.features.email_verification', false))
+                                <div>
+                                    <a
+                                        class="text-sm text-primary hover:underline"
+                                        href="{{ route('auth.verification.notice') }}"
+                                        wire:navigate
+                                    >
+                                        <span class="fa-solid fa-envelope-circle-check mr-1"></span>
+                                        {{ __('synauth::auth.login.resend_verification') }}
+                                    </a>
+                                </div>
+                            @endif
+                        </div>
                     </div>
                 </div>
             </form>
@@ -123,10 +135,10 @@
                     {{-- 2FA Verification Form --}}
                     <div class="text-center mb-6">
                         <h2 class="text-2xl font-bold mb-2">
-                            Two-Factor Authentication
+                            {{ __('synauth::auth.2fa.title') }}
                         </h2>
                         <p class="text-sm">
-                            Enter the 6-digit verification code sent to your email
+                            {{ __('synauth::auth.2fa.subtitle') }}
                         </p>
                     </div>
 
@@ -134,14 +146,14 @@
                         @if ($errorMessage)
                             <x-synapse::alert
                                 type="danger"
-                                title="Verification Error"
+                                :title="__('synauth::auth.2fa.error_title')"
                                 :message="$errorMessage"
                                 class="mb-4"
                             />
                         @endif
 
                         <div class="form-box required">
-                            <label for="twoFactorCode">Verification Code</label>
+                            <label for="twoFactorCode">{{ __('synauth::auth.2fa.code') }}</label>
                             <input
                                 class="form-input text-center text-2xl font-bold tracking-widest @error('twoFactorCode') has-error @enderror"
                                 id="twoFactorCode"
@@ -153,7 +165,7 @@
                                 maxlength="6"
                                 required
                                 autofocus
-                                placeholder="000000"
+                                placeholder="{{ __('synauth::auth.2fa.code_placeholder') }}"
                             />
                             @error('twoFactorCode')
                                 <p class="form-error-message">{{ $message }}</p>
@@ -166,15 +178,15 @@
                                 type="button"
                                 wire:click="cancel2FA"
                             >
-                                <span class="fa-solid fa-times"></span> Cancel
+                                <span class="fa-solid fa-times"></span> {{ __('synauth::auth.2fa.cancel') }}
                             </button>
                             <button
                                 class="btn primary flex-1"
                                 type="submit"
                                 wire:loading.attr="disabled"
                             >
-                                <span wire:loading.remove><span class="fa-solid fa-check"></span> Verify</span>
-                                <span wire:loading><span class="fa-solid fa-spinner fa-spin"></span> Verifying...</span>
+                                <span wire:loading.remove><span class="fa-solid fa-check"></span> {{ __('synauth::auth.2fa.verify') }}</span>
+                                <span wire:loading><span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::auth.2fa.verifying') }}</span>
                             </button>
                         </div>
                     </form>

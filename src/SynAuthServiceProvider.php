@@ -13,6 +13,7 @@ use VmEngine\SynAuth\Console\Commands\SynAuthInstall;
 use VmEngine\SynAuth\Http\Middleware\Authenticate;
 use VmEngine\SynAuth\Livewire\Login;
 use VmEngine\SynAuth\Livewire\Register;
+use VmEngine\SynAuth\Livewire\VerifyEmail;
 
 class SynAuthServiceProvider extends ServiceProvider
 {
@@ -27,9 +28,10 @@ class SynAuthServiceProvider extends ServiceProvider
         // Load views
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'synauth');
 
-        // Register Livewire components
-        Livewire::component('synauth::login', Login::class);
-        Livewire::component('synauth::register', Register::class);
+        // Load translations
+        $this->loadTranslationsFrom(__DIR__.'/../lang', 'synauth');
+
+        $this->registerLivewireComponents();
 
         // Register custom middleware
         $this->registerMiddleware();
@@ -47,6 +49,14 @@ class SynAuthServiceProvider extends ServiceProvider
         $this->commands([
             SynAuthInstall::class,
         ]);
+    }
+
+    protected function registerLivewireComponents()
+    {
+        // Register Livewire components
+        Livewire::component('synauth::login', Login::class);
+        Livewire::component('synauth::register', Register::class);
+        Livewire::component('synauth::verify-email', VerifyEmail::class);
     }
 
     /**

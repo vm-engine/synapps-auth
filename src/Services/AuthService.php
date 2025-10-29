@@ -148,7 +148,14 @@ class AuthService
         // Log activity
         $this->logActivity($user->id, 'register', 'User registered successfully');
 
+        // Send email verification if enabled
+        if (config('synapps.auth.features.email_verification', false)) {
+            $user->sendEmailVerificationNotification();
+        }
+
         // Auto-login after registration (optional)
+        // Note: If email verification is enabled and auto_login_after_registration is true,
+        // user will be logged in but may have limited access until email is verified
         if (config('synapps.auth.features.auto_login_after_registration', true)) {
             Auth::login($user);
             request()->session()->regenerate();
@@ -156,8 +163,93 @@ class AuthService
 
         return [
             'success' => true,
-            'message' => 'Registration successful.',
+            'message' => config('synapps.auth.features.email_verification', false)
+                ? 'Registration successful. Please check your email to verify your account.'
+                : 'Registration successful.',
             'user' => $user,
+            'email_verification_sent' => config('synapps.auth.features.email_verification', false),
+        ];
+    }
+
+    /**
+     * Verify user's email address.
+     */
+    public function verifyEmail(int $userId, string $hash): array
+    {
+        $user = User::find($userId);
+
+        if (! $user) {
+            return [
+                'success' => false,
+                'message' => 'User not found.',
+                'error' => 'user_not_found',
+            ];
+        }
+
+        // Check if email is already verified
+        if ($user->hasVerifiedEmail()) {
+            return [
+                'success' => false,
+                'message' => 'Email address is already verified.',
+                'error' => 'already_verified',
+            ];
+        }
+
+        // Verify hash
+        if (! hash_equals($hash, sha1($user->getEmailForVerification()))) {
+            return [
+                'success' => false,
+                'message' => 'Invalid verification link.',
+                'error' => 'invalid_hash',
+            ];
+        }
+
+        // Mark email as verified
+        $user->markEmailAsVerified();
+
+        // Log activity
+        $this->logActivity($user->id, 'email_verified', 'Email address verified');
+
+        return [
+            'success' => true,
+            'message' => 'Email address verified successfully.',
+            'user' => $user,
+        ];
+    }
+
+    /**
+     * Resend email verification notification.
+     */
+    public function resendVerificationEmail(string $email): array
+    {
+        $user = User::where('email', $email)->first();
+
+        if (! $user) {
+            return [
+                'success' => false,
+                'message' => 'User not found.',
+                'error' => 'user_not_found',
+            ];
+        }
+
+        // Check if email is already verified
+        if ($user->hasVerifiedEmail()) {
+            return [
+                'success' => false,
+                'message' => 'Email address is already verified.',
+                'error' => 'already_verified',
+            ];
+        }
+
+        // Send verification notification
+        $user->sendEmailVerificationNotification();
+
+        // Log activity
+        $this->logActivity($user->id, 'verification_email_resent', 'Email verification notification resent');
+
+        return [
+            'success' => true,
+            'message' => 'Verification email has been sent. Please check your inbox.',
         ];
     }
 

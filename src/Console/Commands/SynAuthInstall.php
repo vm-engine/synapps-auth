@@ -66,6 +66,13 @@ class SynAuthInstall extends Command
         $emailVerification = confirm(
             label: 'Enable email verification?',
             default: true,
+            hint: 'Requires users to verify their email before full access'
+        );
+
+        $autoLogin = confirm(
+            label: 'Auto-login users after registration?',
+            default: false,
+            hint: 'If disabled, users must login manually after registering'
         );
 
         $twoFactor = confirm(
@@ -187,6 +194,7 @@ class SynAuthInstall extends Command
             'features' => [
                 'registration' => $registration,
                 'email_verification' => $emailVerification,
+                'auto_login_after_registration' => $autoLogin,
                 'two_factor' => $twoFactor,
                 'remember_me' => $rememberMe,
                 'password_reset' => $passwordReset,

@@ -6,16 +6,16 @@
                     {{-- Header --}}
                     <div class="text-center mb-6">
                         <h2 class="text-2xl font-bold mb-2">
-                            Create Your Account
+                            {{ __('synauth::auth.register.title') }}
                         </h2>
                         <p class="text-sm">
-                            Already have an account?
+                            {{ __('synauth::auth.register.subtitle') }}
                             <a
                                 class="text-primary hover:underline"
                                 href="{{ route('auth.login') }}"
                                 wire:navigate
                             >
-                                Sign in here
+                                {{ __('synauth::auth.register.login_link') }}
                             </a>
                         </p>
                     </div>
@@ -23,7 +23,7 @@
                     @if ($errorMessage)
                         <x-synapse::alert
                             type="danger"
-                            title="Registration Error"
+                            :title="__('synauth::auth.register.error_title')"
                             :message="$errorMessage"
                             class="mb-4"
                         />
@@ -31,7 +31,7 @@
 
                     {{-- Name Field --}}
                     <div class="form-box required">
-                        <label for="name">Full Name</label>
+                        <label for="name">{{ __('synauth::auth.register.name') }}</label>
                         <div class="input-group">
                             <span class="input-group-item left">
                                 <span class="fa-solid fa-user"></span>
@@ -44,7 +44,7 @@
                                 wire:model="name"
                                 autocomplete="name"
                                 required
-                                placeholder="Enter your full name"
+                                placeholder="{{ __('synauth::auth.register.name_placeholder') }}"
                             />
                         </div>
                         @error('name')
@@ -54,7 +54,7 @@
 
                     {{-- Email Field --}}
                     <div class="form-box required">
-                        <label for="email">Email Address</label>
+                        <label for="email">{{ __('synauth::auth.register.email') }}</label>
                         <div class="input-group">
                             <span class="input-group-item left">
                                 <span class="fa-solid fa-envelope"></span>
@@ -67,7 +67,7 @@
                                 wire:model="email"
                                 autocomplete="email"
                                 required
-                                placeholder="Enter your email"
+                                placeholder="{{ __('synauth::auth.register.email_placeholder') }}"
                             />
                         </div>
                         @error('email')
@@ -77,7 +77,22 @@
 
                     {{-- Password Field --}}
                     <div class="form-box required">
-                        <label for="password">Password</label>
+                        <label for="password">
+                            {{ __('synauth::auth.register.password') }}
+                            <span class="has-tooltip group inline-block ml-1 cursor-help">
+                                <span class="fa-solid fa-circle-info text-primary"></span>
+                                <span class="tooltip w-64">
+                                    <strong class="block mb-1">{{ __('synauth::auth.register.password_requirements') }}</strong>
+                                    <ul class="space-y-0.5 list-disc list-inside text-xs">
+                                        <li>{{ __('synauth::auth.register.password_min_length') }}</li>
+                                        <li>{{ __('synauth::auth.register.password_uppercase') }}</li>
+                                        <li>{{ __('synauth::auth.register.password_lowercase') }}</li>
+                                        <li>{{ __('synauth::auth.register.password_number') }}</li>
+                                        <li>{{ __('synauth::auth.register.password_symbol') }}</li>
+                                    </ul>
+                                </span>
+                            </span>
+                        </label>
                         <x-synapse-password
                             class="@error('password') has-error @enderror"
                             id="password"
@@ -91,14 +106,11 @@
                         @error('password')
                             <p class="form-error-message">{{ $message }}</p>
                         @enderror
-                        <p class="text-xs mt-1">
-                            Must be at least 8 characters
-                        </p>
                     </div>
 
                     {{-- Confirm Password Field --}}
                     <div class="form-box required">
-                        <label for="password_confirmation">Confirm Password</label>
+                        <label for="password_confirmation">{{ __('synauth::auth.register.password_confirmation') }}</label>
                         <x-synapse-password
                             class="@error('password_confirmation') has-error @enderror"
                             id="password_confirmation"
@@ -122,21 +134,35 @@
                             wire:loading.attr="disabled"
                         >
                             <span wire:loading.remove>
-                                <span class="fa-solid fa-user-plus"></span> Create Account
+                                <span class="fa-solid fa-user-plus"></span> {{ __('synauth::auth.register.submit') }}
                             </span>
                             <span wire:loading>
-                                <span class="fa-solid fa-spinner fa-spin"></span> Creating Account...
+                                <span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::auth.register.submitting') }}
                             </span>
                         </button>
                     </div>
 
                     {{-- Terms Notice --}}
                     <p class="text-xs text-center mt-4">
-                        By creating an account, you agree to our
-                        <a href="#" class="text-primary hover:underline">Terms of Service</a>
+                        {{ __('synauth::auth.register.terms_notice') }}
+                        <a href="#" class="text-primary hover:underline">{{ __('synauth::auth.register.terms_link') }}</a>
                         and
-                        <a href="#" class="text-primary hover:underline">Privacy Policy</a>
+                        <a href="#" class="text-primary hover:underline">{{ __('synauth::auth.register.privacy_link') }}</a>
                     </p>
+
+                    {{-- Email Verification Link --}}
+                    @if (config('synapps.auth.features.email_verification', false))
+                        <div class="text-center mt-4">
+                            <a
+                                class="text-sm text-primary hover:underline"
+                                href="{{ route('auth.verification.notice') }}"
+                                wire:navigate
+                            >
+                                <span class="fa-solid fa-envelope-circle-check mr-1"></span>
+                                {{ __('synauth::auth.register.already_registered') }}
+                            </a>
+                        </div>
+                    @endif
                 </div>
             </div>
         </form>

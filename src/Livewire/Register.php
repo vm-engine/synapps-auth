@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire;
 
 use Illuminate\Contracts\View\View;
+use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -47,7 +48,15 @@ class Register extends Component
         $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => [
+                'required',
+                'string',
+                'confirmed',
+                Password::min(8)
+                    ->mixedCase()
+                    ->numbers()
+                    ->symbols(),
+            ],
         ]);
 
         $this->errorMessage = null;
@@ -73,14 +82,6 @@ class Register extends Component
 
         // Handle errors
         $this->errorMessage = $result['message'];
-    }
-
-    /**
-     * Toggle password visibility.
-     */
-    public function togglePasswordVisibility(): void
-    {
-        $this->showPassword = ! $this->showPassword;
     }
 
     /**

@@ -2,6 +2,21 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## ⚠️ IMPORTANT: Git Commit and Push Policy
+
+**NEVER commit and push changes without explicit user approval.**
+
+When you complete tasks:
+1. Show the user what changes were made
+2. Wait for the user to review the changes
+3. Only commit and push after the user explicitly approves
+
+Do NOT automatically commit and push, even if changes are complete. Always ask first:
+- "Would you like me to commit and push these changes?"
+- "Ready to commit? Here's what will be included..."
+
+This applies to ALL repositories in this project (main repo, packages, synapps, etc.).
+
 ## Project Overview
 
 This is the **synapps-auth** package - a comprehensive Laravel 12 authentication module built for the Synapse modular architecture. It provides authentication, authorization, two-factor authentication (2FA), access control lists (ACL), and role-based permission management.
@@ -286,7 +301,8 @@ Created by installer command, merged into `config('synapps.auth')`:
     "override_default_auth": true,
     "features": {
         "registration": true,
-        "email_verification": true,
+        "email_verification": false,
+        "auto_login_after_registration": true,
         "two_factor": true,
         "remember_me": true,
         "password_reset": true
@@ -310,6 +326,13 @@ Created by installer command, merged into `config('synapps.auth')`:
 ```
 
 Access via: `config('synapps.auth.{key}')`
+
+**Email Verification Configuration:**
+- Set `features.email_verification` to `true` to enable email verification
+- Set `features.auto_login_after_registration` to control auto-login behavior
+- When both are enabled, users are logged in but may have limited access until verified
+- Verification link expires in 60 minutes (configurable in `config/auth.php`)
+- Users can resend verification email from `/email/verify` page
 
 ### Routing System
 
@@ -399,7 +422,8 @@ The auth module uses all three routing files:
 - Login page (`/login` → `auth.login`)
 - Register page (`/register` → `auth.register`)
 - Password reset (`/password/reset` → `auth.password.reset`)
-- Email verification (`/email/verify` → `auth.verification.verify`)
+- Email verification notice (`/email/verify` → `auth.verification.notice`)
+- Email verification handler (`/email/verify/{id}/{hash}` → `auth.verification.verify`)
 - Two-factor authentication (`/2fa` → `auth.2fa.verify`)
 
 **`routes/api.php`** - API routes (future):
@@ -428,7 +452,19 @@ Backend URL prefix is configurable in `synapps/config/auth.json`:
   - Automatic "user" role assignment
   - Optional auto-login after registration (configurable)
   - Email uniqueness validation
-- Email verification (resend capability)
+  - Strong password requirements:
+    - Minimum 8 characters
+    - At least 1 uppercase letter
+    - At least 1 lowercase letter
+    - At least 1 number
+    - At least 1 symbol
+- Email verification (configurable)
+  - Custom email notification with branded template
+  - Verification link with expiration (default: 60 minutes)
+  - Resend verification email capability
+  - Email verification notice page (Livewire component)
+  - Signed URL verification for security
+  - Activity logging for verification events
 - Password reset via email tokens
 - Logout and session management
 
