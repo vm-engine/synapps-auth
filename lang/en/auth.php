@@ -57,8 +57,8 @@ return [
 
     'verify_email' => [
         'title' => 'Verify Your Email Address',
-        'subtitle' => "We've sent a verification link to your email address.",
-        'instructions' => 'Please check your email inbox and click on the verification link to activate your account.',
+        'subtitle' => 'Please provide your registered email address.',
+        'instructions' => 'You will receive email containing link to verify your email address',
         'email_sent' => 'Verification email sent successfully!',
         'didnt_receive' => "Didn't receive the email?",
         'resend' => 'Resend Verification Email',

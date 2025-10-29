@@ -16,7 +16,7 @@
                 </div>
 
                 @if ($successMessage)
-                    <x-synapse::alert
+                    <x-synapse-alert
                         type="success"
                         :message="$successMessage"
                         class="mb-4"
@@ -24,7 +24,7 @@
                 @endif
 
                 @if ($errorMessage)
-                    <x-synapse::alert
+                    <x-synapse-alert
                         type="danger"
                         :message="$errorMessage"
                         class="mb-4"
@@ -52,7 +52,7 @@
                             </p>
 
                             {{-- Email Field --}}
-                            <div class="form-box required">
+                            <div class="form-box required mb-5">
                                 <label for="email">{{ __('synauth::auth.login.email') }}</label>
                                 <div class="input-group">
                                     <span class="input-group-item left">

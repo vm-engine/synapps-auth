@@ -21,7 +21,7 @@
                         </div>
 
                         @if ($errorMessage)
-                            <x-synapse::alert
+                            <x-synapse-alert
                                 type="danger"
                                 :title="__('synauth::auth.login.error_title')"
                                 class="mb-4"
@@ -32,7 +32,7 @@
                                         {{ __('synauth::auth.login.attempts_remaining', ['count' => $attemptsRemaining]) }}
                                     </div>
                                 @endif
-                            </x-synapse::alert>
+                            </x-synapse-alert>
                         @endif
 
                         <div class="form-box required">
@@ -144,7 +144,7 @@
 
                     <form wire:submit="verify2FA">
                         @if ($errorMessage)
-                            <x-synapse::alert
+                            <x-synapse-alert
                                 type="danger"
                                 :title="__('synauth::auth.2fa.error_title')"
                                 :message="$errorMessage"

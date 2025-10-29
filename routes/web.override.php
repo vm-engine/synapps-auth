@@ -23,10 +23,7 @@ Route::group(['middleware' => ['guest']], function () {
     Route::get('/login', Login::class)->name('login');
     Route::get('/register', Register::class)->name('register');
     Route::get('/password/reset', fn () => 'reset')->name('password.request');
-});
 
-// Email verification routes
-Route::group(['middleware' => ['auth']], function () {
     // Email verification notice page
     Route::get('/email/verify', VerifyEmail::class)->name('verification.notice');
 
@@ -45,3 +42,6 @@ Route::group(['middleware' => ['auth']], function () {
         return redirect()->route('auth.verification.notice');
     })->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
 });
+
+// Email verification routes
+Route::group(['middleware' => ['auth']], function () {});

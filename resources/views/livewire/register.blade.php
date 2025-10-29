@@ -21,7 +21,7 @@
                     </div>
 
                     @if ($errorMessage)
-                        <x-synapse::alert
+                        <x-synapse-alert
                             type="danger"
                             :title="__('synauth::auth.register.error_title')"
                             :message="$errorMessage"
