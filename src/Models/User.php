@@ -18,6 +18,14 @@ class User extends Authenticatable implements MustVerifyEmail
     use Notifiable;
 
     /**
+     * Create a new factory instance for the model.
+     */
+    protected static function newFactory(): \VmEngine\SynAuth\Database\Factories\UserFactory
+    {
+        return \VmEngine\SynAuth\Database\Factories\UserFactory::new();
+    }
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var array<int, string>
@@ -241,5 +249,46 @@ class User extends Authenticatable implements MustVerifyEmail
     public function getEmailForPasswordReset(): string
     {
         return $this->email;
+    }
+
+    /**
+     * Check if OTP has expired.
+     */
+    public function isOtpExpired(): bool
+    {
+        if (! $this->two_factor_verified_at) {
+            return true;
+        }
+
+        return $this->two_factor_verified_at->isPast();
+    }
+
+    /**
+     * Clear OTP code and expiry.
+     */
+    public function clearOtp(): void
+    {
+        $this->update([
+            'two_factor_secret' => null,
+            'two_factor_verified_at' => null,
+        ]);
+    }
+
+    /**
+     * Generate and send OTP code.
+     */
+    public function generateOtp(): string
+    {
+        $otpCode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $otpExpiry = config('synapps.auth.security.otp_expiry_minutes', 10);
+
+        $this->update([
+            'two_factor_secret' => $otpCode,
+            'two_factor_verified_at' => now()->addMinutes($otpExpiry),
+        ]);
+
+        $this->notify(new \VmEngine\SynAuth\Notifications\SendOtpCode($otpCode, $otpExpiry));
+
+        return $otpCode;
     }
 }

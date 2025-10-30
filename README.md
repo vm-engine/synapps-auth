@@ -16,9 +16,11 @@ Advanced authentication package for Laravel 12 applications built on the Synapse
   - Logout functionality (Blade component with CSRF protection)
 
 - **Two-Factor Authentication (2FA)**
-  - OTP-based authentication
+  - OTP-based authentication (6-digit codes)
   - Email-delivered verification codes
-  - Special OTP requirement for dev role users
+  - Automatic OTP requirement for dev role users (configurable)
+  - Optional OTP enablement per user
+  - Configurable OTP expiry (default: 10 minutes)
   - Integrated with Synapse Alert component for error display
 
 - **Security Features**

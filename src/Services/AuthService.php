@@ -12,6 +12,7 @@ use VmEngine\SynAuth\Models\PasswordResetToken;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
 use VmEngine\SynAuth\Notifications\ResetPassword;
+use VmEngine\SynAuth\Notifications\SendOtpCode;
 
 class AuthService
 {
@@ -67,13 +68,32 @@ class AuthService
             ];
         }
 
-        // Check if 2FA is enabled
-        if ($user->two_factor_enabled) {
+        // Check if 2FA is required (dev role OR user has 2FA enabled)
+        $requireOtp = config('synapps.auth.security.require_otp_for_dev', true) && $user->isDev();
+        $require2FA = $user->two_factor_enabled || $requireOtp;
+
+        if ($require2FA) {
+            // Generate 6-digit OTP code
+            $otpCode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            $otpExpiry = config('synapps.auth.security.otp_expiry_minutes', 10);
+
+            // Store OTP and expiry time
+            $user->update([
+                'two_factor_secret' => $otpCode,
+                'two_factor_verified_at' => now()->addMinutes($otpExpiry),
+            ]);
+
+            // Send OTP via email
+            $user->notify(new SendOtpCode($otpCode, $otpExpiry));
+
+            // Log activity
+            $this->logActivity($user->id, '2fa_code_sent', 'Two-factor authentication code sent via email');
+
             return [
                 'success' => false,
                 'requires_2fa' => true,
                 'user_id' => $user->id,
-                'message' => 'Two-factor authentication required.',
+                'message' => 'Two-factor authentication required. A verification code has been sent to your email.',
             ];
         }
 
@@ -102,11 +122,27 @@ class AuthService
             ];
         }
 
-        if (! $user->two_factor_enabled) {
+        // Check if user has no OTP code stored
+        if (empty($user->two_factor_secret)) {
             return [
                 'success' => false,
-                'message' => 'Two-factor authentication is not enabled.',
-                'error' => '2fa_not_enabled',
+                'message' => 'No verification code found. Please request a new code.',
+                'error' => 'no_2fa_code',
+            ];
+        }
+
+        // Check if OTP has expired (stored in two_factor_verified_at)
+        if ($user->two_factor_verified_at && $user->two_factor_verified_at->isPast()) {
+            // Clear expired OTP
+            $user->update([
+                'two_factor_secret' => null,
+                'two_factor_verified_at' => null,
+            ]);
+
+            return [
+                'success' => false,
+                'message' => 'Verification code has expired. Please log in again to receive a new code.',
+                'error' => '2fa_code_expired',
             ];
         }
 
@@ -116,10 +152,16 @@ class AuthService
 
             return [
                 'success' => false,
-                'message' => 'Invalid verification code.',
+                'message' => 'Invalid verification code. Please try again.',
                 'error' => 'invalid_2fa_code',
             ];
         }
+
+        // Clear OTP after successful verification
+        $user->update([
+            'two_factor_secret' => null,
+            'two_factor_verified_at' => null,
+        ]);
 
         // Complete login
         $this->handleSuccessfulLogin($user, $user->email, $remember);
@@ -428,7 +470,10 @@ class AuthService
         // Authenticate user
         Auth::login($user, $remember);
 
-        request()->session()->regenerate();
+        // Regenerate session if available
+        if (request()->hasSession()) {
+            request()->session()->regenerate();
+        }
     }
 
     /**

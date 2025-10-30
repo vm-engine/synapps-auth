@@ -15,6 +15,14 @@ class Role extends Model
     use HasFactory;
 
     /**
+     * Create a new factory instance for the model.
+     */
+    protected static function newFactory(): \VmEngine\SynAuth\Database\Factories\RoleFactory
+    {
+        return \VmEngine\SynAuth\Database\Factories\RoleFactory::new();
+    }
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var array<int, string>
