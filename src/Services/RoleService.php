@@ -1,0 +1,192 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VmEngine\SynAuth\Services;
+
+use Illuminate\Database\Eloquent\Collection;
+use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Models\User;
+
+class RoleService
+{
+    /**
+     * Get all roles with user count.
+     */
+    public function getAllRoles(): Collection
+    {
+        return Role::withCount('users')
+            ->orderBy('level', 'asc')
+            ->get();
+    }
+
+    /**
+     * Search roles by name or slug.
+     */
+    public function searchRoles(string $search): Collection
+    {
+        return Role::withCount('users')
+            ->where(function ($query) use ($search) {
+                $query->where('name', 'like', "%{$search}%")
+                    ->orWhere('slug', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            })
+            ->orderBy('level', 'asc')
+            ->get();
+    }
+
+    /**
+     * Get roles by level range.
+     */
+    public function getRolesByLevel(?int $minLevel = null, ?int $maxLevel = null): Collection
+    {
+        $query = Role::withCount('users');
+
+        if ($minLevel !== null) {
+            $query->where('level', '>=', $minLevel);
+        }
+
+        if ($maxLevel !== null) {
+            $query->where('level', '<=', $maxLevel);
+        }
+
+        return $query->orderBy('level', 'asc')->get();
+    }
+
+    /**
+     * Check if role can be deleted.
+     */
+    public function canDelete(Role $role): array
+    {
+        // Dev role cannot be deleted
+        if ($role->level === 0) {
+            return [
+                'can_delete' => false,
+                'reason' => __('synauth::roles.errors.cannot_delete_dev'),
+            ];
+        }
+
+        // Check if role has users
+        $userCount = $role->users()->count();
+        if ($userCount > 0) {
+            return [
+                'can_delete' => false,
+                'reason' => __('synauth::roles.errors.cannot_delete_has_users', ['count' => $userCount]),
+                'user_count' => $userCount,
+            ];
+        }
+
+        // Check if other roles are based on this role
+        $dependentRoles = Role::where('based_on_id', $role->id)->count();
+        if ($dependentRoles > 0) {
+            return [
+                'can_delete' => false,
+                'reason' => __('synauth::roles.errors.cannot_delete_has_dependents', ['count' => $dependentRoles]),
+                'dependent_count' => $dependentRoles,
+            ];
+        }
+
+        return [
+            'can_delete' => true,
+        ];
+    }
+
+    /**
+     * Delete a role.
+     */
+    public function delete(Role $role): array
+    {
+        $canDelete = $this->canDelete($role);
+
+        if (! $canDelete['can_delete']) {
+            return [
+                'success' => false,
+                'message' => $canDelete['reason'],
+                'error' => 'cannot_delete',
+            ];
+        }
+
+        // Delete permissions first
+        $role->permissions()->delete();
+
+        // Delete role
+        $role->delete();
+
+        return [
+            'success' => true,
+            'message' => __('synauth::roles.messages.deleted', ['name' => $role->name]),
+        ];
+    }
+
+    /**
+     * Get available parent roles (for based_on field).
+     */
+    public function getAvailableParentRoles(?Role $currentRole = null): Collection
+    {
+        $query = Role::orderBy('level', 'asc');
+
+        // Exclude current role if editing (can't be based on itself)
+        if ($currentRole) {
+            $query->where('id', '!=', $currentRole->id);
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * Check if user can manage roles.
+     */
+    public function canManage(User $user): bool
+    {
+        // Dev role can manage all roles
+        if ($user->isDev()) {
+            return true;
+        }
+
+        // Users with roles can manage roles at their level or lower
+        // Get user's highest role (lowest level number)
+        $userHighestRole = $user->roles()->orderBy('level', 'asc')->first();
+
+        return $userHighestRole !== null;
+    }
+
+    /**
+     * Check if user can edit specific role.
+     */
+    public function canEdit(User $user, Role $role): bool
+    {
+        // Dev role can edit all roles
+        if ($user->isDev()) {
+            return true;
+        }
+
+        // Get user's highest role (lowest level number)
+        $userHighestRole = $user->roles()->orderBy('level', 'asc')->first();
+
+        if (! $userHighestRole) {
+            return false;
+        }
+
+        // User can edit roles at their level or lower (higher level number)
+        // Cannot edit dev role (level 0) unless user is dev
+        if ($role->level === 0) {
+            return false;
+        }
+
+        return $role->level >= $userHighestRole->level;
+    }
+
+    /**
+     * Get role statistics.
+     */
+    public function getStatistics(): array
+    {
+        return [
+            'total_roles' => Role::count(),
+            'dev_roles' => Role::where('level', 0)->count(),
+            'custom_roles' => Role::where('level', '>', 0)->count(),
+            'roles_with_users' => Role::has('users')->count(),
+            'total_users' => User::count(),
+        ];
+    }
+}

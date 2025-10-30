@@ -15,6 +15,10 @@ use VmEngine\SynAuth\Livewire\ForgotPassword;
 use VmEngine\SynAuth\Livewire\Login;
 use VmEngine\SynAuth\Livewire\Register;
 use VmEngine\SynAuth\Livewire\ResetPassword;
+use VmEngine\SynAuth\Livewire\RoleCreate;
+use VmEngine\SynAuth\Livewire\RoleEdit;
+use VmEngine\SynAuth\Livewire\RoleList;
+use VmEngine\SynAuth\Livewire\RolePermissions;
 use VmEngine\SynAuth\Livewire\TwoFactorSettings;
 use VmEngine\SynAuth\Livewire\VerifyEmail;
 
@@ -68,6 +72,10 @@ class SynAuthServiceProvider extends ServiceProvider
         Livewire::component('synauth::forgot-password', ForgotPassword::class);
         Livewire::component('synauth::reset-password', ResetPassword::class);
         Livewire::component('synauth::two-factor-settings', TwoFactorSettings::class);
+        Livewire::component('synauth::role-list', RoleList::class);
+        Livewire::component('synauth::role-create', RoleCreate::class);
+        Livewire::component('synauth::role-edit', RoleEdit::class);
+        Livewire::component('synauth::role-permissions', RolePermissions::class);
     }
 
     /**

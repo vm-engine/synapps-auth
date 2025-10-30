@@ -8,9 +8,14 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\File;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\RolePermission;
+use VmEngine\SynAuth\Services\AuthService;
 
 class RolePermissionsTableSeeder extends Seeder
 {
+    public function __construct(
+        private AuthService $authService
+    ) {}
+
     /**
      * Run the database seeds.
      */
@@ -120,44 +125,7 @@ class RolePermissionsTableSeeder extends Seeder
      */
     private function loadAcl(): array
     {
-        // Check if compiled ACL file exists (created by config:cache)
-        $aclFile = synapps_path('config/compiled/acl.json');
-
-        if (File::exists($aclFile)) {
-            $aclData = json_decode(File::get($aclFile), true);
-
-            if ($aclData) {
-                return $aclData;
-            }
-        }
-
-        // Fallback: Load from auth module.json directly
-        return $this->loadFromModuleJson();
-    }
-
-    /**
-     * Fallback: Load ACL from auth module.json directly.
-     */
-    private function loadFromModuleJson(): array
-    {
-        $moduleJsonPath = __DIR__.'/../../module.json';
-
-        if (! File::exists($moduleJsonPath)) {
-            $this->command->warn('module.json not found. Skipping permission seeding.');
-
-            return [];
-        }
-
-        $moduleData = json_decode(File::get($moduleJsonPath), true);
-
-        if (! isset($moduleData['acl']) || ! is_array($moduleData['acl'])) {
-            return [];
-        }
-
-        $moduleSlug = $moduleData['id'] ?? 'auth';
-
-        // Return ACL in same format as compiled ACL
-        return [$moduleSlug => $moduleData['acl']];
+        return $this->authService->loadModuleAcl();
     }
 
     /**

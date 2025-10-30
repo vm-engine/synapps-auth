@@ -161,7 +161,7 @@
 
                     <form wire:submit="verify2FA">
                         @if ($errorMessage)
-                            <x-synapse::alert
+                            <x-synapse-alert
                                 class="mb-4"
                                 type="danger"
                                 :title="__('synauth::auth.2fa.error_title')"
@@ -170,7 +170,7 @@
                         @endif
 
                         @if ($resendMessage)
-                            <x-synapse::alert
+                            <x-synapse-alert
                                 class="mb-4"
                                 type="success"
                                 :message="$resendMessage"

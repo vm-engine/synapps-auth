@@ -37,10 +37,15 @@ Advanced authentication package for Laravel 12 applications built on the Synapse
   - CRUD permissions (Create, Read, Update, Delete)
 
 - **Role-Based Access Control (RBAC)**
-  - Hierarchical role system with levels
-  - Role inheritance from higher-level roles
-  - Special "dev" role with superuser access
-  - User-role assignment
+  - Hierarchical role system with levels (0-999)
+  - Role inheritance from higher-level roles via `based_on` relationship
+  - Special "dev" role (level 0) with superuser access and mandatory 2FA
+  - Full CRUD for role management with Livewire components
+  - Permission assignment UI with table layout and CRUD columns
+  - Module-level "Select All" checkboxes for bulk permission management
+  - Alpine.js-based checkbox manipulation for instant client-side feedback
+  - User-role assignment (many-to-many relationship)
+  - Toastr notifications for success/error messages
 
 - **User Management**
   - Full CRUD operations for users
@@ -49,9 +54,14 @@ Advanced authentication package for Laravel 12 applications built on the Synapse
   - Failed login attempt reset
 
 - **Role Management**
-  - Full CRUD operations for roles
-  - Permission assignment to roles
-  - Role hierarchy configuration
+  - Full CRUD operations for roles with Livewire components
+  - Role list with search and filtering
+  - Role creation with automatic slug generation (Alpine.js)
+  - Role editing with dev role protection
+  - Permission assignment with intuitive table UI
+  - Role hierarchy configuration with `based_on` inheritance
+  - Permission copying from parent roles
+  - Role deletion with safety checks (user count, dependent roles)
 
 - **Administrative Tools**
   - Blocked logins list and management
@@ -471,7 +481,7 @@ The login page uses the Synapse Alert component for consistent error messaging:
 ```blade
 {{-- In your views --}}
 @if ($errorMessage)
-    <x-synapse::alert
+    <x-synapse-alert
         type="danger"
         title="Authentication Error"
         class="mb-4"
@@ -482,7 +492,7 @@ The login page uses the Synapse Alert component for consistent error messaging:
                 <strong>{{ $attemptsRemaining }}</strong> attempt(s) remaining before account lockout.
             </div>
         @endif
-    </x-synapse::alert>
+    </x-synapse-alert>
 @endif
 ```
 

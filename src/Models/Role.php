@@ -66,6 +66,14 @@ class Role extends Model
     }
 
     /**
+     * Alias for rolePermissions() for convenience.
+     */
+    public function permissions(): HasMany
+    {
+        return $this->rolePermissions();
+    }
+
+    /**
      * Get the role this role is based on.
      */
     public function basedOn(): BelongsTo

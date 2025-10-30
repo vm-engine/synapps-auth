@@ -1,0 +1,355 @@
+<div
+    class="relative overflow-y-auto"
+    x-data="{
+        pageName: '{{ __('synauth::roles.permissions.title', ['name' => $role->name]) }}',
+        isHome: false,
+        permissions: @js($permissions),
+
+        togglePermission(module, feature, subFeature, action) {
+            const key = subFeature ?
+                `${module}.${feature}.${subFeature}` :
+                `${module}.${feature}`;
+
+            if (!this.permissions[key]) {
+                this.permissions[key] = {
+                    create: false,
+                    read: false,
+                    update: false,
+                    delete: false
+                };
+            }
+
+            this.permissions[key][action] = !this.permissions[key][action];
+        },
+
+        isChecked(module, feature, subFeature, action) {
+            const key = subFeature ?
+                `${module}.${feature}.${subFeature}` :
+                `${module}.${feature}`;
+            return this.permissions[key]?.[action] ?? false;
+        },
+
+        toggleAllInModule(module) {
+            const moduleFeatures = this.getModuleFeatures(module);
+            const allChecked = this.isModuleAllChecked(module);
+
+            moduleFeatures.forEach(({ key }) => {
+                if (!this.permissions[key]) {
+                    this.permissions[key] = {
+                        create: false,
+                        read: false,
+                        update: false,
+                        delete: false
+                    };
+                }
+
+                ['create', 'read', 'update', 'delete'].forEach(action => {
+                    this.permissions[key][action] = !allChecked;
+                });
+            });
+        },
+
+        isModuleAllChecked(module) {
+            const moduleFeatures = this.getModuleFeatures(module);
+            if (moduleFeatures.length === 0) return false;
+
+            return moduleFeatures.every(({ key }) => {
+                const perms = this.permissions[key];
+                return perms && (perms.create || perms.read || perms.update || perms.delete);
+            });
+        },
+
+        getModuleFeatures(module) {
+            const features = [];
+            Object.keys(this.permissions).forEach(key => {
+                if (key.startsWith(module + '.')) {
+                    features.push({ key });
+                }
+            });
+            return features;
+        },
+
+        syncToWire() {
+            $wire.set('permissions', this.permissions);
+        }
+    }"
+>
+    @include('synapps::components.layouts.partials.breadcrumbs')
+
+    <!-- Info Box -->
+    <div class="mb-6 card">
+        <div class="card-body">
+            <div class="flex gap-3">
+                <div class="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                    @if ($role->level === 0)
+                        <span class="fa-solid fa-crown text-warning text-xl"></span>
+                    @else
+                        <span class="fa-solid fa-shield-halved text-primary text-xl"></span>
+                    @endif
+                </div>
+                <div class="flex-1">
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90 mb-1">
+                        {{ $role->name }}
+                        <span class="text-sm font-normal text-gray-500 dark:text-gray-400">
+                            ({{ __('synauth::roles.table.level') }} {{ $role->level }})
+                        </span>
+                    </h3>
+                    <p class="text-sm text-gray-600 dark:text-gray-400">
+                        @if ($userCount > 0)
+                            {!! __('synauth::roles.permissions.assigned_to', ['count' => $userCount]) !!}
+                        @else
+                            {{ __('synauth::roles.permissions.not_assigned') }}
+                        @endif
+                        @if ($role->description)
+                            <br>{{ $role->description }}
+                        @endif
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Permissions by Module -->
+    <div class="space-y-6 mb-20">
+        @forelse ($moduleAcl as $moduleId => $features)
+            <div class="card">
+                <div class="card-header">
+                    <div class="flex items-center justify-between">
+                        <h3 class="card-title">
+                            <span
+                                class="{{ config('synapps.modules.' . $moduleId . '.acl_icon', 'fa-solid fa-cube') }}  mr-2"
+                            ></span>
+                            {{ __('synauth::roles.permissions.module_title', ['module' => ucfirst($moduleId)]) }}
+                        </h3>
+                        <label class="flex items-center gap-2 cursor-pointer group">
+                            <input
+                                class="form-checkbox"
+                                type="checkbox"
+                                x-bind:checked="isModuleAllChecked('{{ $moduleId }}')"
+                                @change="toggleAllInModule('{{ $moduleId }}')"
+                            >
+                            <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-primary">
+                                {{ __('synauth::roles.permissions.select_all') }}
+                            </span>
+                        </label>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="max-w-full overflow-x-auto">
+                        <table class="min-w-full datatable">
+                            <thead>
+                                <tr>
+                                    <th>
+                                        <p>{{ __('synauth::roles.permissions.feature') }}</p>
+                                    </th>
+                                    <th class="text-center w-2/12!">
+                                        <p>
+                                            <span class="fa-solid fa-plus mr-1"></span>
+                                            {{ __('synauth::roles.permissions.create') }}
+                                        </p>
+                                    </th>
+                                    <th class="text-center w-2/12!">
+                                        <p>
+                                            <span class="fa-solid fa-eye mr-1"></span>
+                                            {{ __('synauth::roles.permissions.read') }}
+                                        </p>
+                                    </th>
+                                    <th class="text-center w-2/12!">
+                                        <p>
+                                            <span class="fa-solid fa-pen mr-1"></span>
+                                            {{ __('synauth::roles.permissions.update') }}
+                                        </p>
+                                    </th>
+                                    <th class="text-center w-2/12!">
+                                        <p>
+                                            <span class="fa-solid fa-trash mr-1"></span>
+                                            {{ __('synauth::roles.permissions.delete') }}
+                                        </p>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($features as $featureSlug => $featureData)
+                                    @php
+                                        $key = $moduleId . '.' . $featureSlug;
+                                    @endphp
+                                    <tr>
+                                        <td>
+                                            <p class="font-medium">
+                                                {{ isset($featureData['label']) ? synav()->translate($featureData['label']) : ucfirst($featureSlug) }}
+                                            </p>
+                                        </td>
+                                        <td class="text-center">
+                                            @if ($featureData['create'] ?? false)
+                                                <input
+                                                    class="form-checkbox"
+                                                    type="checkbox"
+                                                    x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}', null,
+                                                        'create')"
+                                                    @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', null, 'create')"
+                                                >
+                                            @else
+                                                <span class="text-gray-400">-</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-center">
+                                            @if ($featureData['read'] ?? false)
+                                                <input
+                                                    class="form-checkbox"
+                                                    type="checkbox"
+                                                    x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}', null,
+                                                        'read')"
+                                                    @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', null, 'read')"
+                                                >
+                                            @else
+                                                <span class="text-gray-400">-</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-center">
+                                            @if ($featureData['update'] ?? false)
+                                                <input
+                                                    class="form-checkbox"
+                                                    type="checkbox"
+                                                    x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}', null,
+                                                        'update')"
+                                                    @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', null, 'update')"
+                                                >
+                                            @else
+                                                <span class="text-gray-400">-</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-center">
+                                            @if ($featureData['delete'] ?? false)
+                                                <input
+                                                    class="form-checkbox"
+                                                    type="checkbox"
+                                                    x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}', null,
+                                                        'delete')"
+                                                    @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', null, 'delete')"
+                                                >
+                                            @else
+                                                <span class="text-gray-400">-</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+
+                                    {{-- Sub-features --}}
+                                    @if (isset($featureData['sub']) && is_array($featureData['sub']))
+                                        @foreach ($featureData['sub'] as $subFeatureSlug => $subFeatureData)
+                                            @php
+                                                $subKey = $moduleId . '.' . $featureSlug . '.' . $subFeatureSlug;
+                                            @endphp
+                                            <tr class="bg-gray-50 dark:bg-gray-800/50">
+                                                <td>
+                                                    <p class="text-sm pl-6 text-gray-600 dark:text-gray-400">
+                                                        <span class="fa-solid fa-arrow-turn-down mr-2 text-xs"></span>
+                                                        {{ isset($subFeatureData['label']) ? synav()->translate($subFeatureData['label']) : ucfirst($subFeatureSlug) }}
+                                                    </p>
+                                                </td>
+                                                <td class="text-center">
+                                                    @if ($subFeatureData['create'] ?? false)
+                                                        <input
+                                                            class="form-checkbox"
+                                                            type="checkbox"
+                                                            x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}',
+                                                                '{{ $subFeatureSlug }}', 'create')"
+                                                            @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}', 'create')"
+                                                        >
+                                                    @else
+                                                        <span class="text-gray-400">-</span>
+                                                    @endif
+                                                </td>
+                                                <td class="text-center">
+                                                    @if ($subFeatureData['read'] ?? false)
+                                                        <input
+                                                            class="form-checkbox"
+                                                            type="checkbox"
+                                                            x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}',
+                                                                '{{ $subFeatureSlug }}', 'read')"
+                                                            @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}', 'read')"
+                                                        >
+                                                    @else
+                                                        <span class="text-gray-400">-</span>
+                                                    @endif
+                                                </td>
+                                                <td class="text-center">
+                                                    @if ($subFeatureData['update'] ?? false)
+                                                        <input
+                                                            class="form-checkbox"
+                                                            type="checkbox"
+                                                            x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}',
+                                                                '{{ $subFeatureSlug }}', 'update')"
+                                                            @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}', 'update')"
+                                                        >
+                                                    @else
+                                                        <span class="text-gray-400">-</span>
+                                                    @endif
+                                                </td>
+                                                <td class="text-center">
+                                                    @if ($subFeatureData['delete'] ?? false)
+                                                        <input
+                                                            class="form-checkbox"
+                                                            type="checkbox"
+                                                            x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}',
+                                                                '{{ $subFeatureSlug }}', 'delete')"
+                                                            @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}', 'delete')"
+                                                        >
+                                                    @else
+                                                        <span class="text-gray-400">-</span>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    @endif
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        @empty
+            <div class="card">
+                <div class="card-body text-center py-12">
+                    <span class="fa-solid fa-shield-halved text-6xl text-gray-300 dark:text-gray-600 mb-4"></span>
+                    <p class="text-gray-500 dark:text-gray-400">
+                        {{ __('synauth::roles.permissions.no_modules') }}
+                    </p>
+                </div>
+            </div>
+        @endforelse
+    </div>
+
+    <!-- Fixed Action Buttons -->
+    <div class="card fixed bottom-0 right-0 z-9 m-5 shadow-gray-700">
+        <div class="flex gap-2">
+            <button
+                class="btn primary mr-2"
+                type="button"
+                @click="syncToWire(); $wire.save()"
+                wire:loading.attr="disabled"
+                wire:target="save"
+            >
+                <span
+                    wire:loading.remove
+                    wire:target="save"
+                >
+                    <span class="fa-solid fa-floppy-disk"></span> {{ __('synauth::roles.buttons.save_permissions') }}
+                </span>
+                <span
+                    wire:loading
+                    wire:target="save"
+                >
+                    <span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::roles.buttons.saving') }}
+                </span>
+            </button>
+            <button
+                class="btn secondary"
+                type="button"
+                wire:click="cancel"
+                wire:loading.attr="disabled"
+            >
+                {{ __('synauth::roles.buttons.cancel') }}
+            </button>
+        </div>
+    </div>
+</div>

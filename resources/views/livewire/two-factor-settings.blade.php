@@ -14,7 +14,7 @@
             <div class="card-body space-y-6">
                 {{-- Success Message --}}
                 @if ($successMessage)
-                    <x-synapse::alert
+                    <x-synapse-alert
                         type="success"
                         :message="$successMessage"
                     />
@@ -22,7 +22,7 @@
 
                 {{-- Error Message --}}
                 @if ($errorMessage)
-                    <x-synapse::alert
+                    <x-synapse-alert
                         type="danger"
                         :message="$errorMessage"
                     />
@@ -70,11 +70,17 @@
                                 wire:click="startEnable"
                                 wire:loading.attr="disabled"
                             >
-                                <span wire:loading.remove wire:target="startEnable">
+                                <span
+                                    wire:loading.remove
+                                    wire:target="startEnable"
+                                >
                                     <span class="fa-solid fa-shield-check mr-1"></span>
                                     Enable 2FA
                                 </span>
-                                <span wire:loading wire:target="startEnable">
+                                <span
+                                    wire:loading
+                                    wire:target="startEnable"
+                                >
                                     <span class="fa-solid fa-spinner fa-spin mr-1"></span>
                                     Loading...
                                 </span>
@@ -92,7 +98,8 @@
                                 Verify Your Email
                             </h3>
                             <p class="text-sm">
-                                We've sent a 6-digit verification code to your email address. Please enter it below to enable two-factor authentication.
+                                We've sent a 6-digit verification code to your email address. Please enter it below to
+                                enable two-factor authentication.
                             </p>
                         </div>
 
@@ -130,10 +137,16 @@
                                     type="submit"
                                     wire:loading.attr="disabled"
                                 >
-                                    <span wire:loading.remove wire:target="enable">
+                                    <span
+                                        wire:loading.remove
+                                        wire:target="enable"
+                                    >
                                         <span class="fa-solid fa-check"></span> Enable 2FA
                                     </span>
-                                    <span wire:loading wire:target="enable">
+                                    <span
+                                        wire:loading
+                                        wire:target="enable"
+                                    >
                                         <span class="fa-solid fa-spinner fa-spin"></span> Enabling...
                                     </span>
                                 </button>
@@ -146,11 +159,17 @@
                                     wire:click="resendCode"
                                     wire:loading.attr="disabled"
                                 >
-                                    <span wire:loading.remove wire:target="resendCode">
+                                    <span
+                                        wire:loading.remove
+                                        wire:target="resendCode"
+                                    >
                                         <span class="fa-solid fa-envelope mr-1"></span>
                                         Resend Code
                                     </span>
-                                    <span wire:loading wire:target="resendCode">
+                                    <span
+                                        wire:loading
+                                        wire:target="resendCode"
+                                    >
                                         <span class="fa-solid fa-spinner fa-spin mr-1"></span>
                                         Sending...
                                     </span>
@@ -169,7 +188,8 @@
                                 Disable Two-Factor Authentication
                             </h3>
                             <p class="text-sm">
-                                Please enter your password to confirm that you want to disable two-factor authentication. This will make your account less secure.
+                                Please enter your password to confirm that you want to disable two-factor
+                                authentication. This will make your account less secure.
                             </p>
                         </div>
 
@@ -202,10 +222,16 @@
                                     type="submit"
                                     wire:loading.attr="disabled"
                                 >
-                                    <span wire:loading.remove wire:target="disable">
+                                    <span
+                                        wire:loading.remove
+                                        wire:target="disable"
+                                    >
                                         <span class="fa-solid fa-shield-xmark"></span> Disable 2FA
                                     </span>
-                                    <span wire:loading wire:target="disable">
+                                    <span
+                                        wire:loading
+                                        wire:target="disable"
+                                    >
                                         <span class="fa-solid fa-spinner fa-spin"></span> Disabling...
                                     </span>
                                 </button>
@@ -221,15 +247,18 @@
                         <ul class="space-y-2 text-sm">
                             <li class="flex items-start gap-2">
                                 <span class="fa-solid fa-check text-primary mt-1"></span>
-                                <span>When enabled, you'll need to enter a verification code sent to your email each time you log in.</span>
+                                <span>When enabled, you'll need to enter a verification code sent to your email each
+                                    time you log in.</span>
                             </li>
                             <li class="flex items-start gap-2">
                                 <span class="fa-solid fa-check text-primary mt-1"></span>
-                                <span>This adds an extra layer of security to protect your account from unauthorized access.</span>
+                                <span>This adds an extra layer of security to protect your account from unauthorized
+                                    access.</span>
                             </li>
                             <li class="flex items-start gap-2">
                                 <span class="fa-solid fa-check text-primary mt-1"></span>
-                                <span>Verification codes expire after {{ config('synapps.auth.security.otp_expiry_minutes', 10) }} minutes.</span>
+                                <span>Verification codes expire after
+                                    {{ config('synapps.auth.security.otp_expiry_minutes', 10) }} minutes.</span>
                             </li>
                         </ul>
                     </div>

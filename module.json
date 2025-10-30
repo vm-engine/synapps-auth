@@ -41,20 +41,21 @@
                 "users": {
                     "id": "users",
                     "name": "__auth::menu.be.users",
-                    "route": "auth.users",
+                    "route": "auth.users.index",
                     "class": "",
                     "icon": "fa-solid fa-users"
                 },
-                "form": {
+                "roles": {
                     "id": "roles",
                     "name": "__auth::menu.be.roles",
-                    "route": "auth.roles",
+                    "route": "auth.roles.index",
                     "class": "",
                     "icon": "fa-solid fa-user-group"
                 }
             }
         }
     },
+    "acl_icon": "fa-solid fa-user-check",
     "acl": {
         "users": {
             "label": "__auth::acl.users",

@@ -1,0 +1,158 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VmEngine\SynAuth\Livewire;
+
+use Illuminate\Support\Str;
+use Livewire\Component;
+use VmEngine\Synapse\Services\Helper\Breadcrumbs;
+use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Services\RoleService;
+
+class RoleEdit extends Component
+{
+    public Role $role;
+
+    public string $name = '';
+
+    public string $slug = '';
+
+    public int $level = 10;
+
+    public ?int $based_on_id = null;
+
+    public string $description = '';
+
+    public bool $autoGenerateSlug = false;
+
+    public function rules()
+    {
+        return [
+            'name' => 'required|string|max:255',
+            'slug' => 'required|string|max:255|regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/|unique:roles,slug,'.$this->role->id,
+            'level' => [
+                'required',
+                'integer',
+                function ($attribute, $value, $fail) {
+                    if ($this->role->level === 0 && $value !== 0) {
+                        $fail('Cannot change level of dev/superuser role.');
+                    } elseif ($this->role->level !== 0 && $value < 1) {
+                        $fail('Level must be at least 1 (level 0 is reserved for dev role).');
+                    } elseif ($value > 999) {
+                        $fail('Level cannot exceed 999.');
+                    }
+                },
+            ],
+            'based_on_id' => [
+                'nullable',
+                'exists:roles,id',
+                function ($attribute, $value, $fail) {
+                    if ($value == $this->role->id) {
+                        $fail('A role cannot be based on itself.');
+                    }
+                },
+            ],
+            'description' => 'nullable|string|max:500',
+        ];
+    }
+
+    protected function messages()
+    {
+        return [
+            'slug.regex' => __('synauth::roles.validation.slug_regex'),
+            'slug.unique' => __('synauth::roles.validation.slug_unique'),
+        ];
+    }
+
+    public function mount(Role $role, RoleService $roleService): void
+    {
+        // Check permission
+        if (! $roleService->canEdit(auth()->user(), $role)) {
+            session()->flash('error', __('synauth::roles.messages.no_permission_edit'));
+            $this->redirectRoute('backend.auth.roles.index', navigate: true);
+        }
+
+        $this->role = $role;
+        $this->name = $role->name;
+        $this->slug = $role->slug;
+        $this->level = $role->level;
+        $this->based_on_id = $role->based_on_id;
+        $this->description = $role->description ?? '';
+    }
+
+    public function updatedName(): void
+    {
+        if ($this->autoGenerateSlug) {
+            $this->slug = Str::slug($this->name);
+        }
+    }
+
+    public function updatedSlug(): void
+    {
+        // If user manually edits slug, disable auto-generation
+        $this->autoGenerateSlug = false;
+    }
+
+    public function save(): void
+    {
+        $this->validate();
+
+        try {
+            // Dev role protection
+            if ($this->role->level === 0) {
+                // Only allow updating description for dev role
+                $this->role->update([
+                    'description' => $this->description,
+                ]);
+            } else {
+                $this->role->update([
+                    'name' => $this->name,
+                    'slug' => $this->slug,
+                    'level' => $this->level,
+                    'based_on_id' => $this->based_on_id,
+                    'description' => $this->description,
+                ]);
+            }
+
+            session()->flash('success', __('synauth::roles.messages.updated', ['name' => $this->role->name]));
+        } catch (\Exception $e) {
+            session()->flash('error', __('synauth::roles.messages.error'));
+        }
+    }
+
+    public function cancel(): void
+    {
+        $this->redirectRoute('backend.auth.roles.index', navigate: true);
+    }
+
+    public function render(RoleService $roleService)
+    {
+        $availableParentRoles = $roleService->getAvailableParentRoles($this->role);
+        $roleOptions = ['' => __('synauth::roles.form.based_on_none')];
+        foreach ($availableParentRoles as $parentRole) {
+            $roleOptions[$parentRole->id] = $parentRole->name;
+        }
+
+        synav()->setActiveMenu('auth.roles');
+
+        $breadcrumbs = Breadcrumbs::make(
+            label: __('auth::menu.be.auth'),
+            icon: 'fa-solid fa-users-gear',
+        )->add(
+            label: __('auth::menu.be.roles'),
+            icon: 'fa-solid fa-user-group',
+            url: route('backend.auth.roles.index'),
+        )->add(
+            label: __('auth::roles.edit_title'),
+        );
+
+        return view('synauth::livewire.role-edit', [
+            'availableParentRoles' => $availableParentRoles,
+            'roleOptions' => $roleOptions,
+            'isDevRole' => $this->role->level === 0,
+            'userCount' => $this->role->users()->count(),
+            'breadcrumbs' => $breadcrumbs,
+        ]);
+    }
+}

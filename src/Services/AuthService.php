@@ -490,6 +490,46 @@ class AuthService
     }
 
     /**
+     * Load ACL configuration from compiled file or module.json.
+     */
+    public function loadModuleAcl()
+    {
+        // Check if compiled ACL file exists (created by config:cache)
+        $aclFile = synapps_path('config/compiled/acl.json');
+
+        if (file_exists($aclFile)) {
+            $aclData = json_decode(file_get_contents($aclFile), true);
+
+            if ($aclData) {
+                return $aclData;
+            }
+        }
+
+        // Fallback: Load from auth module.json directly
+        return $this->loadFromModuleConfig();
+    }
+
+    protected function loadFromModuleConfig(): array
+    {
+        $acl = [];
+        $modulePaths = config('synapse.module_path.general', []);
+
+        foreach ($modulePaths as $moduleId => $modulePath) {
+            $moduleJsonPath = rtrim($modulePath, DS).DS.'module.json';
+
+            if (File::exists($moduleJsonPath)) {
+                $moduleData = json_decode(file_get_contents($moduleJsonPath), true);
+
+                if (isset($moduleData['acl']) && is_array($moduleData['acl'])) {
+                    $acl[$moduleId] = $moduleData['acl'];
+                }
+            }
+        }
+
+        return $acl;
+    }
+
+    /**
      * Handle successful login.
      */
     protected function handleSuccessfulLogin(User $user, string $email, bool $remember): void

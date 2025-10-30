@@ -1,0 +1,122 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VmEngine\SynAuth\Livewire;
+
+use Livewire\Component;
+use VmEngine\Synapse\Services\Helper\Breadcrumbs;
+use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Services\RoleService;
+
+class RoleCreate extends Component
+{
+    public string $name = '';
+
+    public string $slug = '';
+
+    public int $level = 10;
+
+    public ?int $based_on_id = null;
+
+    public string $description = '';
+
+    protected $rules = [
+        'name' => 'required|string|max:255',
+        'slug' => 'required|string|max:255|unique:roles,slug|regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+        'level' => 'required|integer|min:1|max:999',
+        'based_on_id' => 'nullable|exists:roles,id',
+        'description' => 'nullable|string|max:500',
+    ];
+
+    protected function messages()
+    {
+        return [
+            'slug.regex' => __('synauth::roles.validation.slug_regex'),
+            'slug.unique' => __('synauth::roles.validation.slug_unique'),
+            'level.min' => __('synauth::roles.validation.level_min'),
+        ];
+    }
+
+    public function mount(RoleService $roleService): void
+    {
+        // Check permission
+        if (! $roleService->canManage(auth()->user())) {
+            session()->flash('error', __('synauth::roles.messages.no_permission_create'));
+            $this->redirectRoute('backend.auth.roles.index', navigate: true);
+        }
+    }
+
+    public function save(): void
+    {
+        $this->validate();
+
+        try {
+            $role = Role::create([
+                'name' => $this->name,
+                'slug' => $this->slug,
+                'level' => $this->level,
+                'based_on_id' => $this->based_on_id,
+                'description' => $this->description,
+            ]);
+
+            // If role is based on another, copy its permissions
+            if ($this->based_on_id) {
+                $parentRole = Role::find($this->based_on_id);
+                if ($parentRole) {
+                    $permissions = $parentRole->permissions()->get();
+                    foreach ($permissions as $permission) {
+                        $role->permissions()->create([
+                            'module_slug' => $permission->module_slug,
+                            'feature_slug' => $permission->feature_slug,
+                            'sub_feature_slug' => $permission->sub_feature_slug,
+                            'can_create' => $permission->can_create,
+                            'can_read' => $permission->can_read,
+                            'can_update' => $permission->can_update,
+                            'can_delete' => $permission->can_delete,
+                        ]);
+                    }
+                }
+            }
+
+            session()->flash('success', __('synauth::roles.messages.created', ['name' => $role->name]));
+
+            $this->redirectRoute('backend.auth.roles.index', navigate: true);
+        } catch (\Exception $e) {
+            session()->flash('error', __('synauth::roles.messages.error'));
+        }
+    }
+
+    public function cancel(): void
+    {
+        $this->redirectRoute('backend.auth.roles.index', navigate: true);
+    }
+
+    public function render(RoleService $roleService)
+    {
+        $availableParentRoles = $roleService->getAvailableParentRoles();
+        $roleOptions = ['' => __('synauth::roles.form.based_on_none')];
+        foreach ($availableParentRoles as $parentRole) {
+            $roleOptions[$parentRole->id] = $parentRole->name;
+        }
+
+        synav()->setActiveMenu('auth.roles');
+
+        $breadcrumbs = Breadcrumbs::make(
+            label: __('auth::menu.be.auth'),
+            icon: 'fa-solid fa-users-gear',
+        )->add(
+            label: __('auth::menu.be.roles'),
+            icon: 'fa-solid fa-user-group',
+            url: route('backend.auth.roles.index'),
+        )->add(
+            label: __('auth::roles.create_title'),
+        );
+
+        return view('synauth::livewire.role-create', [
+            'availableParentRoles' => $availableParentRoles,
+            'roleOptions' => $roleOptions,
+            'breadcrumbs' => $breadcrumbs,
+        ]);
+    }
+}
