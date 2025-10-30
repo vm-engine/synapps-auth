@@ -75,6 +75,8 @@ return [
         'verify' => 'Verify',
         'verifying' => 'Verifying...',
         'error_title' => 'Verification Error',
+        'resend_code' => 'Resend Verification Code',
+        'sending' => 'Sending...',
     ],
 
     'password_reset' => [

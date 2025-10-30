@@ -33,6 +33,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $fillable = [
         'name',
         'email',
+        'avatar',
         'password',
         'two_factor_secret',
         'two_factor_enabled',
@@ -51,6 +52,16 @@ class User extends Authenticatable implements MustVerifyEmail
         'password',
         'remember_token',
         'two_factor_secret',
+    ];
+
+    /**
+     * The accessors to append to the model's array form.
+     *
+     * @var array<int, string>
+     */
+    protected $appends = [
+        'avatar_url',
+        'initials',
     ];
 
     /**
@@ -290,5 +301,51 @@ class User extends Authenticatable implements MustVerifyEmail
         $this->notify(new \VmEngine\SynAuth\Notifications\SendOtpCode($otpCode, $otpExpiry));
 
         return $otpCode;
+    }
+
+    /**
+     * Get avatar URL (default or custom).
+     */
+    public function getAvatarUrlAttribute(): string
+    {
+        if ($this->avatar) {
+            // If avatar starts with http/https, it's an external URL
+            if (str_starts_with($this->avatar, 'http://') || str_starts_with($this->avatar, 'https://')) {
+                return $this->avatar;
+            }
+
+            // Otherwise, it's a local file
+            return asset('storage/'.$this->avatar);
+        }
+
+        // Generate default avatar using UI Avatars
+        return $this->generateDefaultAvatar();
+    }
+
+    /**
+     * Generate default avatar URL based on user's name.
+     */
+    public function generateDefaultAvatar(): string
+    {
+        $name = urlencode($this->name);
+        $background = 'f0f0f0'; // Light gray background
+        $color = '333333'; // Dark gray text
+        $size = 200;
+
+        return "https://ui-avatars.com/api/?name={$name}&background={$background}&color={$color}&size={$size}&bold=true";
+    }
+
+    /**
+     * Get user initials for avatar.
+     */
+    public function getInitialsAttribute(): string
+    {
+        $words = explode(' ', $this->name);
+
+        if (count($words) >= 2) {
+            return strtoupper(substr($words[0], 0, 1).substr($words[1], 0, 1));
+        }
+
+        return strtoupper(substr($this->name, 0, 2));
     }
 }

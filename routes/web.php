@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Route;
+use VmEngine\SynAuth\Livewire\TwoFactorSettings;
+
 /*
 |--------------------------------------------------------------------------
 | SynAuth Web Routes
@@ -10,3 +13,8 @@ declare(strict_types=1);
 | Authentication routes for the SynAuth package.
 |
 */
+
+// Authenticated routes
+Route::middleware('auth')->group(function () {
+    Route::get('/settings/two-factor', TwoFactorSettings::class)->name('settings.two-factor');
+});

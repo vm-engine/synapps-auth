@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class SendOtpCode extends Notification implements ShouldQueue
+class SendOtpCode extends Notification
 {
-    use Queueable;
 
     /**
      * Create a new notification instance.

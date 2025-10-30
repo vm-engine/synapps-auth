@@ -15,6 +15,7 @@ use VmEngine\SynAuth\Livewire\ForgotPassword;
 use VmEngine\SynAuth\Livewire\Login;
 use VmEngine\SynAuth\Livewire\Register;
 use VmEngine\SynAuth\Livewire\ResetPassword;
+use VmEngine\SynAuth\Livewire\TwoFactorSettings;
 use VmEngine\SynAuth\Livewire\VerifyEmail;
 
 class SynAuthServiceProvider extends ServiceProvider
@@ -51,6 +52,11 @@ class SynAuthServiceProvider extends ServiceProvider
         $this->commands([
             SynAuthInstall::class,
         ]);
+
+        // Override auth user model
+        config([
+            'auth.providers.users.model' => \VmEngine\SynAuth\Models\User::class,
+        ]);
     }
 
     protected function registerLivewireComponents()
@@ -61,6 +67,7 @@ class SynAuthServiceProvider extends ServiceProvider
         Livewire::component('synauth::verify-email', VerifyEmail::class);
         Livewire::component('synauth::forgot-password', ForgotPassword::class);
         Livewire::component('synauth::reset-password', ResetPassword::class);
+        Livewire::component('synauth::two-factor-settings', TwoFactorSettings::class);
     }
 
     /**

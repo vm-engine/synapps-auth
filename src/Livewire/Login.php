@@ -32,6 +32,8 @@ class Login extends Component
 
     public ?int $attemptsRemaining = null;
 
+    public ?string $resendMessage = null;
+
     public function mount(): void
     {
         // Redirect if already authenticated
@@ -114,6 +116,29 @@ class Login extends Component
     }
 
     /**
+     * Resend OTP code.
+     */
+    public function resendOtp(AuthService $authService): void
+    {
+        $this->errorMessage = null;
+        $this->resendMessage = null;
+
+        if (! $this->pendingUserId) {
+            $this->errorMessage = 'Session expired. Please log in again.';
+
+            return;
+        }
+
+        $result = $authService->resendOtp($this->pendingUserId);
+
+        if ($result['success']) {
+            $this->resendMessage = $result['message'];
+        } else {
+            $this->errorMessage = $result['message'];
+        }
+    }
+
+    /**
      * Cancel 2FA and go back to login.
      */
     public function cancel2FA(): void
@@ -122,6 +147,7 @@ class Login extends Component
         $this->pendingUserId = null;
         $this->twoFactorCode = '';
         $this->errorMessage = null;
+        $this->resendMessage = null;
         $this->password = '';
     }
 

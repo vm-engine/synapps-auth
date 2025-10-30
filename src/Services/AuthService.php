@@ -108,6 +108,43 @@ class AuthService
     }
 
     /**
+     * Resend OTP code to user.
+     */
+    public function resendOtp(int $userId): array
+    {
+        $user = User::find($userId);
+
+        if (! $user) {
+            return [
+                'success' => false,
+                'message' => 'User not found.',
+                'error' => 'user_not_found',
+            ];
+        }
+
+        // Generate new OTP code
+        $otpCode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $otpExpiry = config('synapps.auth.security.otp_expiry_minutes', 10);
+
+        // Store OTP and expiry time
+        $user->update([
+            'two_factor_secret' => $otpCode,
+            'two_factor_verified_at' => now()->addMinutes($otpExpiry),
+        ]);
+
+        // Send OTP via email
+        $user->notify(new SendOtpCode($otpCode, $otpExpiry));
+
+        // Log activity
+        $this->logActivity($user->id, '2fa_code_resent', 'Two-factor authentication code resent via email');
+
+        return [
+            'success' => true,
+            'message' => 'A new verification code has been sent to your email.',
+        ];
+    }
+
+    /**
      * Verify 2FA code and complete login.
      */
     public function verify2FA(int $userId, string $code, bool $remember = false): array

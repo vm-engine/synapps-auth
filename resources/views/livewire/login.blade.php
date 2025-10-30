@@ -161,11 +161,19 @@
 
                     <form wire:submit="verify2FA">
                         @if ($errorMessage)
-                            <x-synapse-alert
+                            <x-synapse::alert
                                 class="mb-4"
                                 type="danger"
                                 :title="__('synauth::auth.2fa.error_title')"
                                 :message="$errorMessage"
+                            />
+                        @endif
+
+                        @if ($resendMessage)
+                            <x-synapse::alert
+                                class="mb-4"
+                                type="success"
+                                :message="$resendMessage"
                             />
                         @endif
 
@@ -208,7 +216,33 @@
                                     {{ __('synauth::auth.2fa.verifying') }}</span>
                             </button>
                         </div>
+
+                        <div class="text-center mt-4">
+                            <button
+                                class="text-sm text-primary hover:underline"
+                                type="button"
+                                wire:click="resendOtp"
+                                wire:loading.attr="disabled"
+                            >
+                                <span
+                                    wire:loading.remove
+                                    wire:target="resendOtp"
+                                >
+                                    <span class="fa-solid fa-envelope mr-1"></span>
+                                    {{ __('synauth::auth.2fa.resend_code') }}
+                                </span>
+                                <span
+                                    wire:loading
+                                    wire:target="resendOtp"
+                                >
+                                    <span class="fa-solid fa-spinner fa-spin mr-1"></span>
+                                    {{ __('synauth::auth.2fa.sending') }}
+                                </span>
+                            </button>
+                        </div>
                     </form>
+                </div>
+            </div>
         @endif
     </div>
 </div>

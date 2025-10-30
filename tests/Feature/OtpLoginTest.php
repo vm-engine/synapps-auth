@@ -307,3 +307,89 @@ test('user helper method clears OTP correctly', function () {
     expect($user->two_factor_secret)->toBeNull()
         ->and($user->two_factor_verified_at)->toBeNull();
 });
+
+test('can resend OTP code', function () {
+    Notification::fake();
+
+    // Create dev role and user
+    $devRole = Role::factory()->create(['slug' => 'dev', 'level' => 0]);
+    $user = User::factory()->create([
+        'email' => 'dev@example.com',
+        'password' => bcrypt('password'),
+    ]);
+    $user->roles()->attach($devRole);
+
+    // Trigger initial OTP generation
+    $this->authService->login('dev@example.com', 'password');
+    $user->refresh();
+    $firstOtp = $user->two_factor_secret;
+
+    // Clear notifications
+    Notification::fake();
+
+    // Resend OTP
+    $result = $this->authService->resendOtp($user->id);
+
+    expect($result['success'])->toBe(true)
+        ->and($result['message'])->toContain('new verification code');
+
+    // Verify new OTP was generated and sent
+    $user->refresh();
+    expect($user->two_factor_secret)
+        ->not->toBe($firstOtp)
+        ->toHaveLength(6)
+        ->toMatch('/^\d{6}$/');
+
+    Notification::assertSentTo($user, SendOtpCode::class);
+});
+
+test('resend OTP generates new code', function () {
+    // Create dev role and user
+    $devRole = Role::factory()->create(['slug' => 'dev', 'level' => 0]);
+    $user = User::factory()->create([
+        'email' => 'dev@example.com',
+        'password' => bcrypt('password'),
+        'two_factor_secret' => '123456',
+        'two_factor_verified_at' => now()->addMinutes(5),
+    ]);
+    $user->roles()->attach($devRole);
+
+    $oldOtp = $user->two_factor_secret;
+
+    // Resend OTP
+    $this->authService->resendOtp($user->id);
+
+    $user->refresh();
+    expect($user->two_factor_secret)->not->toBe($oldOtp);
+});
+
+test('resend OTP fails for non-existent user', function () {
+    $result = $this->authService->resendOtp(9999);
+
+    expect($result['success'])->toBe(false)
+        ->and($result['error'])->toBe('user_not_found')
+        ->and($result['message'])->toContain('User not found');
+});
+
+test('resend OTP extends expiry time', function () {
+    // Create user with almost expired OTP
+    $user = User::factory()->create([
+        'two_factor_secret' => '123456',
+        'two_factor_verified_at' => now()->addMinutes(1), // Almost expired
+    ]);
+
+    $oldExpiry = $user->two_factor_verified_at;
+
+    // Resend OTP
+    $this->authService->resendOtp($user->id);
+
+    $user->refresh();
+
+    // Verify new expiry is greater than old expiry
+    expect($user->two_factor_verified_at->isAfter($oldExpiry))->toBe(true);
+
+    // Verify new expiry is approximately 10 minutes from now (within 1 minute tolerance)
+    $minutesFromNow = now()->diffInMinutes($user->two_factor_verified_at, false);
+    expect($minutesFromNow)->toBeGreaterThanOrEqual(9)
+        ->and($minutesFromNow)->toBeLessThanOrEqual(10);
+});

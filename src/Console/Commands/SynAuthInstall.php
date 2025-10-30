@@ -178,8 +178,9 @@ class SynAuthInstall extends Command
             'name' => $devName,
             'email' => $devEmail,
             'password' => $devPassword,
-            'email_verified_at' => now(),
         ]);
+        $devUser->email_verified_at = now();
+        $devUser->save();
 
         // Assign dev role
         $devRole = Role::where('slug', 'dev')->first();
