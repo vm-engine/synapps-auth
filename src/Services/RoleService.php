@@ -10,6 +10,16 @@ use VmEngine\SynAuth\Models\User;
 
 class RoleService
 {
+    public function getRoleList(): Collection
+    {
+        $user = auth()->user();
+
+        return Role::withCount('users')
+            ->where('level', '>=', $user->highestRole()->level)
+            ->orderBy('level', 'asc')
+            ->get();
+    }
+
     /**
      * Get all roles with user count.
      */

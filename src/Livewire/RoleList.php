@@ -66,7 +66,7 @@ class RoleList extends Component
     public function render(RoleService $roleService)
     {
         $roles = empty($this->search)
-            ? $roleService->getAllRoles()
+            ? $roleService->getRoleList()
             : $roleService->searchRoles($this->search);
 
         $statistics = $roleService->getStatistics();

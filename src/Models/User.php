@@ -107,6 +107,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(UserActivity::class);
     }
 
+    public function highestRole(): ?Role
+    {
+        return $this->roles()->orderBy('level', 'asc')->first();
+    }
+
     /**
      * Check if user has a specific role.
      */
