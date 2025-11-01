@@ -74,7 +74,8 @@
                         <label for="password">
                             {{ __('synauth::users.form.password') }}
                             @if ($isEditMode)
-                                <span class="text-xs text-gray-500 dark:text-gray-400">{{ __('synauth::users.form.password_optional') }}</span>
+                                <span
+                                    class="text-xs text-gray-500 dark:text-gray-400">{{ __('synauth::users.form.password_optional') }}</span>
                             @endif
                         </label>
                         <x-synapse-password
@@ -98,7 +99,8 @@
 
                     <!-- Password Confirmation -->
                     <div class="form-box {{ !$isEditMode ? 'required' : '' }}">
-                        <label for="password_confirmation">{{ __('synauth::users.form.password_confirmation') }}</label>
+                        <label
+                            for="password_confirmation">{{ __('synauth::users.form.password_confirmation') }}</label>
                         <x-synapse-password
                             class="@error('password_confirmation') has-error @enderror"
                             id="password_confirmation"
@@ -169,9 +171,9 @@
                         <label class="flex items-center gap-2 cursor-pointer">
                             <input
                                 class="form-checkbox"
-                                type="checkbox"
                                 id="email_verified"
                                 name="email_verified"
+                                type="checkbox"
                                 wire:model="email_verified"
                                 @if ($isDevUser) disabled @endif
                             >
@@ -187,9 +189,9 @@
                         <label class="flex items-center gap-2 cursor-pointer">
                             <input
                                 class="form-checkbox"
-                                type="checkbox"
                                 id="two_factor_enabled"
                                 name="two_factor_enabled"
+                                type="checkbox"
                                 wire:model="two_factor_enabled"
                             >
                             <span>{{ __('synauth::users.form.two_factor_enabled') }}</span>
@@ -211,11 +213,21 @@
                                         {{ __('synauth::users.info.password_requirements_title') }}
                                     </h5>
                                     <ul class="text-sm text-gray-600 dark:text-gray-400 space-y-1">
-                                        <li><span class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_min_length') }}</li>
-                                        <li><span class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_uppercase') }}</li>
-                                        <li><span class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_lowercase') }}</li>
-                                        <li><span class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_number') }}</li>
-                                        <li><span class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_symbol') }}</li>
+                                        <li><span
+                                                class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_min_length') }}
+                                        </li>
+                                        <li><span
+                                                class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_uppercase') }}
+                                        </li>
+                                        <li><span
+                                                class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_lowercase') }}
+                                        </li>
+                                        <li><span
+                                                class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_number') }}
+                                        </li>
+                                        <li><span
+                                                class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_symbol') }}
+                                        </li>
                                     </ul>
                                 </div>
                             </div>
@@ -250,7 +262,7 @@
                 </span>
             </button>
             <button
-                class="btn"
+                class="btn secondary"
                 type="button"
                 wire:click="cancel"
                 wire:loading.attr="disabled"

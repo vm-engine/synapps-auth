@@ -28,7 +28,7 @@
                     @endif
                     <div class="input-group">
                         <button
-                            class="input-group-item right btn"
+                            class="input-group-item right btn bg-white mr-[2px] rounded-lg"
                             type="button"
                             title="{{ __('synauth::users.advanced_filter') }}"
                             @click="drawerOpen = true"
@@ -142,14 +142,17 @@
                                                     {{ $role->name }}
                                                 </span>
                                             @empty
-                                                <span class="text-xs text-gray-400">{{ __('synauth::users.no_roles') }}</span>
+                                                <span
+                                                    class="text-xs text-gray-400">{{ __('synauth::users.no_roles') }}</span>
                                             @endforelse
                                         </div>
                                     </td>
                                     <td>
                                         <div class="flex items-center">
                                             @if ($user->isBanned())
-                                                <span class="inline-flex rounded-full px-3 py-1 text-xs font-medium bg-danger/10 text-danger">
+                                                <span
+                                                    class="inline-flex rounded-full px-3 py-1 text-xs font-medium bg-danger/10 text-danger"
+                                                >
                                                     {{ __('synauth::users.filters.banned') }}
                                                 </span>
                                             @elseif ($userService->canModifyUser(auth()->user(), $user) && !$user->isDev())
@@ -178,7 +181,8 @@
                                                     class="fa-solid fa-circle-check text-success has-tooltip group"
                                                     title="{{ __('synauth::users.verified_at', ['date' => $user->email_verified_at->format('Y-m-d H:i')]) }}"
                                                 >
-                                                    <span class="tooltip">{{ __('synauth::users.verified_at', ['date' => $user->email_verified_at->format('Y-m-d H:i')]) }}</span>
+                                                    <span
+                                                        class="tooltip">{{ __('synauth::users.verified_at', ['date' => $user->email_verified_at->format('Y-m-d H:i')]) }}</span>
                                                 </span>
                                             @else
                                                 <span class="fa-solid fa-circle-xmark text-gray-400"></span>
@@ -200,7 +204,8 @@
                                                 class="inline-flex rounded-full px-2 py-1 text-xs font-medium bg-warning/10 text-warning has-tooltip group"
                                             >
                                                 {{ $user->blocked_until->format('Y-m-d H:i') }}
-                                                <span class="tooltip">{{ __('synauth::users.blocked_until_tooltip') }}</span>
+                                                <span
+                                                    class="tooltip">{{ __('synauth::users.blocked_until_tooltip') }}</span>
                                             </span>
                                         @else
                                             <span class="text-xs text-gray-400">-</span>
@@ -224,7 +229,10 @@
                                                 </a>
                                             @endif
 
-                                            @if (auth()->user()->can('auth.users.delete') && $userService->canModifyUser(auth()->user(), $user) && !$user->isDev() && auth()->user()->id !== $user->id)
+                                            @if (auth()->user()->can('auth.users.delete') &&
+                                                    $userService->canModifyUser(auth()->user(), $user) &&
+                                                    !$user->isDev() &&
+                                                    auth()->user()->id !== $user->id)
                                                 @if ($user->isBanned())
                                                     <button
                                                         class="btn-icon success has-tooltip group"
@@ -238,7 +246,7 @@
                                                     <button
                                                         class="btn-icon warning has-tooltip group"
                                                         type="button"
-                                                        wire:click="confirmBan({{ $user->id }})"
+                                                        @click="$wire.confirmBan({{ $user->id }}); $dispatch('open-modal-ban-user');"
                                                     >
                                                         <span class="fa-solid fa-user-slash"></span>
                                                         <span class="tooltip">{{ __('synauth::users.ban') }}</span>
@@ -248,7 +256,21 @@
                                                 <button
                                                     class="btn-icon danger has-tooltip group"
                                                     type="button"
-                                                    wire:click="confirmDelete({{ $user->id }})"
+                                                    wire:click="confirmDelete({{ $user->id }});
+                                                    $dispatch('confirm-dialog', {
+                                                        title: '{{ __('synauth::users.delete_user_title') }}',
+                                                        message: '{{ __('synauth::users.delete_user_message', ['name' => $user?->name ?? '']) }}',
+                                                        confirmText: '{{ __('synauth::users.confirm_delete') }}',
+                                                        cancelText: '{{ __('synauth::users.cancel') }}',
+                                                        confirmColor: 'danger',
+                                                        icon: 'fa-solid fa-trash',
+                                                        onConfirm: () => {
+                                                            @this.deleteUser();
+                                                        },
+                                                        onCancel: () => {
+                                                            @this.cancelDelete();
+                                                        }
+                                                    })"
                                                 >
                                                     <span class="fa-solid fa-trash-can"></span>
                                                     <span class="tooltip">{{ __('synauth::users.delete') }}</span>
@@ -312,7 +334,9 @@
                     id="filterRole"
                     name="filterRole"
                     wire:model.live="filterRole"
-                    :options="collect(['' => __('synauth::users.filters.all')])->merge($roles->mapWithKeys(fn ($v, $k) => [$v->id => $v->name]))->toArray()"
+                    :options="collect(['' => __('synauth::users.filters.all')])
+                        ->merge($roles->mapWithKeys(fn($v, $k) => [$v->id => $v->name]))
+                        ->toArray()"
                 />
             </div>
 
@@ -387,94 +411,62 @@
     </x-synapse-drawer>
 
     <!-- Ban User Modal -->
-    @if ($userToBan)
-        <x-synapse-modal
-            name="ban-user"
-            maxWidth="md"
-            :show="true"
-        >
-            <div class="p-6">
-                <div class="flex items-center gap-3 mb-4">
-                    <div class="flex h-12 w-12 items-center justify-center rounded-full bg-warning/10">
-                        <span class="fa-solid fa-user-slash text-xl text-warning"></span>
-                    </div>
-                    <div>
-                        <h3 class="text-lg font-medium text-gray-900 dark:text-white">
-                            {{ __('synauth::users.ban_user_title') }}
-                        </h3>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">
-                            {{ __('synauth::users.ban_user_subtitle') }}
-                        </p>
-                    </div>
+    <x-synapse-modal
+        name="ban-user"
+        maxWidth="md"
+    >
+        <div class="p-6">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="flex h-12 w-12 items-center justify-center rounded-full bg-warning/10">
+                    <span class="fa-solid fa-user-slash text-xl text-warning"></span>
                 </div>
-
-                <div class="mb-4">
-                    <label
-                        class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
-                        for="banReason"
-                    >
-                        {{ __('synauth::users.ban_reason') }}
-                    </label>
-                    <textarea
-                        class="form-input w-full"
-                        id="banReason"
-                        name="banReason"
-                        rows="3"
-                        placeholder="{{ __('synauth::users.ban_reason_placeholder') }}"
-                        wire:model="banReason"
-                    ></textarea>
-                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                        {{ __('synauth::users.ban_reason_help') }}
+                <div>
+                    <h3 class="text-lg font-medium text-gray-900 dark:text-white">
+                        {{ __('synauth::users.ban_user_title') }}
+                    </h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">
+                        {{ __('synauth::users.ban_user_subtitle') }}
                     </p>
                 </div>
-
-                <div class="flex gap-3">
-                    <button
-                        class="btn danger flex-1"
-                        type="button"
-                        wire:click="banUser"
-                    >
-                        <span class="fa-solid fa-user-slash mr-2"></span>
-                        {{ __('synauth::users.confirm_ban') }}
-                    </button>
-                    <button
-                        class="btn secondary flex-1"
-                        type="button"
-                        wire:click="cancelBan"
-                    >
-                        {{ __('synauth::users.cancel') }}
-                    </button>
-                </div>
             </div>
-        </x-synapse-modal>
-    @endif
 
-    <!-- Delete User Confirmation -->
-    @if ($userToDelete)
-        @php
-            $user = \VmEngine\SynAuth\Models\User::find($userToDelete);
-        @endphp
-        <script>
-            document.addEventListener('alpine:init', () => {
-                Alpine.nextTick(() => {
-                    window.dispatchEvent(new CustomEvent('confirm-dialog', {
-                        detail: {
-                            title: '{{ __("synauth::users.delete_user_title") }}',
-                            message: '{{ __("synauth::users.delete_user_message", ["name" => $user?->name ?? ""]) }}',
-                            confirmText: '{{ __("synauth::users.confirm_delete") }}',
-                            cancelText: '{{ __("synauth::users.cancel") }}',
-                            confirmColor: 'danger',
-                            icon: 'fa-solid fa-trash',
-                            onConfirm: () => {
-                                @this.deleteUser();
-                            },
-                            onCancel: () => {
-                                @this.cancelDelete();
-                            }
-                        }
-                    }));
-                });
-            });
-        </script>
-    @endif
+            <div class="mb-4">
+                <label
+                    class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    for="banReason"
+                >
+                    {{ __('synauth::users.ban_reason') }}
+                </label>
+                <textarea
+                    class="form-input w-full"
+                    id="banReason"
+                    name="banReason"
+                    rows="3"
+                    placeholder="{{ __('synauth::users.ban_reason_placeholder') }}"
+                    wire:model="banReason"
+                ></textarea>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    {{ __('synauth::users.ban_reason_help') }}
+                </p>
+            </div>
+
+            <div class="flex gap-3">
+                <button
+                    class="btn danger flex-1"
+                    type="button"
+                    wire:click="banUser"
+                >
+                    <span class="fa-solid fa-user-slash mr-2"></span>
+                    {{ __('synauth::users.confirm_ban') }}
+                </button>
+                <button
+                    class="btn secondary flex-1"
+                    type="button"
+                    wire:click="cancelBan"
+                >
+                    {{ __('synauth::users.cancel') }}
+                </button>
+            </div>
+        </div>
+    </x-synapse-modal>
 </div>

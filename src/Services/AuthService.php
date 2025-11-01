@@ -636,7 +636,7 @@ class AuthService
     /**
      * Log user activity.
      */
-    protected function logActivity(int $userId, string $action, string $description, string $feature = 'authentication'): void
+    public function logActivity(int $userId, string $action, string $description, string $feature = 'authentication'): void
     {
         UserActivity::create([
             'user_id' => $userId,

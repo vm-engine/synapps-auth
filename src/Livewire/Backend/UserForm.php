@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Exception;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
@@ -163,29 +162,17 @@ class UserForm extends Component
                 // Update existing user
                 $userService->update($this->user, $data);
 
-                $this->dispatch('notify', [
-                    'variant' => 'success',
-                    'title' => 'Success',
-                    'message' => __('synauth::users.messages.user_updated', ['name' => $this->name]),
-                ]);
+                session()->flash('success', __('synauth::users.messages.user_updated', ['name' => $this->name]));
             } else {
                 // Create new user
                 $userService->create($data);
 
-                $this->dispatch('notify', [
-                    'variant' => 'success',
-                    'title' => 'Success',
-                    'message' => __('synauth::users.messages.user_created', ['name' => $this->name]),
-                ]);
+                session()->flash('success', __('synauth::users.messages.user_created', ['name' => $this->name]));
             }
 
             $this->redirectRoute('backend.auth.users.index', navigate: true);
         } catch (Exception $e) {
-            $this->dispatch('notify', [
-                'variant' => 'danger',
-                'title' => 'Error',
-                'message' => __('synauth::users.messages.save_failed').': '.$e->getMessage(),
-            ]);
+            session()->flash('error', __('synauth::users.messages.save_failed').': '.$e->getMessage());
         }
     }
 

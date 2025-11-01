@@ -286,15 +286,15 @@ class UserService
                 ], JSON_PRETTY_PRINT),
             'auth.users',
         );
-        ActivityLogService::log(
-            user_id: $actor->id,
-            action: 'user.unbanned',
-            description: "Unbanned user: {$user->name}",
-            metadata: [
-                'target_user_id' => $user->id,
-                'previous_ban_reason' => $oldReason,
-            ]
-        );
+        // ActivityLogService::log(
+        //     user_id: $actor->id,
+        //     action: 'user.unbanned',
+        //     description: "Unbanned user: {$user->name}",
+        //     metadata: [
+        //         'target_user_id' => $user->id,
+        //         'previous_ban_reason' => $oldReason,
+        //     ]
+        // );
 
         return true;
     }

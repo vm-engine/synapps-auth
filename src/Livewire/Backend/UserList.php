@@ -54,7 +54,7 @@ class UserList extends Component
         // Check if user has permission to view users
         if (! auth()->user()->can('auth.users.read')) {
             session()->flash('error', __('synauth::users.messages.no_permission'));
-            $this->redirectRoute('home.index', navigate: true);
+            $this->redirectRoute('backend.home.home', navigate: true);
         }
     }
 
@@ -212,6 +212,7 @@ class UserList extends Component
                     'title' => 'Success',
                     'message' => __('synauth::users.messages.user_banned'),
                 ]);
+                $this->dispatch('close-modal-ban-user');
                 $this->userToBan = null;
                 $this->banReason = '';
             } else {

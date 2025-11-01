@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Role Hierarchy Filtering**: Users can now only see and manage roles at or below their highest role level
+  - Added `highestRole()` method to User model to get user's highest role (ordered by level)
+  - Added `getRoleList()` method to RoleService for hierarchical role filtering
+  - Updated RoleList component to use filtered role list based on user permissions
+  - Prevents privilege escalation by restricting role visibility and assignment
+- **Package Seeder Configuration**: Added `database/seeders/seeders.php` for module seeder registration
+
 ### Planned Features
 - OAuth2 integration (Google, GitHub, etc.)
 - WebAuthn/Passkey support
