@@ -68,6 +68,35 @@ class AuthService
             ];
         }
 
+        // Check if user is banned
+        if ($user->isBanned()) {
+            $this->recordFailedAttempt($email, 'account_banned', $user->id);
+
+            $message = 'Your account has been banned.';
+            if ($user->status_reason) {
+                $message .= ' Reason: '.$user->status_reason;
+            }
+            $message .= ' Please contact support for assistance.';
+
+            return [
+                'success' => false,
+                'message' => $message,
+                'error' => 'account_banned',
+                'ban_reason' => $user->status_reason,
+            ];
+        }
+
+        // Check if user is inactive
+        if ($user->isInactive()) {
+            $this->recordFailedAttempt($email, 'account_inactive', $user->id);
+
+            return [
+                'success' => false,
+                'message' => 'Your account is currently inactive. Please contact support for assistance.',
+                'error' => 'account_inactive',
+            ];
+        }
+
         // Check if 2FA is required (dev role OR user has 2FA enabled)
         $requireOtp = config('synapps.auth.security.require_otp_for_dev', true) && $user->isDev();
         $require2FA = $user->two_factor_enabled || $requireOtp;

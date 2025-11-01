@@ -1,0 +1,228 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VmEngine\SynAuth\Livewire\Backend;
+
+use Exception;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
+use Livewire\Component;
+use VmEngine\Synapse\Services\Helper\Breadcrumbs;
+use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Services\UserService;
+
+class UserForm extends Component
+{
+    public ?int $userId = null;
+
+    public ?User $user = null;
+
+    public string $name = '';
+
+    public string $email = '';
+
+    public string $password = '';
+
+    public string $password_confirmation = '';
+
+    public array $roles = [];
+
+    public int $status = User::STATUS_ACTIVE;
+
+    public bool $email_verified = false;
+
+    public bool $two_factor_enabled = false;
+
+    public bool $isEditMode = false;
+
+    public function rules()
+    {
+        $rules = [
+            'name' => 'required|string|max:255',
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                'unique:users,email'.($this->userId ? ','.$this->userId : ''),
+            ],
+            'roles' => 'required|array|min:1',
+            'roles.*' => 'exists:roles,id',
+            'status' => 'required|integer|in:'.User::STATUS_INACTIVE.','.User::STATUS_ACTIVE.','.User::STATUS_BANNED,
+            'email_verified' => 'boolean',
+            'two_factor_enabled' => 'boolean',
+        ];
+
+        // Password is required for new users, optional for editing
+        if (! $this->isEditMode) {
+            $rules['password'] = [
+                'required',
+                'confirmed',
+                Password::min(8)
+                    ->mixedCase()
+                    ->numbers()
+                    ->symbols(),
+            ];
+        } else {
+            $rules['password'] = [
+                'nullable',
+                'confirmed',
+                Password::min(8)
+                    ->mixedCase()
+                    ->numbers()
+                    ->symbols(),
+            ];
+        }
+
+        return $rules;
+    }
+
+    protected function messages()
+    {
+        return [
+            'name.required' => __('synauth::users.validation.name_required'),
+            'email.required' => __('synauth::users.validation.email_required'),
+            'email.email' => __('synauth::users.validation.email_invalid'),
+            'email.unique' => __('synauth::users.validation.email_unique'),
+            'password.required' => __('synauth::users.validation.password_required'),
+            'password.confirmed' => __('synauth::users.validation.password_confirmed'),
+            'roles.required' => __('synauth::users.validation.roles_required'),
+            'roles.min' => __('synauth::users.validation.roles_min'),
+        ];
+    }
+
+    public function mount(UserService $userService, ?int $userId = null): void
+    {
+        $actor = auth()->user();
+
+        // Check create permission for new users
+        if (! $userId && ! $actor->can('auth.users.create')) {
+            session()->flash('error', __('synauth::users.messages.no_permission_create'));
+            $this->redirectRoute('backend.auth.users.index', navigate: true);
+
+            return;
+        }
+
+        // Load existing user if editing
+        if ($userId) {
+            $this->userId = $userId;
+            $this->user = User::with('roles')->findOrFail($userId);
+            $this->isEditMode = true;
+
+            // Check update permission
+            if (! $actor->can('auth.users.update')) {
+                session()->flash('error', __('synauth::users.messages.no_permission_update'));
+                $this->redirectRoute('backend.auth.users.index', navigate: true);
+
+                return;
+            }
+
+            // Check if actor can modify this user
+            if (! $userService->canModifyUser($actor, $this->user)) {
+                session()->flash('error', __('synauth::users.messages.cannot_modify_user'));
+                $this->redirectRoute('backend.auth.users.index', navigate: true);
+
+                return;
+            }
+
+            // Populate form fields
+            $this->name = $this->user->name;
+            $this->email = $this->user->email;
+            $this->roles = $this->user->roles->pluck('id')->toArray();
+            $this->status = $this->user->status;
+            $this->email_verified = $this->user->email_verified_at !== null;
+            $this->two_factor_enabled = $this->user->two_factor_enabled;
+        } else {
+            // Default values for new user
+            $this->status = User::STATUS_ACTIVE;
+            $this->email_verified = false;
+            $this->two_factor_enabled = false;
+        }
+    }
+
+    public function save(UserService $userService): void
+    {
+        $this->validate();
+
+        try {
+            $data = [
+                'name' => $this->name,
+                'email' => $this->email,
+                'roles' => $this->roles,
+                'status' => $this->status,
+                'email_verified' => $this->email_verified,
+                'two_factor_enabled' => $this->two_factor_enabled,
+            ];
+
+            // Add password if provided
+            if (! empty($this->password)) {
+                $data['password'] = $this->password;
+            }
+
+            if ($this->isEditMode) {
+                // Update existing user
+                $userService->update($this->user, $data);
+
+                $this->dispatch('notify', [
+                    'variant' => 'success',
+                    'title' => 'Success',
+                    'message' => __('synauth::users.messages.user_updated', ['name' => $this->name]),
+                ]);
+            } else {
+                // Create new user
+                $userService->create($data);
+
+                $this->dispatch('notify', [
+                    'variant' => 'success',
+                    'title' => 'Success',
+                    'message' => __('synauth::users.messages.user_created', ['name' => $this->name]),
+                ]);
+            }
+
+            $this->redirectRoute('backend.auth.users.index', navigate: true);
+        } catch (Exception $e) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::users.messages.save_failed').': '.$e->getMessage(),
+            ]);
+        }
+    }
+
+    public function cancel(): void
+    {
+        $this->redirectRoute('backend.auth.users.index', navigate: true);
+    }
+
+    public function render(UserService $userService)
+    {
+        $actor = auth()->user();
+        $availableRoles = $userService->getAvailableRolesForUser($actor);
+
+        $statusOptions = [
+            (string) User::STATUS_ACTIVE => __('synauth::users.status.active'),
+            (string) User::STATUS_INACTIVE => __('synauth::users.status.inactive'),
+            (string) User::STATUS_BANNED => __('synauth::users.status.banned'),
+        ];
+
+        synav()->setActiveMenu('auth.users');
+
+        $breadcrumbs = Breadcrumbs::make(
+            label: __('auth::menu.be.auth'),
+            icon: 'fa-solid fa-users-gear',
+        )->add(
+            label: __('auth::menu.be.users'),
+            icon: 'fa-solid fa-users',
+            url: route('backend.auth.users.index'),
+        )->add(
+            label: $this->isEditMode ? __('synauth::users.edit_user') : __('synauth::users.create_user'),
+        );
+
+        return view('synauth::livewire.backend.user-form', [
+            'availableRoles' => $availableRoles,
+            'statusOptions' => $statusOptions,
+            'breadcrumbs' => $breadcrumbs,
+            'isDevUser' => $this->user?->isDev() ?? false,
+        ]);
+    }
+}

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace VmEngine\SynAuth\Livewire;
+namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
@@ -81,7 +81,7 @@ class RoleList extends Component
             icon: 'fa-solid fa-user-group',
         );
 
-        return view('synauth::livewire.role-list', [
+        return view('synauth::livewire.backend.role-list', [
             'roles' => $roles,
             'statistics' => $statistics,
             'breadcrumbs' => $breadcrumbs,

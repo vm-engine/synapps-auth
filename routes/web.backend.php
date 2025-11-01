@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use VmEngine\SynAuth\Http\Controllers\LogoutController;
-use VmEngine\SynAuth\Livewire\RoleCreate;
-use VmEngine\SynAuth\Livewire\RoleEdit;
-use VmEngine\SynAuth\Livewire\RoleList;
-use VmEngine\SynAuth\Livewire\RolePermissions;
+use VmEngine\SynAuth\Livewire\Backend\UserForm;
+use VmEngine\SynAuth\Livewire\Backend\UserList;
+use VmEngine\SynAuth\Livewire\Backend\RoleCreate;
+use VmEngine\SynAuth\Livewire\Backend\RoleEdit;
+use VmEngine\SynAuth\Livewire\Backend\RoleList;
+use VmEngine\SynAuth\Livewire\Backend\RolePermissions;
 
 /*
 |--------------------------------------------------------------------------
@@ -19,7 +21,10 @@ use VmEngine\SynAuth\Livewire\RolePermissions;
 */
 
 Route::group([], function () {
-    Route::get('/users', fn () => 'users')->name('users.index');
+    // User Management
+    Route::get('/users', UserList::class)->name('users.index');
+    Route::get('/users/create', UserForm::class)->name('users.create');
+    Route::get('/users/{userId}/edit', UserForm::class)->name('users.edit');
 
     // Role Management
     Route::get('/roles', RoleList::class)->name('roles.index');

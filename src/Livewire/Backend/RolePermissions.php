@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace VmEngine\SynAuth\Livewire;
+namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Illuminate\Support\Facades\File;
 use Livewire\Component;
@@ -135,7 +135,7 @@ class RolePermissions extends Component
 
     public function render()
     {
-        return view('synauth::livewire.role-permissions', [
+        return view('synauth::livewire.backend.role-permissions', [
             'userCount' => $this->role->users()->count(),
         ]);
     }

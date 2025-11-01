@@ -11,7 +11,8 @@
       "Read(//home/ubuntu/apps/dev/l12base/**)",
       "Bash(cat:*)",
       "Bash(../../vendor/bin/pint:*)",
-      "Bash(./vendor/bin/pest:*)"
+      "Bash(./vendor/bin/pest:*)",
+      "Bash(php artisan:*)"
     ]
   },
   "enableAllProjectMcpServers": true,

@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -16,6 +17,15 @@ class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory;
     use Notifiable;
+
+    /**
+     * User status constants.
+     */
+    public const STATUS_INACTIVE = 0;
+
+    public const STATUS_ACTIVE = 1;
+
+    public const STATUS_BANNED = 2;
 
     /**
      * Create a new factory instance for the model.
@@ -41,6 +51,10 @@ class User extends Authenticatable implements MustVerifyEmail
         'blocked_until',
         'failed_login_attempts',
         'last_failed_login_at',
+        'status',
+        'status_changed_at',
+        'status_changed_by',
+        'status_reason',
     ];
 
     /**
@@ -79,6 +93,8 @@ class User extends Authenticatable implements MustVerifyEmail
             'blocked_until' => 'datetime',
             'failed_login_attempts' => 'integer',
             'last_failed_login_at' => 'datetime',
+            'status' => 'integer',
+            'status_changed_at' => 'datetime',
         ];
     }
 
@@ -105,6 +121,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function activities(): HasMany
     {
         return $this->hasMany(UserActivity::class);
+    }
+
+    /**
+     * Get the user who changed this user's status.
+     */
+    public function statusChangedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'status_changed_by');
     }
 
     public function highestRole(): ?Role
@@ -265,6 +289,101 @@ class User extends Authenticatable implements MustVerifyEmail
     public function getEmailForPasswordReset(): string
     {
         return $this->email;
+    }
+
+    /**
+     * Check if user is active.
+     */
+    public function isActive(): bool
+    {
+        return $this->status === self::STATUS_ACTIVE;
+    }
+
+    /**
+     * Check if user is inactive.
+     */
+    public function isInactive(): bool
+    {
+        return $this->status === self::STATUS_INACTIVE;
+    }
+
+    /**
+     * Check if user is banned.
+     */
+    public function isBanned(): bool
+    {
+        return $this->status === self::STATUS_BANNED;
+    }
+
+    /**
+     * Activate the user.
+     */
+    public function activate(?int $actorId = null): void
+    {
+        $this->update([
+            'status' => self::STATUS_ACTIVE,
+            'status_changed_at' => now(),
+            'status_changed_by' => $actorId,
+            'status_reason' => null,
+        ]);
+    }
+
+    /**
+     * Deactivate the user.
+     */
+    public function deactivate(?int $actorId = null, ?string $reason = null): void
+    {
+        $this->update([
+            'status' => self::STATUS_INACTIVE,
+            'status_changed_at' => now(),
+            'status_changed_by' => $actorId,
+            'status_reason' => $reason,
+        ]);
+    }
+
+    /**
+     * Ban the user.
+     */
+    public function ban(?int $actorId = null, ?string $reason = null): void
+    {
+        $this->update([
+            'status' => self::STATUS_BANNED,
+            'status_changed_at' => now(),
+            'status_changed_by' => $actorId,
+            'status_reason' => $reason,
+        ]);
+    }
+
+    /**
+     * Scope a query to only include active users.
+     */
+    public function scopeActive($query)
+    {
+        return $query->where('status', self::STATUS_ACTIVE);
+    }
+
+    /**
+     * Scope a query to only include inactive users.
+     */
+    public function scopeInactive($query)
+    {
+        return $query->where('status', self::STATUS_INACTIVE);
+    }
+
+    /**
+     * Scope a query to only include banned users.
+     */
+    public function scopeBanned($query)
+    {
+        return $query->where('status', self::STATUS_BANNED);
+    }
+
+    /**
+     * Scope a query to filter by status.
+     */
+    public function scopeByStatus($query, int $status)
+    {
+        return $query->where('status', $status);
     }
 
     /**

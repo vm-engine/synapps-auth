@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace VmEngine\SynAuth\Livewire;
+namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
@@ -113,7 +113,7 @@ class RoleCreate extends Component
             label: __('auth::roles.create_title'),
         );
 
-        return view('synauth::livewire.role-create', [
+        return view('synauth::livewire.backend.role-create', [
             'availableParentRoles' => $availableParentRoles,
             'roleOptions' => $roleOptions,
             'breadcrumbs' => $breadcrumbs,

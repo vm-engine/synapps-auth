@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace VmEngine\SynAuth\Livewire;
+namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Illuminate\Support\Str;
 use Livewire\Component;
@@ -147,7 +147,7 @@ class RoleEdit extends Component
             label: __('auth::roles.edit_title'),
         );
 
-        return view('synauth::livewire.role-edit', [
+        return view('synauth::livewire.backend.role-edit', [
             'availableParentRoles' => $availableParentRoles,
             'roleOptions' => $roleOptions,
             'isDevRole' => $this->role->level === 0,
