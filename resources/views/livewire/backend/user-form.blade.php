@@ -129,14 +129,12 @@
                     <!-- Roles -->
                     <div class="form-box required">
                         <label for="roles">{{ __('synauth::users.form.roles') }}</label>
-                        <x-synapse-select2
-                            name="roles"
-                            :options="$availableRoles->mapWithKeys(fn($role) => [$role->id => $role->name])->toArray()"
-                            :model="$roles"
+                        <x-synapse-adv-select
+                            wire-model="roles"
                             :multiple="true"
-                            wire:model="roles"
-                            placeholder="{{ __('synauth::users.form.roles_placeholder') }}"
-                            :disabled="$isDevUser"
+                            :options="$availableRoles
+                                ->map(fn($role) => ['value' => $role->id, 'label' => $role->name])
+                                ->toArray()"
                         />
                         @error('roles')
                             <p class="form-error-message">{{ $message }}</p>

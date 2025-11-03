@@ -393,4 +393,28 @@ class UserService
         // Can only assign roles at same level or lower (higher number = lower privilege)
         return Role::where('level', '>=', $highestRole->level)->get();
     }
+
+    public function usersWithActivities($page = 1, $perPage = 20, $search = null)
+    {
+        $query = User::query()
+            ->select(['id', 'name', 'email'])
+            ->when($search, function ($q, $search) {
+                $q->where(function ($query) use ($search) {
+                    $query->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            })
+            ->whereHas('activities') // Only users who have activity logs
+            ->orderBy('name', 'asc');
+
+        $total = $query->count();
+        $users = $query->skip(($page - 1) * $perPage)
+            ->take($perPage)
+            ->get();
+
+        return [
+            'users' => $users,
+            'total' => $total,
+        ];
+    }
 }

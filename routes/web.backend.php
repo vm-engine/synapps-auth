@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use VmEngine\SynAuth\Http\Controllers\LogoutController;
-use VmEngine\SynAuth\Livewire\Backend\UserForm;
-use VmEngine\SynAuth\Livewire\Backend\UserList;
+use VmEngine\SynAuth\Livewire\Backend\ActivityLogViewer;
 use VmEngine\SynAuth\Livewire\Backend\RoleCreate;
 use VmEngine\SynAuth\Livewire\Backend\RoleEdit;
 use VmEngine\SynAuth\Livewire\Backend\RoleList;
 use VmEngine\SynAuth\Livewire\Backend\RolePermissions;
+use VmEngine\SynAuth\Livewire\Backend\UserForm;
+use VmEngine\SynAuth\Livewire\Backend\UserList;
 
 /*
 |--------------------------------------------------------------------------
@@ -31,6 +32,10 @@ Route::group([], function () {
     Route::get('/roles/create', RoleCreate::class)->name('roles.create');
     Route::get('/roles/{role}/edit', RoleEdit::class)->name('roles.edit');
     Route::get('/roles/{role}/permissions', RolePermissions::class)->name('roles.permissions');
+
+    // Activity Log
+    Route::get('/activity-log', ActivityLogViewer::class)->name('activity_log.index');
+    Route::get('/activity-log/search-users', [ActivityLogViewer::class, 'searchUser'])->name('activity_log.search_users');
 
     Route::post('/logout', LogoutController::class)->name('logout');
 });

@@ -21,5 +21,6 @@ return [
         'auth' => 'User Management',
         'users' => 'Users',
         'roles' => 'Roles',
+        'activity_log' => 'Activity Log',
     ],
 ];

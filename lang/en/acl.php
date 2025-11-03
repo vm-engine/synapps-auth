@@ -18,7 +18,7 @@ return [
     'permissions' => 'Permission Management',
     'acl_rules' => 'ACL Rules Management',
     'login_attempts' => 'Login Attempts (View Only)',
-    'user_activities' => 'User Activities (View Only)',
+    'activity_log' => 'Activity Log (View Only)',
     'profile' => 'User Profile',
     'settings' => 'Authentication Settings',
 ];

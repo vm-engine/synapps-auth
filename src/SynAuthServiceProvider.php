@@ -11,16 +11,17 @@ use Illuminate\Support\Str;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Console\Commands\SynAuthInstall;
 use VmEngine\SynAuth\Http\Middleware\Authenticate;
+use VmEngine\SynAuth\Livewire\Backend\ActivityLogViewer;
+use VmEngine\SynAuth\Livewire\Backend\RoleCreate;
+use VmEngine\SynAuth\Livewire\Backend\RoleEdit;
+use VmEngine\SynAuth\Livewire\Backend\RoleList;
+use VmEngine\SynAuth\Livewire\Backend\RolePermissions;
 use VmEngine\SynAuth\Livewire\Backend\UserForm;
 use VmEngine\SynAuth\Livewire\Backend\UserList;
 use VmEngine\SynAuth\Livewire\ForgotPassword;
 use VmEngine\SynAuth\Livewire\Login;
 use VmEngine\SynAuth\Livewire\Register;
 use VmEngine\SynAuth\Livewire\ResetPassword;
-use VmEngine\SynAuth\Livewire\Backend\RoleCreate;
-use VmEngine\SynAuth\Livewire\Backend\RoleEdit;
-use VmEngine\SynAuth\Livewire\Backend\RoleList;
-use VmEngine\SynAuth\Livewire\Backend\RolePermissions;
 use VmEngine\SynAuth\Livewire\TwoFactorSettings;
 use VmEngine\SynAuth\Livewire\VerifyEmail;
 
@@ -80,6 +81,7 @@ class SynAuthServiceProvider extends ServiceProvider
         Livewire::component('synauth::role-permissions', RolePermissions::class);
         Livewire::component('synauth::backend.user-list', UserList::class);
         Livewire::component('synauth::backend.user-form', UserForm::class);
+        Livewire::component('synauth::backend.activity-log-viewer', ActivityLogViewer::class);
     }
 
     /**

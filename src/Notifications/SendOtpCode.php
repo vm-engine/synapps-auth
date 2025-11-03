@@ -9,7 +9,6 @@ use Illuminate\Notifications\Notification;
 
 class SendOtpCode extends Notification
 {
-
     /**
      * Create a new notification instance.
      */

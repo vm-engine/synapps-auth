@@ -51,6 +51,13 @@
                     "route": "auth.roles.index",
                     "class": "",
                     "icon": "fa-solid fa-user-group"
+                },
+                "activity_log": {
+                    "id": "activity_log",
+                    "name": "__auth::menu.be.activity_log",
+                    "route": "auth.activity_log.index",
+                    "class": "",
+                    "icon": "fa-solid fa-clock-rotate-left"
                 }
             }
         }
@@ -89,8 +96,8 @@
             "label": "__auth::acl.login_attempts",
             "read": 1
         },
-        "user-activities": {
-            "label": "__auth::acl.user_activities",
+        "activity_log": {
+            "label": "__auth::acl.activity_log",
             "read": 1
         },
         "profile": {
