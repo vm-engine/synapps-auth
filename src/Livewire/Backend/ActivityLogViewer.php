@@ -117,11 +117,11 @@ class ActivityLogViewer extends Component
         $csv = stream_get_contents($handle);
         fclose($handle);
 
-        // Dispatch download event
-        $this->dispatch('download-csv', [
-            'filename' => $filename,
-            'content' => base64_encode($csv),
-        ]);
+        // Dispatch download event (Livewire v3 uses named parameters)
+        $this->dispatch('download-csv',
+            filename: $filename,
+            content: base64_encode($csv)
+        );
 
         session()->flash('success', __('synauth::activity.messages.exported'));
     }

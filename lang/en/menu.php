@@ -22,5 +22,6 @@ return [
         'users' => 'Users',
         'roles' => 'Roles',
         'activity_log' => 'Activity Log',
+        'blocked_logins' => 'Blocked Logins',
     ],
 ];

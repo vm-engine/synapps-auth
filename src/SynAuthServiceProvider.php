@@ -12,6 +12,7 @@ use Livewire\Livewire;
 use VmEngine\SynAuth\Console\Commands\SynAuthInstall;
 use VmEngine\SynAuth\Http\Middleware\Authenticate;
 use VmEngine\SynAuth\Livewire\Backend\ActivityLogViewer;
+use VmEngine\SynAuth\Livewire\Backend\BlockedLoginsList;
 use VmEngine\SynAuth\Livewire\Backend\RoleCreate;
 use VmEngine\SynAuth\Livewire\Backend\RoleEdit;
 use VmEngine\SynAuth\Livewire\Backend\RoleList;
@@ -82,6 +83,7 @@ class SynAuthServiceProvider extends ServiceProvider
         Livewire::component('synauth::backend.user-list', UserList::class);
         Livewire::component('synauth::backend.user-form', UserForm::class);
         Livewire::component('synauth::backend.activity-log-viewer', ActivityLogViewer::class);
+        Livewire::component('synauth::backend.blocked-logins-list', BlockedLoginsList::class);
     }
 
     /**

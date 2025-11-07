@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use VmEngine\SynAuth\Http\Controllers\LogoutController;
 use VmEngine\SynAuth\Livewire\Backend\ActivityLogViewer;
+use VmEngine\SynAuth\Livewire\Backend\BlockedLoginsList;
 use VmEngine\SynAuth\Livewire\Backend\RoleCreate;
 use VmEngine\SynAuth\Livewire\Backend\RoleEdit;
 use VmEngine\SynAuth\Livewire\Backend\RoleList;
@@ -36,6 +37,9 @@ Route::group([], function () {
     // Activity Log
     Route::get('/activity-log', ActivityLogViewer::class)->name('activity_log.index');
     Route::get('/activity-log/search-users', [ActivityLogViewer::class, 'searchUser'])->name('activity_log.search_users');
+
+    // Blocked Logins Management (Dev only)
+    Route::get('/blocked-logins', BlockedLoginsList::class)->name('blocked_logins.index');
 
     Route::post('/logout', LogoutController::class)->name('logout');
 });

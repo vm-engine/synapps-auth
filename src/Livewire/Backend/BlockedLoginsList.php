@@ -1,0 +1,223 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VmEngine\SynAuth\Livewire\Backend;
+
+use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Livewire\WithPagination;
+use VmEngine\Synapse\Services\Helper\Breadcrumbs;
+use VmEngine\SynAuth\Models\User;
+
+class BlockedLoginsList extends Component
+{
+    use WithPagination;
+
+    #[Url()]
+    public $search = '';
+
+    #[Url()]
+    public $filterStatus = 'all'; // all, blocked, failed_attempts
+
+    public $sortField = 'blocked_until';
+
+    public $sortDirection = 'desc';
+
+    public $perPage = 15;
+
+    public function mount(): void
+    {
+        // Check if user has permission to view blocked logins (dev only)
+        if (! auth()->user()->isDev()) {
+            session()->flash('error', __('synauth::blocked_logins.messages.dev_only'));
+            $this->redirectRoute('backend.home.home', navigate: true);
+        }
+    }
+
+    public function updated(): void
+    {
+        $this->resetPage();
+    }
+
+    public function sortBy(string $field): void
+    {
+        if ($this->sortField === $field) {
+            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+            $this->sortField = $field;
+            $this->sortDirection = 'asc';
+        }
+    }
+
+    public function clearFilters(): void
+    {
+        $this->reset(['search', 'filterStatus']);
+        $this->resetPage();
+    }
+
+    public function unblockUser(int $userId): void
+    {
+        try {
+            $user = User::findOrFail($userId);
+
+            if (! $user->isBlocked()) {
+                $this->dispatch('notify', [
+                    'variant' => 'warning',
+                    'title' => 'Warning',
+                    'message' => __('synauth::blocked_logins.messages.not_blocked'),
+                ]);
+
+                return;
+            }
+
+            $user->unblock();
+
+            $this->dispatch('notify', [
+                'variant' => 'success',
+                'title' => 'Success',
+                'message' => __('synauth::blocked_logins.messages.user_unblocked', ['name' => $user->name]),
+            ]);
+
+            // Log activity
+            auth()->user()->activities()->create([
+                'action' => 'user.unblocked',
+                'module' => 'auth',
+                'feature' => 'blocked_logins',
+                'description' => "Manually unblocked user: {$user->name} ({$user->email})",
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+            ]);
+        } catch (ModelNotFoundException) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::blocked_logins.messages.user_not_found'),
+            ]);
+        } catch (Exception $e) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    public function resetFailedAttempts(int $userId): void
+    {
+        try {
+            $user = User::findOrFail($userId);
+
+            if ($user->failed_login_attempts === 0) {
+                $this->dispatch('notify', [
+                    'variant' => 'warning',
+                    'title' => 'Warning',
+                    'message' => __('synauth::blocked_logins.messages.no_failed_attempts'),
+                ]);
+
+                return;
+            }
+
+            $oldAttempts = $user->failed_login_attempts;
+            $user->resetFailedAttempts();
+
+            $this->dispatch('notify', [
+                'variant' => 'success',
+                'title' => 'Success',
+                'message' => __('synauth::blocked_logins.messages.attempts_reset', ['name' => $user->name]),
+            ]);
+
+            // Log activity
+            auth()->user()->activities()->create([
+                'action' => 'user.failed_attempts_reset',
+                'module' => 'auth',
+                'feature' => 'blocked_logins',
+                'description' => "Reset failed login attempts for user: {$user->name} ({$user->email}) - Previous attempts: {$oldAttempts}",
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+            ]);
+        } catch (ModelNotFoundException) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::blocked_logins.messages.user_not_found'),
+            ]);
+        } catch (Exception $e) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    #[Computed()]
+    public function users()
+    {
+        $query = User::query();
+
+        // Base filter: only show users with blocks or failed attempts
+        $query->where(function ($q) {
+            $q->whereNotNull('blocked_until')
+                ->orWhere('failed_login_attempts', '>', 0);
+        });
+
+        // Apply search filter
+        if (! empty($this->search) && strlen($this->search) >= 2) {
+            $query->where(function ($q) {
+                $q->where('name', 'like', "%{$this->search}%")
+                    ->orWhere('email', 'like', "%{$this->search}%");
+            });
+        }
+
+        // Apply status filter
+        if ($this->filterStatus === 'blocked') {
+            $query->whereNotNull('blocked_until')
+                ->where('blocked_until', '>', now());
+        } elseif ($this->filterStatus === 'failed_attempts') {
+            $query->where('failed_login_attempts', '>', 0)
+                ->where(function ($q) {
+                    $q->whereNull('blocked_until')
+                        ->orWhere('blocked_until', '<=', now());
+                });
+        }
+
+        // Apply sorting
+        if ($this->sortField === 'blocked_until') {
+            // Sort blocked users first, then by blocked_until date
+            $query->orderByRaw('CASE WHEN blocked_until > NOW() THEN 0 ELSE 1 END')
+                ->orderBy('blocked_until', $this->sortDirection);
+        } else {
+            $query->orderBy($this->sortField, $this->sortDirection);
+        }
+
+        return $query->paginate($this->perPage)->onEachSide(1);
+    }
+
+    public function render()
+    {
+        $statusOptions = [
+            'all' => __('synauth::blocked_logins.filters.all'),
+            'blocked' => __('synauth::blocked_logins.filters.currently_blocked'),
+            'failed_attempts' => __('synauth::blocked_logins.filters.failed_attempts'),
+        ];
+
+        synav()->setActiveMenu('auth.blocked_logins');
+
+        $breadcrumbs = Breadcrumbs::make(
+            label: __('auth::menu.be.auth'),
+            icon: 'fa-solid fa-users-gear',
+        )->add(
+            label: __('synauth::blocked_logins.title'),
+            icon: 'fa-solid fa-ban',
+        );
+
+        return view('synauth::livewire.backend.blocked-logins-list', [
+            'statusOptions' => $statusOptions,
+            'breadcrumbs' => $breadcrumbs,
+        ]);
+    }
+}

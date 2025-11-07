@@ -58,6 +58,13 @@
                     "route": "auth.activity_log.index",
                     "class": "",
                     "icon": "fa-solid fa-clock-rotate-left"
+                },
+                "blocked_logins": {
+                    "id": "blocked_logins",
+                    "name": "__auth::menu.be.blocked_logins",
+                    "route": "auth.blocked_logins.index",
+                    "class": "",
+                    "icon": "fa-solid fa-ban"
                 }
             }
         }
