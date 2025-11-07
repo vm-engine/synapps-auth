@@ -188,7 +188,8 @@ class BlockedLoginsList extends Component
         // Apply sorting
         if ($this->sortField === 'blocked_until') {
             // Sort blocked users first, then by blocked_until date
-            $query->orderByRaw('CASE WHEN blocked_until > NOW() THEN 0 ELSE 1 END')
+            $now = now();
+            $query->orderByRaw('CASE WHEN blocked_until > ? THEN 0 ELSE 1 END', [$now->format('Y-m-d H:i:s')])
                 ->orderBy('blocked_until', $this->sortDirection);
         } else {
             $query->orderBy($this->sortField, $this->sortDirection);

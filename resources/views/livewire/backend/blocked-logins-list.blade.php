@@ -13,11 +13,11 @@
                     <h3 class="text-base font-medium text-gray-800 dark:text-white/90">
                         {{ __('synauth::blocked_logins.title') }}
                     </h3>
-                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                         {{ __('synauth::blocked_logins.subtitle') }}
                     </p>
                 </div>
-                <div class="my-auto px-5 flex gap-3">
+                <div class="my-auto flex gap-3 px-5">
                     <div class="input-group">
                         <button
                             class="input-group-item right btn"
@@ -28,7 +28,7 @@
                             <span class="fa-solid fa-filter"></span>
                         </button>
                         <input
-                            class="p-2 form-input"
+                            class="form-input p-2"
                             id="search"
                             name="search"
                             type="text"
@@ -59,7 +59,7 @@
             <div class="border-t border-gray-100 dark:border-gray-800">
                 <div class="max-w-full overflow-x-auto">
                     <table
-                        class="min-w-full datatable"
+                        class="datatable min-w-full"
                         width="100%"
                         cellspacing="0"
                     >
@@ -145,9 +145,9 @@
                                         <div class="flex items-center gap-3">
                                             <div class="shrink-0">
                                                 <img
+                                                    class="size-8 rounded-full"
                                                     src="{{ $user->avatar_url }}"
                                                     alt="{{ $user->name }}"
-                                                    class="size-8 rounded-full"
                                                 >
                                             </div>
                                             <div>
@@ -229,7 +229,7 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <div class="text-center flex gap-1">
+                                        <div class="flex gap-1 text-center">
                                             @if ($user->isBlocked())
                                                 <button
                                                     class="btn-icon success has-tooltip group"
@@ -238,11 +238,10 @@
                                                     wire:loading.attr="disabled"
                                                 >
                                                     <span class="fa-solid fa-unlock"></span>
-                                                    <span class="tooltip">{{ __('synauth::blocked_logins.actions.unblock') }}</span>
+                                                    <span
+                                                        class="tooltip">{{ __('synauth::blocked_logins.actions.unblock') }}</span>
                                                 </button>
-                                            @endif
-
-                                            @if ($user->failed_login_attempts > 0)
+                                            @else
                                                 <button
                                                     class="btn-icon primary has-tooltip group"
                                                     type="button"
@@ -250,7 +249,8 @@
                                                     wire:loading.attr="disabled"
                                                 >
                                                     <span class="fa-solid fa-rotate-left"></span>
-                                                    <span class="tooltip">{{ __('synauth::blocked_logins.actions.reset_attempts') }}</span>
+                                                    <span
+                                                        class="tooltip">{{ __('synauth::blocked_logins.actions.reset_attempts') }}</span>
                                                 </button>
                                             @endif
                                         </div>
@@ -259,15 +259,16 @@
                             @empty
                                 <tr>
                                     <td
+                                        class="py-12 text-center"
                                         colspan="7"
-                                        class="text-center py-12"
                                     >
                                         <div class="text-gray-500 dark:text-gray-400">
-                                            <span class="fa-solid fa-circle-check text-4xl mb-3 block text-green-500"></span>
+                                            <span
+                                                class="fa-solid fa-circle-check mb-3 block text-4xl text-green-500"></span>
                                             <p class="text-lg font-medium">
                                                 {{ __('synauth::blocked_logins.no_blocked_users') }}
                                             </p>
-                                            <p class="text-sm mt-1">
+                                            <p class="mt-1 text-sm">
                                                 {{ __('synauth::blocked_logins.no_blocked_users_description') }}
                                             </p>
                                         </div>
@@ -280,7 +281,7 @@
             </div>
 
             <!-- Pagination -->
-            <div class="p-3 flex gap-2">
+            <div class="flex gap-2 p-3">
                 <div class="flex-none p-1">
                     <select
                         class="shadow-theme-sm rounded-sm p-1"
@@ -295,7 +296,7 @@
                         <option value="100">100</option>
                     </select>
                 </div>
-                <div class="flex-1 grow pagination-container">
+                <div class="pagination-container flex-1 grow">
                     {{ $this->users->links() }}
                 </div>
             </div>
@@ -323,9 +324,9 @@
 
             <div class="mt-6">
                 <button
-                    wire:click="clearFilters"
                     class="btn w-full"
                     type="button"
+                    wire:click="clearFilters"
                 >
                     <span class="fa-solid fa-filter-circle-xmark"></span>
                     {{ __('synauth::blocked_logins.clear_filters') }}

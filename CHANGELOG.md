@@ -8,12 +8,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Comprehensive User CRUD System**: Full user management with advanced features
+  - User list with advanced filtering (name, email, role, status, email verified, blocked, 2FA)
+  - Real-time search and sorting capabilities
+  - Create, edit, and delete users with role assignment
+  - User status management (Active, Inactive, Banned)
+  - Ban/unban functionality with reason tracking
+  - Status toggle (active/inactive) for quick updates
+  - Role-based authorization (users can only modify users at same or lower role level)
+  - Activity logging for all user management actions
+  - Complete translations and responsive UI
+- **Blocked Logins Management** (Dev-only feature)
+  - View all blocked users with filter and search capabilities
+  - Display blocked users with reason and duration
+  - Unblock users directly from the list
+  - Comprehensive user information display
+  - Activity logging for unblock actions
+- **Activity Log Viewer**: Comprehensive activity monitoring system
+  - View all user activities with advanced filtering
+  - Filter by user, action type, module, and date range
+  - Search functionality across descriptions
+  - Pagination and sorting support
+  - User-friendly activity descriptions
 - **Role Hierarchy Filtering**: Users can now only see and manage roles at or below their highest role level
   - Added `highestRole()` method to User model to get user's highest role (ordered by level)
   - Added `getRoleList()` method to RoleService for hierarchical role filtering
   - Updated RoleList component to use filtered role list based on user permissions
   - Prevents privilege escalation by restricting role visibility and assignment
 - **Package Seeder Configuration**: Added `database/seeders/seeders.php` for module seeder registration
+
+### Changed
+- Improved navigation menu structure in module.json
+- Enhanced user model with status helper methods (isActive, isInactive, isBanned)
+- Updated UserService with comprehensive CRUD operations
 
 ### Planned Features
 - OAuth2 integration (Google, GitHub, etc.)

@@ -497,19 +497,68 @@ Backend URL prefix is configurable in `synapps/config/auth.json`:
 - Special dev role with superuser access
 - Role management UI (Livewire)
 
-### 6. User Management
-- CRUD operations for users
-- Bulk operations support
-- User search and filtering
-- Block/unblock functionality
-- Role assignment
-- Activity log viewing
+### 6. User Management (Comprehensive CRUD System)
+- **Full CRUD operations** with UserService
+  - Create users with role assignment and status management
+  - Update users with optional password change
+  - Delete users with authorization checks
+  - All operations include activity logging
+- **Advanced filtering and search**
+  - Search by name or email
+  - Filter by role, status, email verified, blocked, 2FA
+  - Sort by multiple columns
+  - Real-time URL parameter persistence
+- **User status management** (3 levels):
+  - `STATUS_INACTIVE (0)` - User cannot log in
+  - `STATUS_ACTIVE (1)` - Normal user (default)
+  - `STATUS_BANNED (2)` - Permanently blocked with reason
+- **Ban/unban functionality**
+  - Ban users with optional reason
+  - Track who banned and when (status_changed_by, status_changed_at)
+  - Unban users to restore access
+  - Cannot ban dev/superuser accounts
+- **Status toggle** for quick active/inactive switching
+- **Role-based authorization**
+  - Users can only manage users at same or lower role level
+  - Dev users can manage anyone
+  - Prevents privilege escalation
+  - Cannot delete yourself
+- **Implementation files:**
+  - `src/Livewire/Backend/UserList.php` - List with filters
+  - `src/Livewire/Backend/UserForm.php` - Create/edit form
+  - `src/Services/UserService.php` - Business logic
+  - `resources/views/livewire/backend/user-list.blade.php`
+  - `resources/views/livewire/backend/user-form.blade.php`
+  - `lang/en/users.php` - Translations
 
 ### 7. Administrative Tools
-- Blocked logins management (dev only)
-- Auth configuration interface (dev only)
-- Activity log viewer with filters (dev only)
-- Failed login attempt reset
+- **Blocked Logins Management** (Dev-only feature)
+  - List all users temporarily blocked from failed login attempts
+  - View block details: reason, duration, expires at
+  - Filter by search (name, email, IP address)
+  - Unblock users manually
+  - View user details (roles, email verification, 2FA status)
+  - Activity logging for unblock actions
+  - Route: `/admin/blocked-logins`
+  - Implementation:
+    - `src/Livewire/Backend/BlockedLoginsList.php`
+    - `resources/views/livewire/backend/blocked-logins-list.blade.php`
+    - `lang/en/blocked_logins.php`
+- **Activity Log Viewer** with comprehensive filtering
+  - Filter by user, action type, module, date range
+  - Search across descriptions
+  - Pagination and sorting
+  - User-friendly activity descriptions
+  - Route: `/admin/activity-log`
+  - Implementation:
+    - `src/Livewire/Backend/ActivityLogViewer.php`
+    - `resources/views/livewire/backend/activity-log-viewer.blade.php`
+- **Auth configuration interface** (planned for future)
+- **Role Management** with permissions editor
+  - Create, edit, delete roles
+  - Manage role hierarchy (level-based)
+  - Assign permissions per role with CRUD flags
+  - Role-based filtering (users only see roles at same/lower level)
 
 ## Development Patterns
 

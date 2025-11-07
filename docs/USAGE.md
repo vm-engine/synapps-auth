@@ -627,15 +627,114 @@ has_permission('any', 'module', 'any'); // true for dev users
 
 ## User Management
 
+The synapps-auth module provides a comprehensive user management system with advanced filtering, status management, and role-based authorization.
+
+**Backend Routes:**
+- `/admin/users` - List all users (with filters)
+- `/admin/users/create` - Create new user
+- `/admin/users/{id}/edit` - Edit existing user
+
+**Route Names:**
+- `backend.users.index`
+- `backend.users.create`
+- `backend.users.edit`
+
+### User List Features
+
+The user list page provides:
+- **Search**: Search by name or email
+- **Advanced Filters**:
+  - Filter by role
+  - Filter by status (Active, Inactive, Banned)
+  - Filter by email verification status
+  - Filter by blocked status (temporary blocks from failed logins)
+  - Filter by 2FA enabled/disabled
+- **Sorting**: Sort by name, email, or created date
+- **Pagination**: Adjustable items per page
+- **Quick Actions**: Toggle status, ban, unban, delete
+
+### User Status Management
+
+Users have three status levels:
+
+**Status Constants:**
+```php
+User::STATUS_INACTIVE = 0;  // Cannot log in
+User::STATUS_ACTIVE = 1;    // Can log in (default)
+User::STATUS_BANNED = 2;    // Permanently blocked
+```
+
+**Checking Status:**
+```php
+$user = User::find(1);
+
+if ($user->isActive()) {
+    // User can log in
+}
+
+if ($user->isInactive()) {
+    // User is temporarily deactivated
+}
+
+if ($user->isBanned()) {
+    // User is permanently banned
+}
+```
+
+**Changing Status:**
+```php
+use VmEngine\SynAuth\Services\UserService;
+
+$userService = app(UserService::class);
+$actor = auth()->user(); // Who is making the change
+
+// Activate user
+$user->activate($actor->id);
+
+// Deactivate user
+$user->deactivate($actor->id, 'Reason for deactivation');
+
+// Ban user
+$user->ban($actor->id, 'Reason for ban');
+
+// Or use UserService for authorization checks
+$userService->ban($user, $actor, 'Violated terms of service');
+$userService->toggleStatus($user, $actor);
+```
+
 ### Creating Users
 
 **Via UI:**
-- Navigate to `/users/create`
-- Fill in user details
-- Assign roles
-- Submit form
+- Navigate to `/admin/users/create`
+- Fill in required fields:
+  - Name (required)
+  - Email (required, unique)
+  - Password (required, min 8 chars with mixed case, numbers, symbols)
+  - Confirm Password
+  - Roles (required, at least one)
+  - Status (Active, Inactive, Banned)
+  - Email Verified checkbox
+  - Enable 2FA checkbox
 
-**Programmatically:**
+**Via UserService:**
+
+```php
+use VmEngine\SynAuth\Services\UserService;
+
+$userService = app(UserService::class);
+
+$user = $userService->create([
+    'name' => 'Jane Doe',
+    'email' => 'jane@example.com',
+    'password' => 'SecurePass123!',
+    'roles' => [1, 2], // Role IDs
+    'status' => User::STATUS_ACTIVE,
+    'email_verified' => true,
+    'two_factor_enabled' => false,
+]);
+```
+
+**Programmatically (Direct):**
 
 ```php
 use VmEngine\SynAuth\Models\User;
@@ -644,16 +743,36 @@ use VmEngine\SynAuth\Models\Role;
 $user = User::create([
     'name' => 'Jane Doe',
     'email' => 'jane@example.com',
-    'password' => bcrypt('password'),
+    'password' => 'SecurePass123!', // Automatically hashed
+    'status' => User::STATUS_ACTIVE,
     'email_verified_at' => now(),
 ]);
 
-// Assign role
-$role = Role::where('slug', 'user')->first();
-$user->roles()->attach($role);
+// Assign roles
+$user->roles()->attach([1, 2]);
 ```
 
 ### Updating Users
+
+**Via UI:**
+- Navigate to `/admin/users/{id}/edit`
+- Update any fields
+- Password is optional (leave blank to keep current)
+
+**Via UserService:**
+
+```php
+$userService->update($user, [
+    'name' => 'Jane Smith',
+    'email' => 'jane.smith@example.com',
+    'password' => 'NewSecurePass123!', // Optional
+    'roles' => [1, 3],
+    'status' => User::STATUS_ACTIVE,
+    'email_verified' => true,
+]);
+```
+
+**Programmatically:**
 
 ```php
 $user = User::find(1);
@@ -663,25 +782,72 @@ $user->update([
     'email' => 'jane.smith@example.com',
 ]);
 
-// Update password
+// Update password (automatically hashed)
 $user->update([
-    'password' => bcrypt('new_password'),
+    'password' => 'new_password',
 ]);
+
+// Sync roles
+$user->roles()->sync([1, 2, 3]);
 ```
 
 ### Deleting Users
 
+**Via UI:**
+- Click delete button in user list
+- Confirm deletion dialog
+- User is permanently deleted
+
+**Via UserService:**
+
 ```php
-$user = User::find(1);
-
-// Soft delete (if using SoftDeletes trait)
-$user->delete();
-
-// Permanently delete
-$user->forceDelete();
+$success = $userService->delete($user, $actor);
 ```
 
-### Blocking/Unblocking Users
+**Restrictions:**
+- Cannot delete dev/superuser accounts
+- Cannot delete your own account
+- Must have permission and appropriate role level
+
+**Programmatically:**
+
+```php
+$user = User::find(1);
+$user->delete(); // Hard delete
+```
+
+### Ban/Unban Users
+
+**Via UI (User List):**
+1. Click "Ban" button on user row
+2. Enter ban reason (optional)
+3. Confirm ban
+4. User status set to BANNED
+
+To unban, click "Unban" button.
+
+**Via UserService:**
+
+```php
+$userService = app(UserService::class);
+$actor = auth()->user();
+
+// Ban user
+$success = $userService->ban($user, $actor, 'Violated community guidelines');
+
+// Unban user
+$success = $userService->unban($user, $actor);
+```
+
+**Restrictions:**
+- Cannot ban dev/superuser accounts
+- Must have appropriate role level to ban users
+
+### Temporary Blocks (Failed Login Attempts)
+
+This is different from the "Banned" status. Temporary blocks occur after too many failed login attempts.
+
+**Check Block Status:**
 
 ```php
 $user = User::find(1);
@@ -694,15 +860,65 @@ $user->unblock();
 
 // Check if blocked
 if ($user->isBlocked()) {
-    // User is currently blocked
+    $blockedUntil = $user->blocked_until;
+    // User is temporarily blocked until $blockedUntil
 }
+```
+
+**Configuration:**
+
+Set in `synapps/config/auth.json`:
+
+```json
+{
+    "security": {
+        "max_login_attempts": 5,
+        "block_duration_minutes": 30
+    }
+}
+```
+
+### Role-Based Authorization
+
+User management follows strict authorization rules:
+
+1. **Dev users** can manage anyone
+2. **Regular users** can only manage users at same or lower role level
+3. **Cannot modify higher-level users** (privilege escalation prevention)
+4. **Cannot delete yourself**
+5. **Dev role protections** (cannot ban, delete, or deactivate)
+
+**Example:**
+
+```php
+$userService = app(UserService::class);
+
+// Check if actor can modify target user
+if ($userService->canModifyUser($actor, $targetUser)) {
+    // Perform action
+    $userService->update($targetUser, $data);
+}
+
+// Get roles that user can assign to others
+$availableRoles = $userService->getAvailableRolesForUser($actor);
 ```
 
 ### Listing Users
 
+**Query Scopes:**
+
 ```php
-// All users
-$users = User::all();
+// All active users
+$users = User::active()->get();
+
+// All inactive users
+$users = User::inactive()->get();
+
+// All banned users
+$users = User::banned()->get();
+
+// By specific status
+$users = User::byStatus(User::STATUS_ACTIVE)->get();
 
 // With roles
 $users = User::with('roles')->get();
@@ -710,12 +926,61 @@ $users = User::with('roles')->get();
 // Paginated
 $users = User::paginate(20);
 
-// With filters
-$users = User::where('email_verified_at', '!=', null)
-    ->whereHas('roles', function ($query) {
-        $query->where('slug', 'admin');
-    })
+// Complex filters (like the UI)
+$users = User::query()
+    ->with('roles')
+    ->where('name', 'like', '%john%')
+    ->whereHas('roles', fn($q) => $q->where('slug', 'admin'))
+    ->where('status', User::STATUS_ACTIVE)
+    ->whereNotNull('email_verified_at')
+    ->orderBy('created_at', 'desc')
+    ->paginate(15);
+```
+
+### Blocked Logins Management
+
+**Route:** `/admin/blocked-logins` (Dev-only access)
+
+View and manage users who are temporarily blocked due to failed login attempts.
+
+**Features:**
+- View all currently blocked users
+- Filter by search (name, email, IP)
+- See block reason, duration, and expiration time
+- Unblock users manually
+- View user details (roles, email verification, 2FA status)
+
+**Accessing the List:**
+
+Navigate to **Admin > Auth > Blocked Logins** in the backend menu.
+
+**Unblock User:**
+
+```php
+$user = User::find(1);
+$user->unblock();
+
+// Reset failed login attempts
+$user->resetFailedAttempts();
+```
+
+**Programmatic Access:**
+
+```php
+// Get all blocked users
+$blockedUsers = User::query()
+    ->whereNotNull('blocked_until')
+    ->where('blocked_until', '>', now())
     ->get();
+
+// Unblock all expired blocks (automatic)
+User::query()
+    ->whereNotNull('blocked_until')
+    ->where('blocked_until', '<=', now())
+    ->update([
+        'blocked_until' => null,
+        'failed_login_attempts' => 0,
+    ]);
 ```
 
 ## Two-Factor Authentication

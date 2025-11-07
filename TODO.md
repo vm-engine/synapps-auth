@@ -19,8 +19,16 @@ The comprehensive User CRUD system has been fully implemented with:
 **Remaining Tasks:**
 - [ ] Comprehensive test coverage (Section 10)
 - [ ] Banned user login prevention check (Section 12.2)
-- [ ] Documentation updates (Section 14)
+- [x] Documentation updates (Section 14) - **COMPLETED**
 - [ ] Performance optimization review
+
+**Recent Updates:**
+- ✅ **Blocked Logins List** feature tested and bugs fixed (User confirmed)
+- ✅ Action buttons improved in Blocked Logins List
+- ✅ All documentation updated:
+  - USAGE.md - Added comprehensive User Management section with Blocked Logins
+  - CLAUDE.md - Updated implementation details for User CRUD and Administrative Tools
+  - CHANGELOG.md - Added all recent features to Unreleased section
 
 ## 📋 Overview
 
