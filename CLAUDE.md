@@ -128,9 +128,13 @@ Database Layer (Migrations, Seeders, Factories)
 - `Services\ActivityLogService` - User activity logging
 
 **Middleware:**
-- `Middleware\SynapseAuth` - Authentication guard
-- `Middleware\CheckPermission` - Permission validation
-- `Middleware\CheckBlocked` - Block check for failed login attempts
+- `Middleware\Authenticate` (alias: `auth`, `synauth:auth`) - Authentication guard
+- `Middleware\Permission` (alias: `can-access`) - Permission validation with support for pipe-separated permissions
+- `Middleware\HasRole` (alias: `has-role`) - Role validation with support for pipe-separated roles
+
+**Console Commands:**
+- `synauth:install` - Interactive package installation
+- `synauth:dev-user` - Create developer user with prompts
 
 **Facades:**
 - `Facades\Auth` - Authentication facade
@@ -138,14 +142,21 @@ Database Layer (Migrations, Seeders, Factories)
 
 **Helpers:**
 - `auth_user()` - Get authenticated user
-- `has_permission($module, $feature, $action)` - Check permission
-- `has_role($role)` - Check role
+- `has_permission($permission)` - Check permission (simplified API: 'module.feature.action')
+- `can_access($permission)` - Alias for has_permission
+- `has_role($role)` - Check role by slug or ID
 - `is_dev()` - Check if user is dev/superuser
+- `is_admin()` - Check if user is admin
 
 **Blade Directives:**
-- `@canAccess('module.feature', 'action')` - Permission check
+- `@canAccess('module.feature.action')` - Permission check (simplified API)
 - `@hasRole('role')` - Role check
 - `@isDev` - Dev role check
+- `@isActive` - Check if user is active
+- `@isBanned` - Check if user is banned
+- `@isBlocked` - Check if user is temporarily blocked
+- `@emailVerified` - Check if email is verified
+- `@has2FA` - Check if 2FA is enabled
 
 ### Database Schema
 
@@ -664,13 +675,25 @@ Route::middleware(['auth'])->group(function () {
     // Protected routes
 });
 
-// Check specific permission
-Route::middleware(['permission:blog.posts,create'])
+// Check specific permission (simplified API)
+Route::middleware(['can-access:blog.posts.create'])
     ->post('/posts', [PostController::class, 'store']);
 
-// Multiple permissions (OR logic)
-Route::middleware(['permission:blog.posts,update|blog.posts,delete'])
+// Multiple permissions (OR logic with pipe separator)
+Route::middleware(['can-access:blog.posts.update|blog.posts.delete'])
     ->get('/posts/{id}/edit', [PostController::class, 'edit']);
+
+// Check role
+Route::middleware(['has-role:admin'])
+    ->get('/admin/settings', [SettingsController::class, 'index']);
+
+// Multiple roles (OR logic)
+Route::middleware(['has-role:admin|editor'])
+    ->get('/posts/manage', [PostController::class, 'manage']);
+
+// Combine auth with permission check
+Route::middleware(['auth', 'can-access:blog.posts.create'])
+    ->get('/posts/create', [PostController::class, 'create']);
 ```
 
 ## Important Implementation Notes

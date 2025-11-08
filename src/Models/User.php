@@ -163,8 +163,13 @@ class User extends Authenticatable implements MustVerifyEmail
      * @param  string  $abilities  Format: "module.feature.action" or "module.feature.subfeature.action"
      * @param  mixed  $arguments  Additional arguments (not used in current implementation)
      */
-    public function can($abilities, $arguments = []): bool
+    public function can($abilities = null, $arguments = []): bool
     {
+        // If no abilities are specified, it means it doesn't require any specific permission
+        if (is_null($abilities)) {
+            return true;
+        }
+
         // Dev role bypasses all permission checks
         if ($this->isDev()) {
             return true;
@@ -181,8 +186,16 @@ class User extends Authenticatable implements MustVerifyEmail
 
         // Parse abilities string
         $subFeature = null;
-        if (count($abilityArray) === 3) {
+        $action = 'read';
+        if (count($abilityArray) === 2) {
+            [$module, $feature] = $abilityArray;
+        } elseif (count($abilityArray) === 3) {
             [$module, $feature, $action] = $abilityArray;
+            if (in_array($action, ['create', 'read', 'update', 'delete'], true) === false) {
+                // If the third part is not an action, treat it as subFeature
+                $subFeature = $action;
+                $action = 'read';
+            }
         } elseif (count($abilityArray) === 4) {
             [$module, $feature, $subFeature, $action] = $abilityArray;
         } else {
@@ -192,14 +205,14 @@ class User extends Authenticatable implements MustVerifyEmail
         $roleIds = $roles->pluck('id')->toArray();
 
         // Check if any of the user's roles have the required permission
-        if (
-            RolePermission::whereIn('role_id', $roleIds)
-                ->where('module_slug', $module)
-                ->where('feature_slug', $feature)
-                ->where('sub_feature_slug', $subFeature)
-                ->where('can_'.$action, true)
-                ->exists()
-        ) {
+        $query = RolePermission::whereIn('role_id', $roleIds)
+            ->where('module_slug', $module);
+        if ($feature != 'any') {
+            $query->where('feature_slug', $feature)
+                ->where('sub_feature_slug', $subFeature);
+        }
+        $query->where('can_'.$action, true);
+        if ($query->exists()) {
             return true;
         }
         // Old checking, no need to check parent roles

@@ -12,7 +12,10 @@
       "Bash(cat:*)",
       "Bash(../../vendor/bin/pint:*)",
       "Bash(./vendor/bin/pest:*)",
-      "Bash(php artisan:*)"
+      "Bash(php artisan:*)",
+      "Bash(php vendor/bin/pest:*)",
+      "Bash(composer test:*)",
+      "Bash(php -l:*)"
     ]
   },
   "enableAllProjectMcpServers": true,

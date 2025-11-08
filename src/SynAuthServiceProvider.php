@@ -10,8 +10,11 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+use VmEngine\SynAuth\Console\Commands\SynAuthDevUser;
 use VmEngine\SynAuth\Console\Commands\SynAuthInstall;
 use VmEngine\SynAuth\Http\Middleware\Authenticate;
+use VmEngine\SynAuth\Http\Middleware\HasRole;
+use VmEngine\SynAuth\Http\Middleware\Permission;
 use VmEngine\SynAuth\Livewire\Backend\ActivityLogViewer;
 use VmEngine\SynAuth\Livewire\Backend\BlockedLoginsList;
 use VmEngine\SynAuth\Livewire\Backend\RoleCreate;
@@ -63,6 +66,7 @@ class SynAuthServiceProvider extends ServiceProvider
         // Register commands
         $this->commands([
             SynAuthInstall::class,
+            SynAuthDevUser::class,
         ]);
 
         // Override auth user model
@@ -104,6 +108,8 @@ class SynAuthServiceProvider extends ServiceProvider
         if (config('synapps.auth.override_default_auth', false)) {
             $router->aliasMiddleware('auth', Authenticate::class);
         }
+        $router->aliasMiddleware('can-access', Permission::class);
+        $router->aliasMiddleware('has-role', HasRole::class);
     }
 
     protected function registerRoutes()
@@ -135,12 +141,12 @@ class SynAuthServiceProvider extends ServiceProvider
     protected function registerBladeDirectives(): void
     {
         // @canAccess('module.feature', 'action')
-        Blade::if('canAccess', function ($permission, $action = 'read') {
+        Blade::if('canAccess', function ($permission) {
             if (! auth()->check()) {
                 return false;
             }
 
-            return has_permission($permission, $action);
+            return auth()->user()->can($permission);
         });
 
         // @hasRole('role')
@@ -149,7 +155,7 @@ class SynAuthServiceProvider extends ServiceProvider
                 return false;
             }
 
-            return has_role($role);
+            return auth()->user()->hasRole($role);
         });
 
         // @isDev - Check if user is dev/superuser
@@ -158,7 +164,7 @@ class SynAuthServiceProvider extends ServiceProvider
                 return false;
             }
 
-            return is_dev();
+            return auth()->user()->isDev();
         });
 
         // @isActive - Check if user is active

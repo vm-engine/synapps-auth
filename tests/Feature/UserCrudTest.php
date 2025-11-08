@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
-use VmEngine\SynAuth\Livewire\Backend\UserList;
 use VmEngine\SynAuth\Livewire\Backend\UserForm;
-use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Livewire\Backend\UserList;
 use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);

@@ -18,10 +18,9 @@ if (! function_exists('has_permission')) {
     /**
      * Check if the authenticated user has a specific permission.
      *
-     * @param  string  $permission  Permission in format 'module.feature' or 'module.feature.sub_feature'
-     * @param  string  $action  Action to check (create, read, update, delete)
+     * @param  string  $permission  Permission in format 'module.feature' or 'module.feature.sub_feature.action'
      */
-    function has_permission(string $permission, string $action = 'read'): bool
+    function has_permission(?string $permission): bool
     {
         if (! auth()->check()) {
             return false;
@@ -29,45 +28,19 @@ if (! function_exists('has_permission')) {
 
         $user = auth()->user();
 
-        // Dev users (level 0) have all permissions
-        if ($user->isDev()) {
-            return true;
-        }
+        return $user->can($permission);
+    }
+}
 
-        // Parse permission string
-        $parts = explode('.', $permission);
-        $module = $parts[0] ?? null;
-        $feature = $parts[1] ?? null;
-        $subFeature = $parts[2] ?? null;
-
-        if (! $module || ! $feature) {
-            return false;
-        }
-
-        // Check user's roles for this permission
-        foreach ($user->roles as $role) {
-            $permissions = $role->permissions()
-                ->where('module_slug', $module)
-                ->where('feature_slug', $feature);
-
-            if ($subFeature) {
-                $permissions->where('sub_feature_slug', $subFeature);
-            } else {
-                $permissions->whereNull('sub_feature_slug');
-            }
-
-            $permission = $permissions->first();
-
-            if ($permission) {
-                // Check the specific action
-                $actionColumn = 'can_'.strtolower($action);
-                if (isset($permission->{$actionColumn}) && $permission->{$actionColumn}) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+if (! function_exists('can_access')) {
+    /**
+     * Alias for has_permission() - more readable name.
+     *
+     * @param  string  $permission  Permission in format 'module.feature' or 'module.feature.sub_feature.action'
+     */
+    function can_access(?string $permission): bool
+    {
+        return has_permission($permission);
     }
 }
 
@@ -85,11 +58,7 @@ if (! function_exists('has_role')) {
 
         $user = auth()->user();
 
-        if (is_int($role)) {
-            return $user->roles->contains('id', $role);
-        }
-
-        return $user->roles->contains('slug', $role);
+        return $user->hasRole($role);
     }
 }
 

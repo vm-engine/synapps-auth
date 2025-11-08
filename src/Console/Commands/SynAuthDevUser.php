@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VmEngine\SynAuth\Console\Commands;
+
+use Illuminate\Console\Command;
+use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Models\User;
+
+use function Laravel\Prompts\password;
+use function Laravel\Prompts\text;
+
+class SynAuthDevUser extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'synauth:dev-user';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = 'Create Developer User';
+
+    public function handle(): int
+    {
+        // Check if synapps directory exists
+        if (! is_dir(synapps_path())) {
+            $this->components->error('SynApps directory not found. Please run `php artisan synapse:setup` first.');
+
+            return 1;
+        }
+
+        $devUserExists = User::whereHas('roles', function ($query) {
+            $query->where('slug', 'dev');
+        })->exists();
+        if ($devUserExists) {
+            $this->components->error('A developer user already exists. Aborting.');
+
+            return 1;
+        }
+
+        $this->components->info('Dev User Setup');
+        $this->newLine();
+
+        $devName = text(
+            label: 'Dev user name',
+            default: 'Developer',
+            required: true,
+        );
+
+        $devEmail = text(
+            label: 'Dev user email',
+            required: true,
+            validate: fn ($value) => filter_var($value, FILTER_VALIDATE_EMAIL) ? null : 'Invalid email address',
+        );
+
+        $devPassword = password(
+            label: 'Dev user password',
+            required: true,
+            validate: fn ($value) => strlen($value) >= 8 ? null : 'Password must be at least 8 characters',
+        );
+
+        // Create dev user
+        $this->components->info('Creating dev user...');
+
+        $devUser = User::create([
+            'name' => $devName,
+            'email' => $devEmail,
+            'password' => $devPassword,
+        ]);
+        $devUser->email_verified_at = now();
+        $devUser->save();
+
+        // Assign dev role
+        $devRole = Role::where('slug', 'dev')->first();
+        if ($devRole) {
+            $devUser->roles()->attach($devRole->id);
+            $this->components->info('Dev role assigned to user.');
+        }
+        $this->components->info('Developer user created successfully!');
+
+        return 0;
+    }
+}

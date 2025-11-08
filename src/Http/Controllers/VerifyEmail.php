@@ -1,6 +1,6 @@
 <?php
 
-namespace VmEngine\SynAuth\Controllers;
+namespace VmEngine\SynAuth\Http\Controllers;
 
 use Illuminate\Http\Request;
 use VmEngine\SynAuth\Services\AuthService;

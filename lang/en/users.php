@@ -142,6 +142,7 @@ return [
         'cannot_delete_dev' => 'Dev/superuser accounts cannot be deleted.',
         'cannot_delete_self' => 'You cannot delete your own account.',
         'cannot_toggle_banned' => 'Cannot toggle status of banned users. Please unban first.',
+        'permission_denied' => 'Permission denied.',
     ],
 
     // Validation

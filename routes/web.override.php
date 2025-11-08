@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
-use VmEngine\SynAuth\Controllers\VerifyEmail as ControllersVerifyEmail;
+use VmEngine\SynAuth\Http\Controllers\VerifyEmail as ControllersVerifyEmail;
 use VmEngine\SynAuth\Livewire\ForgotPassword;
 use VmEngine\SynAuth\Livewire\Login;
 use VmEngine\SynAuth\Livewire\Register;

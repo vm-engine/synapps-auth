@@ -12,9 +12,12 @@ use VmEngine\SynAuth\Services\AuthService;
 
 class RolePermissionsTableSeeder extends Seeder
 {
-    public function __construct(
-        private AuthService $authService
-    ) {}
+    private $authService;
+
+    public function __construct()
+    {
+        $this->authService = app(AuthService::class);
+    }
 
     /**
      * Run the database seeds.

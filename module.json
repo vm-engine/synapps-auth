@@ -37,34 +37,39 @@
             "position": 99,
             "class": "",
             "icon": "fa-solid fa-users-gear",
+            "acl": "auth.users",
             "sub": {
                 "users": {
                     "id": "users",
                     "name": "__auth::menu.be.users",
                     "route": "auth.users.index",
                     "class": "",
-                    "icon": "fa-solid fa-users"
+                    "icon": "fa-solid fa-users",
+                    "acl": "auth.users"
                 },
                 "roles": {
                     "id": "roles",
                     "name": "__auth::menu.be.roles",
                     "route": "auth.roles.index",
                     "class": "",
-                    "icon": "fa-solid fa-user-group"
+                    "icon": "fa-solid fa-user-group",
+                    "acl": "auth.roles"
                 },
                 "activity_log": {
                     "id": "activity_log",
                     "name": "__auth::menu.be.activity_log",
                     "route": "auth.activity_log.index",
                     "class": "",
-                    "icon": "fa-solid fa-clock-rotate-left"
+                    "icon": "fa-solid fa-clock-rotate-left",
+                    "acl": "auth.activity_log"
                 },
                 "blocked_logins": {
                     "id": "blocked_logins",
                     "name": "__auth::menu.be.blocked_logins",
                     "route": "auth.blocked_logins.index",
                     "class": "",
-                    "icon": "fa-solid fa-ban"
+                    "icon": "fa-solid fa-ban",
+                    "acl": "auth.activity_log"
                 }
             }
         }

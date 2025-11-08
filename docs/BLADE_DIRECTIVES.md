@@ -9,25 +9,38 @@ SynAuth provides custom Blade directives for easy authorization checks in your v
 Check if the authenticated user has permission to access a specific feature with an action.
 
 ```blade
-@canAccess('blog.posts', 'create')
+@canAccess('blog.posts.create')
     <a href="{{ route('blog.posts.create') }}">Create Post</a>
 @endcanAccess
 
-@canAccess('blog.posts', 'delete')
+@canAccess('blog.posts.delete')
     <button wire:click="deletePost">Delete</button>
+@endcanAccess
+
+@canAccess('blog.posts.categories.update')
+    <button>Edit Category</button>
 @endcanAccess
 ```
 
-**Syntax:** `@canAccess('module.feature', 'action')`
+**Syntax:** `@canAccess('module.feature.action')` or `@canAccess('module.feature.subfeature.action')`
 
 **Actions:** `create`, `read`, `update`, `delete`
 
-**Default action:** `read` (if not specified)
+**Permission Format:**
+- **2-part:** `module.feature` - Defaults to `read` action
+- **3-part:** `module.feature.action` OR `module.feature.subfeature` (defaults to `read`)
+- **4-part:** `module.feature.subfeature.action`
+- **Wildcard:** `module.any` - Check any feature in the module
 
 ```blade
 <!-- Defaults to 'read' action -->
 @canAccess('blog.posts')
     <div>View posts list</div>
+@endcanAccess
+
+<!-- Check any feature in auth module -->
+@canAccess('auth.any')
+    <a href="/admin/auth">Auth Settings</a>
 @endcanAccess
 ```
 
@@ -36,7 +49,7 @@ Check if the authenticated user has permission to access a specific feature with
 Use Laravel's `@unless` for negation:
 
 ```blade
-@unless(has_permission('blog.posts', 'delete'))
+@unless(has_permission('blog.posts.delete'))
     <p>You don't have permission to delete posts.</p>
 @endunless
 ```
@@ -157,8 +170,13 @@ Check if the authenticated user has two-factor authentication enabled.
 All directives use helper functions that you can also use in your PHP code:
 
 ```php
-// Permission check
-has_permission('blog.posts', 'create'); // bool
+// Permission check - simplified API (single parameter)
+has_permission('blog.posts.create'); // bool
+has_permission('blog.posts.categories.update'); // bool
+has_permission('blog.posts'); // Defaults to 'read' action
+
+// Alias for has_permission (more readable)
+can_access('blog.posts.delete'); // bool
 
 // Role check
 has_role('admin'); // bool
@@ -171,8 +189,10 @@ is_admin(); // bool (shortcut for has_role('admin'))
 // Get authenticated user
 auth_user(); // VmEngine\SynAuth\Models\User|null
 
-// Alias for has_permission
-user_can('blog.posts', 'update'); // bool
+// Using User model methods directly
+auth()->user()->can('blog.posts.create'); // bool
+auth()->user()->hasRole('admin'); // bool
+auth()->user()->isDev(); // bool
 ```
 
 ---
@@ -188,7 +208,7 @@ You can combine multiple directives for complex authorization:
 @elseif(hasRole('admin'))
     <!-- Admin sees admin panel -->
     <div>Admin panel</div>
-@elseif(canAccess('blog.posts', 'create'))
+@elseif(canAccess('blog.posts.create'))
     <!-- User with post creation permission -->
     <div>Create posts</div>
 @else
@@ -204,7 +224,7 @@ Or use logical operators:
     <a href="{{ route('backend.users.index') }}">Manage Users</a>
 @endif
 
-@if(has_permission('blog.posts', 'update') && auth()->user()->isActive())
+@if(has_permission('blog.posts.update') && auth()->user()->isActive())
     <button>Edit Post</button>
 @endif
 ```
@@ -248,11 +268,11 @@ All directives return `false` when user is not authenticated. Use `@guest` and `
     @auth
         <a href="{{ route('dashboard') }}">Dashboard</a>
 
-        @canAccess('blog.posts', 'read')
+        @canAccess('blog.posts')
             <a href="{{ route('blog.posts.index') }}">Posts</a>
         @endcanAccess
 
-        @canAccess('blog.posts', 'create')
+        @canAccess('blog.posts.create')
             <a href="{{ route('blog.posts.create') }}">New Post</a>
         @endcanAccess
 
@@ -272,11 +292,11 @@ All directives return `false` when user is not authenticated. Use `@guest` and `
 
 ```blade
 <div class="post-actions">
-    @canAccess('blog.posts', 'update')
+    @canAccess('blog.posts.update')
         <a href="{{ route('blog.posts.edit', $post) }}">Edit</a>
     @endcanAccess
 
-    @canAccess('blog.posts', 'delete')
+    @canAccess('blog.posts.delete')
         <button wire:click="delete({{ $post->id }})">Delete</button>
     @endcanAccess
 </div>
