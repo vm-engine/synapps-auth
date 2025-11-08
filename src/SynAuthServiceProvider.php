@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth;
 
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -49,6 +50,9 @@ class SynAuthServiceProvider extends ServiceProvider
 
         // Register custom routes
         $this->registerRoutes();
+
+        // Register Blade directives
+        $this->registerBladeDirectives();
     }
 
     /**
@@ -123,5 +127,83 @@ class SynAuthServiceProvider extends ServiceProvider
 
             }
         }
+    }
+
+    /**
+     * Register custom Blade directives for authorization.
+     */
+    protected function registerBladeDirectives(): void
+    {
+        // @canAccess('module.feature', 'action')
+        Blade::if('canAccess', function ($permission, $action = 'read') {
+            if (! auth()->check()) {
+                return false;
+            }
+
+            return has_permission($permission, $action);
+        });
+
+        // @hasRole('role')
+        Blade::if('hasRole', function ($role) {
+            if (! auth()->check()) {
+                return false;
+            }
+
+            return has_role($role);
+        });
+
+        // @isDev - Check if user is dev/superuser
+        Blade::if('isDev', function () {
+            if (! auth()->check()) {
+                return false;
+            }
+
+            return is_dev();
+        });
+
+        // @isActive - Check if user is active
+        Blade::if('isActive', function () {
+            if (! auth()->check()) {
+                return false;
+            }
+
+            return auth()->user()->isActive();
+        });
+
+        // @isBanned - Check if user is banned
+        Blade::if('isBanned', function () {
+            if (! auth()->check()) {
+                return false;
+            }
+
+            return auth()->user()->isBanned();
+        });
+
+        // @isBlocked - Check if user is temporarily blocked
+        Blade::if('isBlocked', function () {
+            if (! auth()->check()) {
+                return false;
+            }
+
+            return auth()->user()->isBlocked();
+        });
+
+        // @emailVerified - Check if user's email is verified
+        Blade::if('emailVerified', function () {
+            if (! auth()->check()) {
+                return false;
+            }
+
+            return auth()->user()->hasVerifiedEmail();
+        });
+
+        // @has2FA - Check if user has 2FA enabled
+        Blade::if('has2FA', function () {
+            if (! auth()->check()) {
+                return false;
+            }
+
+            return auth()->user()->two_factor_enabled;
+        });
     }
 }

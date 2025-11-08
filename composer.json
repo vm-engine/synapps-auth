@@ -38,7 +38,10 @@
             "VmEngine\\SynAuth\\": "src/",
             "VmEngine\\SynAuth\\Database\\Factories\\": "database/factories/",
             "VmEngine\\SynAuth\\Database\\Seeders\\": "database/seeders/"
-        }
+        },
+        "files": [
+            "src/helpers.php"
+        ]
     },
     "autoload-dev": {
         "psr-4": {
