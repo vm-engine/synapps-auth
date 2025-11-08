@@ -18,11 +18,16 @@ The comprehensive User CRUD system has been fully implemented with:
 
 **Remaining Tasks:**
 - [ ] Comprehensive test coverage (Section 10)
-- [ ] Banned user login prevention check (Section 12.2)
+- [x] Banned user login prevention check (Section 12.2) - **COMPLETED**
 - [x] Documentation updates (Section 14) - **COMPLETED**
 - [ ] Performance optimization review
 
 **Recent Updates:**
+- ✅ **Banned user login prevention** implemented and tested (User confirmed)
+  - Reordered login checks to verify banned status BEFORE password verification
+  - Shows ban reason to user with clear error message
+  - Records failed attempt with 'account_banned' reason
+  - Security best practice: prevents information leakage
 - ✅ **Blocked Logins List** feature tested and bugs fixed (User confirmed)
 - ✅ Action buttons improved in Blocked Logins List
 - ✅ All documentation updated:
@@ -469,14 +474,17 @@ The comprehensive User CRUD system has been fully implemented with:
 - [x] Prevent self-deletion
 - [x] Log all administrative actions
 - [x] Validate role assignments (user can only assign roles they're allowed to)
+- [x] Prevent banned users from logging in - **COMPLETED**
 - [ ] Rate limit sensitive actions (ban, delete) - Not implemented yet
 - [ ] Session invalidation on ban - Not implemented yet
-- [ ] Prevent banned users from logging in (add check in AuthService) - Need to verify
 
 ### 12.2 Add Banned User Check to Login
-- [ ] Update `AuthService::login()` to check user status
-- [ ] Return error if user is banned
-- [ ] Show appropriate message: "Your account has been banned. Contact support."
+- [x] Update `AuthService::login()` to check user status
+- [x] Return error if user is banned
+- [x] Show appropriate message: "Your account has been banned. Contact support."
+- [x] Check banned status BEFORE password verification (security best practice)
+- [x] Include ban reason in error message if available
+- [x] Record failed attempt with 'account_banned' reason
 
 ---
 

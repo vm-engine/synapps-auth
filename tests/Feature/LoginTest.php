@@ -284,3 +284,87 @@ test('password is cleared after failed login', function () {
         ->call('login')
         ->assertSet('password', '');
 });
+
+test('banned user cannot login', function () {
+    // Ban the user
+    $this->user->update([
+        'status' => User::STATUS_BANNED,
+        'status_reason' => 'Violated terms of service',
+    ]);
+
+    Livewire::test(Login::class)
+        ->set('email', 'test@example.com')
+        ->set('password', 'password123')
+        ->call('login')
+        ->assertSet('errorMessage', 'Your account has been banned. Reason: Violated terms of service Please contact support for assistance.');
+
+    expect(auth()->check())->toBeFalse();
+});
+
+test('banned user login is checked before password verification', function () {
+    // Ban the user
+    $this->user->update([
+        'status' => User::STATUS_BANNED,
+        'status_reason' => 'Security violation',
+    ]);
+
+    // Try to login with wrong password - should still get banned message
+    Livewire::test(Login::class)
+        ->set('email', 'test@example.com')
+        ->set('password', 'wrong-password')
+        ->call('login')
+        ->assertSet('errorMessage', 'Your account has been banned. Reason: Security violation Please contact support for assistance.');
+
+    // Verify no failed login attempts were incremented (since we didn't check password)
+    $this->user->refresh();
+    expect($this->user->failed_login_attempts)->toBe(0);
+});
+
+test('banned user login records failed attempt with correct reason', function () {
+    $this->user->update([
+        'status' => User::STATUS_BANNED,
+        'status_reason' => 'Spam',
+    ]);
+
+    Livewire::test(Login::class)
+        ->set('email', 'test@example.com')
+        ->set('password', 'password123')
+        ->call('login');
+
+    $attempt = LoginAttempt::where('email', 'test@example.com')
+        ->latest()
+        ->first();
+
+    expect($attempt)->not->toBeNull();
+    expect($attempt->successful)->toBeFalse();
+    expect($attempt->failure_reason)->toBe('account_banned');
+});
+
+test('inactive user cannot login', function () {
+    $this->user->update(['status' => User::STATUS_INACTIVE]);
+
+    Livewire::test(Login::class)
+        ->set('email', 'test@example.com')
+        ->set('password', 'password123')
+        ->call('login')
+        ->assertSet('errorMessage', 'Your account is currently inactive. Please contact support for assistance.');
+
+    expect(auth()->check())->toBeFalse();
+});
+
+test('inactive user login records failed attempt with correct reason', function () {
+    $this->user->update(['status' => User::STATUS_INACTIVE]);
+
+    Livewire::test(Login::class)
+        ->set('email', 'test@example.com')
+        ->set('password', 'password123')
+        ->call('login');
+
+    $attempt = LoginAttempt::where('email', 'test@example.com')
+        ->latest()
+        ->first();
+
+    expect($attempt)->not->toBeNull();
+    expect($attempt->successful)->toBeFalse();
+    expect($attempt->failure_reason)->toBe('account_inactive');
+});

@@ -34,6 +34,24 @@ class AuthService
             ];
         }
 
+        // Check if user is banned
+        if ($user->isBanned()) {
+            $this->recordFailedAttempt($email, 'account_banned', $user->id);
+
+            $message = 'Your account has been banned.';
+            if ($user->status_reason) {
+                $message .= ' Reason: '.$user->status_reason;
+            }
+            $message .= ' Please contact support for assistance.';
+
+            return [
+                'success' => false,
+                'message' => $message,
+                'error' => 'account_banned',
+                'ban_reason' => $user->status_reason,
+            ];
+        }
+
         // Check if account is blocked
         if ($user->isBlocked()) {
             $this->recordFailedAttempt($email, 'account_blocked', $user->id);
@@ -65,24 +83,6 @@ class AuthService
                 'message' => 'Please verify your email address before logging in.',
                 'error' => 'email_not_verified',
                 'requires_verification' => true,
-            ];
-        }
-
-        // Check if user is banned
-        if ($user->isBanned()) {
-            $this->recordFailedAttempt($email, 'account_banned', $user->id);
-
-            $message = 'Your account has been banned.';
-            if ($user->status_reason) {
-                $message .= ' Reason: '.$user->status_reason;
-            }
-            $message .= ' Please contact support for assistance.';
-
-            return [
-                'success' => false,
-                'message' => $message,
-                'error' => 'account_banned',
-                'ban_reason' => $user->status_reason,
             ];
         }
 
