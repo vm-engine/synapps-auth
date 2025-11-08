@@ -387,7 +387,7 @@ class UserService
         $highestRole = $user->highestRole();
 
         if (! $highestRole) {
-            return collect();
+            return new Collection();
         }
 
         // Can only assign roles at same level or lower (higher number = lower privilege)
