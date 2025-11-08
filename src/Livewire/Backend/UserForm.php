@@ -184,6 +184,8 @@ class UserForm extends Component
     public function render(UserService $userService)
     {
         $actor = auth()->user();
+        // Eager load actor's roles to prevent N+1 in getAvailableRolesForUser
+        $actor->loadMissing('roles');
         $availableRoles = $userService->getAvailableRolesForUser($actor);
 
         $statusOptions = [

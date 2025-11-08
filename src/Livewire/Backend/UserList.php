@@ -49,12 +49,26 @@ class UserList extends Component
 
     public string $banReason = '';
 
+    /**
+     * Cached actor's highest role for performance.
+     */
+    private ?Role $actorHighestRole = null;
+
     public function mount(): void
     {
         // Check if user has permission to view users
         if (! auth()->user()->can('auth.users.read')) {
             session()->flash('error', __('synauth::users.messages.no_permission'));
             $this->redirectRoute('backend.home.home', navigate: true);
+        }
+
+        // Eager load actor's roles for performance
+        $actor = auth()->user();
+        $actor->load('roles');
+
+        // Cache actor's highest role to avoid repeated queries
+        if (! $actor->isDev()) {
+            $this->actorHighestRole = $actor->roles()->orderBy('level', 'asc')->first();
         }
     }
 
@@ -388,14 +402,11 @@ class UserList extends Component
         }
 
         // CRITICAL: For non-dev users, only show users with same or lower role level
-        $actor = auth()->user();
-        if (! $actor->isDev()) {
-            $actorHighestRole = $actor->highestRole();
-            if ($actorHighestRole) {
-                $query->whereHas('roles', function ($q) use ($actorHighestRole) {
-                    $q->where('level', '>=', $actorHighestRole->level);
-                });
-            }
+        // Use cached actorHighestRole from mount() for performance
+        if (! auth()->user()->isDev() && $this->actorHighestRole) {
+            $query->whereHas('roles', function ($q) {
+                $q->where('level', '>=', $this->actorHighestRole->level);
+            });
         }
 
         // Apply sorting
@@ -406,7 +417,10 @@ class UserList extends Component
 
     public function render(UserService $userService)
     {
-        $roles = Role::orderBy('level', 'asc')->get();
+        // Cache roles list for 1 hour since roles rarely change
+        $roles = cache()->remember('auth.roles.list', 3600, function () {
+            return Role::orderBy('level', 'asc')->get();
+        });
 
         $statusOptions = [
             'all' => __('synauth::users.filters.all'),

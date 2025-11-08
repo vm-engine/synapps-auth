@@ -122,6 +122,9 @@ class RoleService
         // Delete role
         $role->delete();
 
+        // Clear roles cache
+        cache()->forget('auth.roles.list');
+
         return [
             'success' => true,
             'message' => __('synauth::roles.messages.deleted', ['name' => $role->name]),

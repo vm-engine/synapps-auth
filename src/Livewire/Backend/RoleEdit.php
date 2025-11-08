@@ -115,6 +115,9 @@ class RoleEdit extends Component
                 ]);
             }
 
+            // Clear roles cache
+            cache()->forget('auth.roles.list');
+
             session()->flash('success', __('synauth::roles.messages.updated', ['name' => $this->role->name]));
         } catch (\Exception $e) {
             session()->flash('error', __('synauth::roles.messages.error'));

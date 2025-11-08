@@ -79,6 +79,9 @@ class RoleCreate extends Component
                 }
             }
 
+            // Clear roles cache
+            cache()->forget('auth.roles.list');
+
             session()->flash('success', __('synauth::roles.messages.created', ['name' => $role->name]));
 
             $this->redirectRoute('backend.auth.roles.index', navigate: true);
