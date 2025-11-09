@@ -155,5 +155,6 @@ return [
         'password_confirmed' => 'Password confirmation does not match.',
         'roles_required' => 'At least one role must be assigned.',
         'roles_min' => 'At least one role must be assigned.',
+        'roles_invalid_level' => 'You cannot assign roles with higher privileges than your own.',
     ],
 ];

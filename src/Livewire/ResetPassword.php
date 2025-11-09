@@ -28,7 +28,7 @@ class ResetPassword extends Component
 
     public bool $tokenValid = false;
 
-    public function mount(AuthService $authService, string $token = ''): void
+    public function mount(AuthService $authService, string $token = '', string $email = ''): void
     {
         // Redirect if already authenticated
         if (auth()->check()) {
@@ -37,8 +37,10 @@ class ResetPassword extends Component
             return;
         }
 
-        // Get email from query string
-        $email = request()->query('email', '');
+        // Get email from parameter or query string
+        if (empty($email)) {
+            $email = request()->query('email', '');
+        }
 
         $this->token = $token;
         $this->email = $email;

@@ -19,12 +19,16 @@ class HasRole
 
         $rolesArray = explode('|', $roles);
 
+        $pass = false;
         foreach ($rolesArray as $role) {
-            if (! $user->hasRole($role)) {
-                return response()
-                    ->redirectToRoute(config('synapps.auth.routes.after_login'))
-                    ->with('error', __('auth::users.messages.permission_denied'));
+            if ($user->hasRole($role)) {
+                $pass = true;
             }
+        }
+        if (! $pass) {
+            return response()
+                ->redirectToRoute(config('synapps.auth.routes.after_login'))
+                ->with('error', __('auth::users.messages.permission_denied'));
         }
 
         return $next($request);

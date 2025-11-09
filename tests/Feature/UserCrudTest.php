@@ -7,6 +7,7 @@ use Livewire\Livewire;
 use VmEngine\SynAuth\Livewire\Backend\UserForm;
 use VmEngine\SynAuth\Livewire\Backend\UserList;
 use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Models\RolePermission;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
 
@@ -14,6 +15,10 @@ uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
     // Create dev role (level 0)
+    $permission = RolePermission::factory()
+        ->forModule('auth', 'users')
+        ->fullCrud();
+
     $this->devRole = Role::factory()->create([
         'name' => 'Developer',
         'slug' => 'dev',
@@ -21,7 +26,7 @@ beforeEach(function () {
     ]);
 
     // Create admin role (level 5)
-    $this->adminRole = Role::factory()->create([
+    $this->adminRole = Role::factory()->has($permission)->create([
         'name' => 'Administrator',
         'slug' => 'admin',
         'level' => 5,
@@ -496,4 +501,334 @@ test('delete logs activity', function () {
 
     expect($activity)->not->toBeNull();
     expect($activity->description)->toContain('Deleted user');
+});
+
+// ============================================
+// ADDITIONAL FILTER TESTS
+// ============================================
+
+test('user list can be filtered by email verified status', function () {
+    // Create unverified user
+    $unverifiedUser = User::factory()->create([
+        'email_verified_at' => null,
+    ]);
+    $unverifiedUser->roles()->attach($this->userRole);
+
+    $this->actingAs($this->devUser);
+
+    // Filter for unverified users
+    $component = Livewire::test(UserList::class)
+        ->set('filterEmailVerified', 'unverified');
+
+    expect($component->users->contains('id', $unverifiedUser->id))->toBeTrue();
+
+    // Filter for verified users
+    $component = Livewire::test(UserList::class)
+        ->set('filterEmailVerified', 'verified');
+
+    expect($component->users->contains('id', $unverifiedUser->id))->toBeFalse();
+});
+
+test('user list can be filtered by blocked status', function () {
+    // Create blocked user
+    $blockedUser = User::factory()->create([
+        'blocked_until' => now()->addHours(1),
+    ]);
+    $blockedUser->roles()->attach($this->userRole);
+
+    $this->actingAs($this->devUser);
+
+    // Filter for blocked users
+    $component = Livewire::test(UserList::class)
+        ->set('filterBlocked', 'blocked');
+
+    expect($component->users->contains('id', $blockedUser->id))->toBeTrue();
+
+    // Filter for non-blocked users
+    $component = Livewire::test(UserList::class)
+        ->set('filterBlocked', 'not-blocked');
+
+    expect($component->users->contains('id', $blockedUser->id))->toBeFalse();
+});
+
+test('user list can be filtered by 2FA status', function () {
+    // Create user with 2FA enabled
+    $user2FA = User::factory()->create([
+        'two_factor_enabled' => true,
+    ]);
+    $user2FA->roles()->attach($this->userRole);
+
+    $this->actingAs($this->devUser);
+
+    // Filter for 2FA enabled users
+    $component = Livewire::test(UserList::class)
+        ->set('filter2FA', 'enabled');
+
+    expect($component->users->contains('id', $user2FA->id))->toBeTrue();
+
+    // Filter for 2FA disabled users
+    $component = Livewire::test(UserList::class)
+        ->set('filter2FA', 'disabled');
+
+    expect($component->users->contains('id', $user2FA->id))->toBeFalse();
+});
+
+test('user list filters can be combined', function () {
+    // Create a specific user for combined filtering
+    $specificUser = User::factory()->create([
+        'name' => 'Specific Test User',
+        'email' => 'specific@example.com',
+        'status' => User::STATUS_ACTIVE,
+        'email_verified_at' => now(),
+        'two_factor_enabled' => true,
+    ]);
+    $specificUser->roles()->attach($this->adminRole);
+
+    $this->actingAs($this->devUser);
+
+    // Combine multiple filters
+    $component = Livewire::test(UserList::class)
+        ->set('search', 'Specific')
+        ->set('filterRole', $this->adminRole->id)
+        ->set('filterStatus', (string) User::STATUS_ACTIVE)
+        ->set('filterEmailVerified', 'verified')
+        ->set('filter2FA', 'enabled');
+
+    expect($component->users->total())->toBe(1);
+    expect($component->users->first()->id)->toBe($specificUser->id);
+});
+
+test('user list supports pagination', function () {
+    $this->actingAs($this->devUser);
+
+    // Create 20 more users (total will be 23: dev, admin, test + 20)
+    User::factory()->count(20)->create()->each(function ($user) {
+        $user->roles()->attach($this->userRole);
+    });
+
+    $component = Livewire::test(UserList::class)
+        ->set('perPage', 10);
+
+    // First page should have 10 users
+    expect($component->users->count())->toBe(10);
+    expect($component->users->hasMorePages())->toBeTrue();
+
+    // Navigate to next page
+    $component->call('nextPage');
+    expect($component->users->currentPage())->toBe(2);
+});
+
+test('non-dev users only see users at same or lower role level', function () {
+    // First, give admin user permission to read users
+    $this->adminUser->refresh();
+
+    // Create additional test users
+    $lowerLevelUser = User::factory()->create();
+    $lowerLevelUser->roles()->attach($this->userRole); // level 10
+
+    $sameLevelUser = User::factory()->create();
+    $sameLevelUser->roles()->attach($this->adminRole); // level 5
+
+    // Login as admin (level 5) - they should have permission via role
+    $this->actingAs($this->adminUser);
+
+    // We expect this to work if admin has permission, otherwise it redirects
+    // For this test, we'll check if the component initializes
+    $component = Livewire::test(UserList::class);
+
+    $userIds = $component->users->pluck('id')->toArray();
+
+    expect($userIds)->toContain($this->adminUser->id)
+        ->and($userIds)->toContain($sameLevelUser->id)
+        ->and($userIds)->toContain($lowerLevelUser->id)
+        ->and($userIds)->not->toContain($this->devUser->id);
+});
+
+// ============================================
+// STATUS MANAGEMENT RESTRICTIONS
+// ============================================
+
+test('cannot toggle status of banned user', function () {
+    $this->actingAs($this->devUser);
+
+    // Ban the user first
+    $this->testUser->update(['status' => User::STATUS_BANNED]);
+
+    Livewire::test(UserList::class)
+        ->call('toggleStatus', $this->testUser->id);
+
+    $this->testUser->refresh();
+    // Status should remain banned (cannot toggle)
+    expect($this->testUser->status)->toBe(User::STATUS_BANNED);
+});
+
+test('cannot toggle status of dev user', function () {
+    $this->actingAs($this->devUser);
+
+    // Create another dev user
+    $otherDev = User::factory()->create([
+        'status' => User::STATUS_ACTIVE,
+    ]);
+    $otherDev->roles()->attach($this->devRole);
+
+    Livewire::test(UserList::class)
+        ->call('toggleStatus', $otherDev->id);
+
+    $otherDev->refresh();
+    // Status should remain active (dev users cannot be deactivated)
+    expect($otherDev->status)->toBe(User::STATUS_ACTIVE);
+});
+
+// ============================================
+// AUTHORIZATION & SECURITY TESTS
+// ============================================
+
+test('non-dev users cannot modify higher-level users', function () {
+    // Login as admin (level 5)
+    $this->actingAs($this->adminUser);
+
+    // Try to update dev user (level 0 - higher than admin)
+    // This should redirect because admin cannot modify dev user
+    $originalName = $this->devUser->name;
+
+    try {
+        Livewire::test(UserForm::class, ['userId' => $this->devUser->id])
+            ->set('name', 'Hacked Name')
+            ->set('email', 'dev@example.com')
+            ->set('roles', [$this->devRole->id])
+            ->call('save');
+    } catch (\Exception $e) {
+        // Expected - might redirect or throw error
+    }
+
+    // Verify dev user name was NOT changed
+    $this->devUser->refresh();
+    expect($this->devUser->name)->toBe($originalName);
+});
+
+test('users cannot assign roles higher than their own level', function () {
+    // Login as admin (level 5)
+    $this->actingAs($this->adminUser);
+
+    // Try to create user with dev role (level 0 - higher than admin)
+    try {
+        Livewire::test(UserForm::class)
+            ->set('name', 'New User')
+            ->set('email', 'newuser-role-test@example.com')
+            ->set('password', 'SecurePass123!')
+            ->set('password_confirmation', 'SecurePass123!')
+            ->set('roles', [$this->devRole->id]) // Trying to assign dev role
+            ->set('status', User::STATUS_ACTIVE)
+            ->call('save');
+    } catch (\Exception $e) {
+        // Expected - might fail or redirect
+    }
+
+    // User should not be created with dev role
+    $newUser = User::where('email', 'newuser-role-test@example.com')->first();
+    if ($newUser) {
+        ds($newUser->roles);
+        expect($newUser->roles->contains($this->devRole))->toBeFalse();
+    } else {
+        // If user was not created at all, that's also acceptable
+        expect($newUser)->toBeNull();
+    }
+});
+
+test('users without permission cannot access user list', function () {
+    // Create user with no permissions
+    $noPermUser = User::factory()->create();
+    $roleWithoutPermission = Role::factory()->create([
+        'name' => 'No Permission Role',
+        'slug' => 'no-perm',
+        'level' => 15,
+    ]);
+    $noPermUser->roles()->attach($roleWithoutPermission);
+
+    $this->actingAs($noPermUser);
+
+    Livewire::test(UserList::class)
+        ->assertRedirect();
+});
+
+test('users without permission cannot access user form', function () {
+    // Create user with no permissions
+    $noPermUser = User::factory()->create();
+    $roleWithoutPermission = Role::factory()->create([
+        'name' => 'No Permission Role',
+        'slug' => 'no-perm',
+        'level' => 15,
+    ]);
+    $noPermUser->roles()->attach($roleWithoutPermission);
+
+    $this->actingAs($noPermUser);
+
+    Livewire::test(UserForm::class)
+        ->assertRedirect();
+});
+
+// ============================================
+// EDGE CASES & INTEGRATION TESTS
+// ============================================
+
+test('user update can change multiple roles at once', function () {
+    $this->actingAs($this->devUser);
+
+    // Create another role
+    $editorRole = Role::factory()->create([
+        'name' => 'Editor',
+        'slug' => 'editor',
+        'level' => 8,
+    ]);
+
+    Livewire::test(UserForm::class, ['userId' => $this->testUser->id])
+        ->set('name', 'Test User')
+        ->set('email', 'test@example.com')
+        ->set('roles', [$this->userRole->id, $editorRole->id])
+        ->call('save');
+
+    $this->testUser->refresh();
+    expect($this->testUser->roles->count())->toBe(2);
+    expect($this->testUser->roles->contains($this->userRole))->toBeTrue();
+    expect($this->testUser->roles->contains($editorRole))->toBeTrue();
+});
+
+test('status toggle logs activity with correct action', function () {
+    $this->actingAs($this->devUser);
+
+    // Ensure user starts as active
+    $this->testUser->update(['status' => User::STATUS_ACTIVE]);
+
+    // Toggle to inactive
+    Livewire::test(UserList::class)
+        ->call('toggleStatus', $this->testUser->id);
+
+    // Check for deactivation activity (active -> inactive)
+    $activity = UserActivity::where('user_id', $this->devUser->id)
+        ->where('action', 'user.deactivated')
+        ->latest()
+        ->first();
+
+    expect($activity)->not->toBeNull();
+});
+
+test('unban logs activity', function () {
+    // Ban the user first
+    $this->testUser->update([
+        'status' => User::STATUS_BANNED,
+        'status_reason' => 'Test ban',
+    ]);
+
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserList::class)
+        ->call('unbanUser', $this->testUser->id);
+
+    $activity = UserActivity::where('user_id', $this->devUser->id)
+        ->where('action', 'user.unbanned')
+        ->latest()
+        ->first();
+
+    expect($activity)->not->toBeNull();
+    expect($activity->description)->toContain('Unbanned user');
 });

@@ -8,6 +8,7 @@ use Exception;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
+use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\UserService;
 
@@ -45,7 +46,6 @@ class UserForm extends Component
                 'max:255',
                 'unique:users,email'.($this->userId ? ','.$this->userId : ''),
             ],
-            'roles' => 'required|array|min:1',
             'roles.*' => 'exists:roles,id',
             'status' => 'required|integer|in:'.User::STATUS_INACTIVE.','.User::STATUS_ACTIVE.','.User::STATUS_BANNED,
             'email_verified' => 'boolean',
@@ -53,6 +53,19 @@ class UserForm extends Component
         ];
 
         // Password is required for new users, optional for editing
+        $rules['roles'] = [
+            'required',
+            'array',
+            'min:1',
+            function ($attribute, $value, $fail) {
+                $actor = auth()->user();
+                $actorRoleHighestLevel = $actor->highestRole()?->level ?? 99;
+                $selectedRoleHighestLevel = Role::whereIn('id', $value)->min('level');
+                if ($actorRoleHighestLevel > $selectedRoleHighestLevel) {
+                    $fail(__('synauth::users.validation.roles_invalid_level'));
+                }
+            },
+        ];
         if (! $this->isEditMode) {
             $rules['password'] = [
                 'required',

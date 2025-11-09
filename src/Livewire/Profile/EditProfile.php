@@ -118,14 +118,9 @@ class EditProfile extends Component
         }
 
         // Validate new email
-        try {
-            $this->validate([
-                'newEmail' => ['required', 'email', 'max:255', 'different:email', 'unique:users,email'],
-            ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            // Validation failed, errors are automatically added
-            return;
-        }
+        $this->validate([
+            'newEmail' => ['required', 'email', 'max:255', 'different:email', 'unique:users,email'],
+        ]);
 
         // Open the modal using browser event
         $this->dispatch('open-modal-email-change');

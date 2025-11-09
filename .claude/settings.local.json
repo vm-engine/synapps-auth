@@ -16,7 +16,8 @@
       "Bash(php vendor/bin/pest:*)",
       "Bash(composer test:*)",
       "Bash(php -l:*)",
-      "Bash(./vendor/bin/pint:*)"
+      "Bash(./vendor/bin/pint:*)",
+      "Bash(find:*)"
     ]
   },
   "enableAllProjectMcpServers": true,

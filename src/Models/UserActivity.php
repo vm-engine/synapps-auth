@@ -14,6 +14,14 @@ class UserActivity extends Model
     use HasFactory;
 
     /**
+     * Create a new factory instance for the model.
+     */
+    protected static function newFactory(): \VmEngine\SynAuth\Database\Factories\UserActivityFactory
+    {
+        return \VmEngine\SynAuth\Database\Factories\UserActivityFactory::new();
+    }
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var array<int, string>

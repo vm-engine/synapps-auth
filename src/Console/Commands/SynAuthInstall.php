@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Console\Commands;
 
-use Illuminate\Console\Command;
-use Illuminate\Support\Facades\File;
-use VmEngine\SynAuth\Database\Seeders\SynAuthSeeder;
-use VmEngine\SynAuth\Models\Role;
-use VmEngine\SynAuth\Models\User;
-
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\password;
 use function Laravel\Prompts\text;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\File;
+
+use VmEngine\SynAuth\Database\Seeders\SynAuthSeeder;
+use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Models\User;
 
 class SynAuthInstall extends Command
 {
@@ -214,7 +214,7 @@ class SynAuthInstall extends Command
                 'prefix' => '',
                 'backend_prefix' => 'apps',
                 'after_login' => 'home.dashboard',
-                'after_logout' => 'home.guest',
+                'after_logout' => 'home.landing',
                 'middleware' => ['web'],
             ],
         ];

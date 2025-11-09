@@ -20,8 +20,6 @@ class Login extends Component
 
     public bool $remember = false;
 
-    public bool $showPassword = false;
-
     public bool $requires2FA = false;
 
     public ?int $pendingUserId = null;
