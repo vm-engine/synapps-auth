@@ -326,7 +326,7 @@ The installation command automatically creates `synapps/config/auth.json` with y
     "routes": {
         "prefix": "",
         "backend_prefix": "apps",
-        "after_login": "home.home",
+        "after_login": "home.dashboard",
         "after_logout": "home.guest",
         "middleware": ["web"]
     }

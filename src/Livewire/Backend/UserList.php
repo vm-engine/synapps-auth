@@ -59,7 +59,7 @@ class UserList extends Component
         // Check if user has permission to view users
         if (! auth()->user()->can('auth.users.read')) {
             session()->flash('error', __('synauth::users.messages.no_permission'));
-            $this->redirectRoute('backend.home.home', navigate: true);
+            $this->redirectRoute('backend.home.dashboard', navigate: true);
         }
 
         // Eager load actor's roles for performance

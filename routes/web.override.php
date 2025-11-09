@@ -3,9 +3,13 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use VmEngine\SynAuth\Http\Controllers\ProfileEmailVerification;
 use VmEngine\SynAuth\Http\Controllers\VerifyEmail as ControllersVerifyEmail;
 use VmEngine\SynAuth\Livewire\ForgotPassword;
 use VmEngine\SynAuth\Livewire\Login;
+use VmEngine\SynAuth\Livewire\Profile\ActivityLog;
+use VmEngine\SynAuth\Livewire\Profile\EditProfile;
+use VmEngine\SynAuth\Livewire\Profile\Security;
 use VmEngine\SynAuth\Livewire\Register;
 use VmEngine\SynAuth\Livewire\ResetPassword;
 use VmEngine\SynAuth\Livewire\VerifyEmail;
@@ -34,4 +38,16 @@ Route::group(['middleware' => ['guest']], function () {
     // Email verification handler
     Route::get('/email/verify/{id}/{hash}', ControllersVerifyEmail::class)
         ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+});
+
+// Authenticated routes
+Route::group(['middleware' => ['auth']], function () {
+    // Profile management routes
+    Route::get('/profile', EditProfile::class)->name('profile.edit');
+    Route::get('/profile/security', Security::class)->name('profile.security');
+    Route::get('/profile/activity', ActivityLog::class)->name('profile.activity');
+
+    // Profile email change verification
+    Route::get('/profile/email/verify/{id}/{token}', ProfileEmailVerification::class)
+        ->middleware(['signed', 'throttle:6,1'])->name('profile.email.verify');
 });

@@ -7,13 +7,17 @@ namespace VmEngine\SynAuth\Services;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Notifications\EmailChangeVerification;
 
 class UserService
 {
     public function __construct(
-        private AuthService $authService
+        private AuthService $authService,
+        private TwoFactorService $twoFactorService
     ) {}
 
     /**
@@ -416,5 +420,389 @@ class UserService
             'users' => $users,
             'total' => $total,
         ];
+    }
+
+    // ============================================
+    // PROFILE MANAGEMENT METHODS
+    // ============================================
+
+    /**
+     * Update user profile (name and avatar).
+     */
+    public function updateProfile(User $user, array $data): User
+    {
+        $oldData = [
+            'name' => $user->name,
+            'avatar' => $user->avatar,
+        ];
+
+        // Update name
+        if (isset($data['name'])) {
+            $user->name = $data['name'];
+        }
+
+        // Update avatar if provided
+        if (isset($data['avatar']) && $data['avatar']) {
+            // Delete old avatar if exists
+            if ($user->avatar && Storage::disk('public')->exists($user->avatar)) {
+                Storage::disk('public')->delete($user->avatar);
+            }
+
+            // Process and resize avatar
+            $processedPath = $this->processAvatar($data['avatar']);
+            $user->avatar = $processedPath;
+        }
+
+        // Save all changes at once
+        $user->save();
+
+        // Log activity
+        $this->authService->logActivity(
+            $user->id,
+            'profile.updated',
+            "Updated profile\n".json_encode([
+                'old_data' => $oldData,
+                'new_data' => [
+                    'name' => $user->name,
+                    'avatar' => $user->avatar,
+                ],
+            ], JSON_PRETTY_PRINT),
+            'auth.profile'
+        );
+
+        return $user->fresh();
+    }
+
+    /**
+     * Update user avatar.
+     */
+    public function updateAvatar(User $user, $avatarFile): string
+    {
+        // Delete old avatar if exists
+        if ($user->avatar && Storage::disk('public')->exists($user->avatar)) {
+            Storage::disk('public')->delete($user->avatar);
+        }
+
+        // Process and resize avatar to 512x512
+        $processedPath = $this->processAvatar($avatarFile);
+
+        $user->avatar = $processedPath;
+        $user->save();
+
+        // Log activity
+        $this->authService->logActivity(
+            $user->id,
+            'avatar.updated',
+            'Updated profile avatar',
+            'auth.profile'
+        );
+
+        return $processedPath;
+    }
+
+    /**
+     * Process avatar: resize and crop to 512x512.
+     */
+    private function processAvatar($avatarFile): string
+    {
+        // Get image info
+        $imagePath = $avatarFile->getRealPath();
+        $imageInfo = getimagesize($imagePath);
+        $mimeType = $imageInfo['mime'];
+
+        // Create image resource from file
+        $sourceImage = match ($mimeType) {
+            'image/jpeg' => imagecreatefromjpeg($imagePath),
+            'image/png' => imagecreatefrompng($imagePath),
+            'image/webp' => imagecreatefromwebp($imagePath),
+            default => throw new \Exception('Unsupported image type'),
+        };
+
+        if (! $sourceImage) {
+            throw new \Exception('Failed to create image resource');
+        }
+
+        // Get source dimensions
+        $sourceWidth = imagesx($sourceImage);
+        $sourceHeight = imagesy($sourceImage);
+
+        // Calculate crop dimensions (center crop to square)
+        $cropSize = min($sourceWidth, $sourceHeight);
+        $cropX = (int) (($sourceWidth - $cropSize) / 2);
+        $cropY = (int) (($sourceHeight - $cropSize) / 2);
+
+        // Create 512x512 destination image
+        $targetSize = 512;
+        $destImage = imagecreatetruecolor($targetSize, $targetSize);
+
+        // Preserve transparency for PNG and WebP
+        if ($mimeType === 'image/png' || $mimeType === 'image/webp') {
+            imagealphablending($destImage, false);
+            imagesavealpha($destImage, true);
+            $transparent = imagecolorallocatealpha($destImage, 0, 0, 0, 127);
+            imagefilledrectangle($destImage, 0, 0, $targetSize, $targetSize, $transparent);
+        }
+
+        // Resize and crop from center
+        imagecopyresampled(
+            $destImage,
+            $sourceImage,
+            0, 0,                    // Destination x, y
+            $cropX, $cropY,          // Source x, y (crop from center)
+            $targetSize, $targetSize, // Destination width, height
+            $cropSize, $cropSize     // Source width, height
+        );
+
+        // Generate unique filename
+        $filename = 'avatar_'.uniqid().'_'.time();
+        $extension = match ($mimeType) {
+            'image/jpeg' => '.jpg',
+            'image/png' => '.png',
+            'image/webp' => '.webp',
+            default => '.jpg',
+        };
+
+        // Save to storage
+        $storagePath = 'avatars/'.$filename.$extension;
+        $fullPath = storage_path('app/public/'.$storagePath);
+
+        // Ensure directory exists
+        $directory = dirname($fullPath);
+        if (! file_exists($directory)) {
+            mkdir($directory, 0755, true);
+        }
+
+        // Save image
+        $saved = match ($mimeType) {
+            'image/jpeg' => imagejpeg($destImage, $fullPath, 90),
+            'image/png' => imagepng($destImage, $fullPath, 8),
+            'image/webp' => imagewebp($destImage, $fullPath, 90),
+            default => imagejpeg($destImage, $fullPath, 90),
+        };
+
+        // Free memory
+        imagedestroy($sourceImage);
+        imagedestroy($destImage);
+
+        if (! $saved) {
+            throw new \Exception('Failed to save processed avatar');
+        }
+
+        return $storagePath;
+    }
+
+    /**
+     * Delete user avatar.
+     */
+    public function deleteAvatar(User $user): bool
+    {
+        if (! $user->avatar) {
+            return false;
+        }
+
+        // Delete from storage
+        if (Storage::disk('public')->exists($user->avatar)) {
+            Storage::disk('public')->delete($user->avatar);
+        }
+
+        $user->avatar = null;
+        $user->save();
+
+        // Log activity
+        $this->authService->logActivity(
+            $user->id,
+            'avatar.deleted',
+            'Deleted profile avatar',
+            'auth.profile'
+        );
+
+        return true;
+    }
+
+    /**
+     * Request email change with verification.
+     */
+    public function requestEmailChange(User $user, string $newEmail): bool
+    {
+        // Check if email is already in use
+        if (User::where('email', $newEmail)->where('id', '!=', $user->id)->exists()) {
+            return false;
+        }
+
+        // Generate verification token
+        $token = Str::random(64);
+
+        // Update user with pending email change
+        $user->update([
+            'pending_email' => $newEmail,
+            'email_change_token' => hash('sha256', $token),
+            'email_change_requested_at' => now(),
+        ]);
+
+        // Send verification email to NEW email address (not the user's current email)
+        \Illuminate\Support\Facades\Notification::route('mail', $newEmail)
+            ->notify(new EmailChangeVerification($user->id, $user->name, $newEmail, $token));
+
+        // Log activity
+        $this->authService->logActivity(
+            $user->id,
+            'email.change_requested',
+            "Requested email change: {$user->email} → {$newEmail}",
+            'auth.profile'
+        );
+
+        return true;
+    }
+
+    /**
+     * Verify and apply email change.
+     */
+    public function verifyEmailChange(User $user, string $token): bool
+    {
+        // Verify token
+        if (! hash_equals($user->email_change_token ?? '', hash('sha256', $token))) {
+            return false;
+        }
+
+        // Check if token is expired (24 hours)
+        if ($user->email_change_requested_at && $user->email_change_requested_at->addHours(24)->isPast()) {
+            return false;
+        }
+
+        $oldEmail = $user->email;
+        $newEmail = $user->pending_email;
+
+        // Apply email change
+        $user->update([
+            'email' => $newEmail,
+            'pending_email' => null,
+            'email_change_token' => null,
+            'email_change_requested_at' => null,
+            'email_verified_at' => now(), // Mark new email as verified
+        ]);
+
+        // Log activity
+        $this->authService->logActivity(
+            $user->id,
+            'email.changed',
+            "Email changed: {$oldEmail} → {$newEmail}",
+            'auth.profile'
+        );
+
+        return true;
+    }
+
+    /**
+     * Cancel pending email change.
+     */
+    public function cancelEmailChange(User $user): bool
+    {
+        if (! $user->pending_email) {
+            return false;
+        }
+
+        $pendingEmail = $user->pending_email;
+
+        $user->update([
+            'pending_email' => null,
+            'email_change_token' => null,
+            'email_change_requested_at' => null,
+        ]);
+
+        // Log activity
+        $this->authService->logActivity(
+            $user->id,
+            'email.change_cancelled',
+            "Cancelled email change request: {$pendingEmail}",
+            'auth.profile'
+        );
+
+        return true;
+    }
+
+    /**
+     * Update user password with OTP verification.
+     */
+    public function updatePassword(User $user, string $newPassword, string $otp): bool
+    {
+        // Verify OTP
+        if (! $this->twoFactorService->verifyOTP($user->email, $otp)) {
+            return false;
+        }
+
+        // Update password
+        $user->update([
+            'password' => Hash::make($newPassword),
+        ]);
+
+        // Log activity
+        $this->authService->logActivity(
+            $user->id,
+            'password.changed',
+            'Password changed via profile',
+            'auth.profile'
+        );
+
+        return true;
+    }
+
+    /**
+     * Enable two-factor authentication for user.
+     */
+    public function enableTwoFactor(User $user, string $otp): bool
+    {
+        // Verify OTP first
+        if (! $this->twoFactorService->verifyOTP($user->email, $otp)) {
+            return false;
+        }
+
+        // Enable 2FA
+        $user->update([
+            'two_factor_enabled' => true,
+            'two_factor_verified_at' => now(),
+        ]);
+
+        // Log activity
+        $this->authService->logActivity(
+            $user->id,
+            '2fa.enabled',
+            'Enabled two-factor authentication',
+            'auth.profile'
+        );
+
+        return true;
+    }
+
+    /**
+     * Disable two-factor authentication for user.
+     */
+    public function disableTwoFactor(User $user, string $otp): bool
+    {
+        // Dev users cannot disable 2FA
+        if ($user->isDev()) {
+            return false;
+        }
+
+        // Verify OTP first
+        if (! $this->twoFactorService->verifyOTP($user->email, $otp)) {
+            return false;
+        }
+
+        // Disable 2FA
+        $user->update([
+            'two_factor_enabled' => false,
+            'two_factor_secret' => null,
+            'two_factor_verified_at' => null,
+        ]);
+
+        // Log activity
+        $this->authService->logActivity(
+            $user->id,
+            '2fa.disabled',
+            'Disabled two-factor authentication',
+            'auth.profile'
+        );
+
+        return true;
     }
 }

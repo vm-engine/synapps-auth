@@ -45,7 +45,7 @@ class ActivityLogViewer extends Component
         // Check if user has permission to view activity logs
         if (! auth()->user()->can('auth.activity_log.read')) {
             session()->flash('error', __('synauth::activity.messages.no_permission'));
-            $this->redirectRoute('backend.home.home', navigate: true);
+            $this->redirectRoute('backend.home.dashboard', navigate: true);
         }
 
         // Set default date range (last 7 days)

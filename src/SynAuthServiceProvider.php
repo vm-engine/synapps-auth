@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth;
 
+use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,9 @@ use VmEngine\SynAuth\Livewire\Backend\UserForm;
 use VmEngine\SynAuth\Livewire\Backend\UserList;
 use VmEngine\SynAuth\Livewire\ForgotPassword;
 use VmEngine\SynAuth\Livewire\Login;
+use VmEngine\SynAuth\Livewire\Profile\ActivityLog;
+use VmEngine\SynAuth\Livewire\Profile\EditProfile;
+use VmEngine\SynAuth\Livewire\Profile\Security;
 use VmEngine\SynAuth\Livewire\Register;
 use VmEngine\SynAuth\Livewire\ResetPassword;
 use VmEngine\SynAuth\Livewire\TwoFactorSettings;
@@ -45,6 +49,9 @@ class SynAuthServiceProvider extends ServiceProvider
 
         // Load translations
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'synauth');
+
+        // Configure guest middleware redirect
+        $this->configureGuestRedirect();
 
         $this->registerLivewireComponents();
 
@@ -92,6 +99,11 @@ class SynAuthServiceProvider extends ServiceProvider
         Livewire::component('synauth::backend.user-form', UserForm::class);
         Livewire::component('synauth::backend.activity-log-viewer', ActivityLogViewer::class);
         Livewire::component('synauth::backend.blocked-logins-list', BlockedLoginsList::class);
+
+        // Profile management components
+        Livewire::component('synauth::profile.edit-profile', EditProfile::class);
+        Livewire::component('synauth::profile.security', Security::class);
+        Livewire::component('synauth::profile.activity-log', ActivityLog::class);
     }
 
     /**
@@ -210,6 +222,16 @@ class SynAuthServiceProvider extends ServiceProvider
             }
 
             return auth()->user()->two_factor_enabled;
+        });
+    }
+
+    /**
+     * Configure guest middleware redirect.
+     */
+    protected function configureGuestRedirect(): void
+    {
+        RedirectIfAuthenticated::redirectUsing(function () {
+            return route(config('synapps.auth.routes.after_login', 'backend.home.dashboard'));
         });
     }
 }

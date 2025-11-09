@@ -1,0 +1,222 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VmEngine\SynAuth\Livewire\Profile;
+
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use Livewire\WithFileUploads;
+use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Services\UserService;
+
+#[Title('Edit Profile')]
+class EditProfile extends Component
+{
+    use WithFileUploads;
+
+    public string $name = '';
+
+    public string $email = '';
+
+    public ?string $newEmail = null;
+
+    public $avatar;
+
+    public ?string $avatarPreview = null;
+
+    public bool $hasPendingEmailChange = false;
+
+    public ?string $pendingEmail = null;
+
+    public function mount(): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        // Refresh user from database to get latest data
+        $user->refresh();
+
+        $this->name = $user->name;
+        $this->email = $this->newEmail = $user->email;
+        $this->avatarPreview = $user->avatar_url.'?'.time(); // Cache bust
+        $this->hasPendingEmailChange = ! empty($user->pending_email);
+        $this->pendingEmail = $user->pending_email;
+    }
+
+    /**
+     * Update profile (name and avatar).
+     */
+    public function updateProfile(UserService $userService): void
+    {
+        $this->validate([
+            'name' => ['required', 'string', 'min:2', 'max:255'],
+            'avatar' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'], // 5MB max
+        ]);
+
+        /** @var User $user */
+        $user = Auth::user();
+
+        $data = [
+            'name' => $this->name,
+        ];
+
+        // Handle avatar upload
+        if ($this->avatar) {
+            // Validate max image dimensions (1500x1500)
+            try {
+                $image = getimagesize($this->avatar->getRealPath());
+                if ($image && ($image[0] > 1500 || $image[1] > 1500)) {
+                    $this->addError('avatar', 'Image dimensions exceed maximum of 1500x1500px.');
+
+                    return;
+                }
+            } catch (\Exception $e) {
+                $this->addError('avatar', __('synauth::profile.profile.avatar_invalid'));
+
+                return;
+            }
+
+            $data['avatar'] = $this->avatar;
+        }
+
+        try {
+            $avatarWasUploaded = isset($data['avatar']) && $data['avatar'];
+
+            $userService->updateProfile($user, $data);
+
+            session()->flash('success', __('synauth::profile.profile.updated'));
+
+            // If avatar was uploaded, do a full page refresh to update navigation
+            if ($avatarWasUploaded) {
+                $this->redirect(route('auth.profile.edit'), navigate: false);
+            } else {
+                // Just refresh component state for name changes
+                $this->avatar = null;
+                $this->mount();
+            }
+        } catch (\Exception $e) {
+            $this->addError('profile', __('synauth::profile.profile.update_failed').' Error: '.$e->getMessage());
+        }
+    }
+
+    /**
+     * Initiate email change confirmation dialog.
+     */
+    public function requestEmailChange(): void
+    {
+        // Reset any previous errors
+        $this->resetValidation('newEmail');
+
+        // Check if email has changed
+        if (! $this->newEmail || $this->newEmail === $this->email) {
+            $this->addError('newEmail', 'Please enter a different email address.');
+
+            return;
+        }
+
+        // Validate new email
+        try {
+            $this->validate([
+                'newEmail' => ['required', 'email', 'max:255', 'different:email', 'unique:users,email'],
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // Validation failed, errors are automatically added
+            return;
+        }
+
+        // Open the modal using browser event
+        $this->dispatch('open-modal-email-change');
+    }
+
+    /**
+     * Cancel email change confirmation.
+     */
+    public function cancelEmailChangeConfirm(): void
+    {
+        $this->newEmail = null;
+        $this->resetValidation('newEmail');
+    }
+
+    /**
+     * Confirm and request email change with verification.
+     */
+    public function confirmEmailChange(UserService $userService): void
+    {
+        if (! $this->newEmail) {
+            return;
+        }
+
+        /** @var User $user */
+        $user = Auth::user();
+
+        try {
+            $result = $userService->requestEmailChange($user, $this->newEmail);
+
+            if ($result) {
+                session()->flash('success', __('synauth::profile.email_change.verification_sent', ['email' => $this->newEmail]));
+
+                // Close modal
+                $this->dispatch('close-modal-email-change');
+
+                $this->newEmail = null;
+
+                // Refresh to show pending email notice
+                $this->mount();
+            } else {
+                $this->addError('newEmail', __('synauth::profile.profile.email_taken'));
+            }
+        } catch (\Exception $e) {
+            $this->addError('newEmail', __('synauth::profile.email_change.verification_failed'));
+        }
+    }
+
+    /**
+     * Cancel pending email change request.
+     */
+    public function cancelPendingEmailChange(UserService $userService): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        try {
+            $userService->cancelEmailChange($user);
+
+            session()->flash('success', __('synauth::profile.email_change.cancelled'));
+
+            $this->mount();
+        } catch (\Exception $e) {
+            session()->flash('error', 'Failed to cancel email change.');
+        }
+    }
+
+    /**
+     * Remove avatar.
+     */
+    public function removeAvatar(UserService $userService): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        try {
+            $userService->deleteAvatar($user);
+
+            session()->flash('success', __('synauth::profile.profile.avatar_removed'));
+
+            // Full page refresh to update navigation
+            $this->redirect(route('auth.profile.edit'), navigate: false);
+        } catch (\Exception $e) {
+            session()->flash('error', 'Failed to remove avatar.');
+        }
+    }
+
+    /**
+     * Render the component.
+     */
+    public function render(): View
+    {
+        return view('synauth::livewire.profile.edit-profile');
+    }
+}

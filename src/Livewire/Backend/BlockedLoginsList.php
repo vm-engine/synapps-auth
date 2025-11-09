@@ -34,7 +34,7 @@ class BlockedLoginsList extends Component
         // Check if user has permission to view blocked logins (dev only)
         if (! auth()->user()->isDev()) {
             session()->flash('error', __('synauth::blocked_logins.messages.dev_only'));
-            $this->redirectRoute('backend.home.home', navigate: true);
+            $this->redirectRoute('backend.home.dashboard', navigate: true);
         }
     }
 

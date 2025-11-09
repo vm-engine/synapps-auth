@@ -196,4 +196,82 @@ class TwoFactorService
 
         return true;
     }
+
+    /**
+     * Generate and send OTP to user's email.
+     * This is a generic method for password changes, 2FA operations, etc.
+     */
+    public function generateAndSendOTP(string $email): array
+    {
+        // Find user by email
+        $user = User::where('email', $email)->first();
+
+        if (! $user) {
+            return [
+                'success' => false,
+                'message' => 'User not found.',
+                'error' => 'user_not_found',
+            ];
+        }
+
+        // Generate OTP
+        $otpCode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $otpExpiry = config('synapps.auth.security.otp_expiry_minutes', 10);
+
+        // Store OTP temporarily
+        $user->update([
+            'two_factor_secret' => $otpCode,
+            'two_factor_verified_at' => now()->addMinutes($otpExpiry),
+        ]);
+
+        // Send OTP via email
+        $user->notify(new SendOtpCode($otpCode, $otpExpiry));
+
+        return [
+            'success' => true,
+            'message' => 'A verification code has been sent to your email.',
+        ];
+    }
+
+    /**
+     * Verify OTP code.
+     */
+    public function verifyOTP(string $email, string $code): bool
+    {
+        // Find user by email
+        $user = User::where('email', $email)->first();
+
+        if (! $user) {
+            return false;
+        }
+
+        // Check if OTP exists
+        if (empty($user->two_factor_secret)) {
+            return false;
+        }
+
+        // Check if OTP expired
+        if ($user->two_factor_verified_at && $user->two_factor_verified_at->isPast()) {
+            // Clear expired OTP
+            $user->update([
+                'two_factor_secret' => null,
+                'two_factor_verified_at' => null,
+            ]);
+
+            return false;
+        }
+
+        // Verify code
+        if ($user->two_factor_secret !== $code) {
+            return false;
+        }
+
+        // Clear OTP after successful verification
+        $user->update([
+            'two_factor_secret' => null,
+            'two_factor_verified_at' => null,
+        ]);
+
+        return true;
+    }
 }

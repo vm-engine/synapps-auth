@@ -571,6 +571,87 @@ Backend URL prefix is configurable in `synapps/config/auth.json`:
   - Assign permissions per role with CRUD flags
   - Role-based filtering (users only see roles at same/lower level)
 
+### 8. Profile Management System
+- **Edit Profile Page** with comprehensive user profile editing
+  - Update name
+  - Email change with verification flow
+    - Sends verification email to NEW email address (not current)
+    - Uses `Notification::route('mail', $newEmail)` for custom recipient
+    - Token-based verification with 24-hour expiry
+    - Pending email notice until verified
+    - Cancel pending email change option
+    - Logs out user after successful email change
+  - Avatar upload with drag-and-drop
+    - Accepts images up to 1500x1500px (JPG, PNG, WebP)
+    - Automatically crops from center to square
+    - Resizes to 512x512px
+    - Preserves transparency for PNG/WebP
+    - Full page refresh after upload to update navigation
+    - Delete old avatar when uploading new one
+  - Route: `/profile`
+  - Implementation:
+    - `src/Livewire/Profile/EditProfile.php`
+    - `resources/views/livewire/profile/edit-profile.blade.php`
+- **Security Page** for password and 2FA management
+  - Password change WITHOUT old password, WITH OTP verification
+    - Sends OTP to user's email
+    - OTP expires in 10 minutes (configurable)
+    - Strong password requirements enforced
+  - Two-Factor Authentication (2FA) enable/disable
+    - Enable with OTP verification
+    - Disable with OTP verification
+    - Dev users cannot disable 2FA (mandatory)
+    - Status badges (Required, Enabled, Disabled)
+  - All modals use browser events (not wire:model)
+    - `@open-modal-{name}` and `@close-modal-{name}` dispatched events
+    - Synapse modal component pattern
+  - Route: `/profile/security`
+  - Implementation:
+    - `src/Livewire/Profile/Security.php`
+    - `resources/views/livewire/profile/security.blade.php`
+- **Activity Log Page** for current user's activity
+  - Filter by action type, date range
+  - Search across descriptions
+  - Pagination and sorting
+  - Shows only current user's activities
+  - Route: `/profile/activity`
+  - Implementation:
+    - `src/Livewire/Profile/ActivityLog.php`
+    - `resources/views/livewire/profile/activity-log.blade.php`
+- **Profile Navigation Component**
+  - Tab navigation between Edit Profile, Security, Activity Log
+  - Active state highlighting
+  - Mobile-responsive
+  - Implementation:
+    - `resources/views/components/profile-nav.blade.php`
+- **Drag-and-Drop Component (Synapse Package)**
+  - Standalone Laravel Blade component (NOT Livewire)
+  - Registered as `<x-synapse-drag-n-drop />`
+  - Supports Livewire wire:model integration
+  - Image preview with client-side validation
+  - Drag-and-drop and click-to-upload
+  - Server-side dimension validation
+  - File cleanup after upload
+  - Listens to Livewire upload events:
+    - `livewire-upload-start` - Start upload
+    - `livewire-upload-finish` - Upload complete with preview
+    - `livewire-upload-error` - Upload failed
+  - DO NOT use custom @change handler with wire:model (breaks Livewire upload)
+  - Implementation:
+    - `packages/synapse/resources/views/components/drag-n-drop.blade.php`
+- **UserService Profile Methods**
+  - `updateProfile($user, $data)` - Update name and avatar
+  - `processAvatar($avatarFile)` - Resize and crop avatar to 512x512
+  - `deleteAvatar($user)` - Remove avatar file
+  - `requestEmailChange($user, $newEmail)` - Send verification to new email
+  - `verifyEmailChange($userId, $token)` - Verify and update email
+  - `cancelEmailChange($user)` - Cancel pending email change
+  - `updatePassword($user, $newPassword, $otp)` - Change password with OTP
+  - `enableTwoFactor($user, $otp)` - Enable 2FA with OTP
+  - `disableTwoFactor($user, $otp)` - Disable 2FA with OTP
+- **Translation Files**
+  - `lang/en/profile.php` - All profile-related translations
+
 ## Development Patterns
 
 ### Creating New Features

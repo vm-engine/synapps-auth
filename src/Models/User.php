@@ -45,6 +45,9 @@ class User extends Authenticatable implements MustVerifyEmail
         'email',
         'avatar',
         'password',
+        'pending_email',
+        'email_change_token',
+        'email_change_requested_at',
         'two_factor_secret',
         'two_factor_enabled',
         'two_factor_verified_at',
@@ -66,6 +69,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'password',
         'remember_token',
         'two_factor_secret',
+        'email_change_token',
     ];
 
     /**
@@ -88,6 +92,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'email_change_requested_at' => 'datetime',
             'two_factor_enabled' => 'boolean',
             'two_factor_verified_at' => 'datetime',
             'blocked_until' => 'datetime',

@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire;
 
 use Illuminate\Contracts\View\View;
-use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use VmEngine\SynAuth\Services\TwoFactorService;
 
-#[Layout('synapse::layouts.app')]
 #[Title('Two-Factor Authentication')]
 class TwoFactorSettings extends Component
 {
