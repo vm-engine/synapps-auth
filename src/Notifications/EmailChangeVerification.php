@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\URL;
 
 class EmailChangeVerification extends Notification
 {
-
     /**
      * Create a new notification instance.
      */

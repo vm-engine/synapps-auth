@@ -867,11 +867,11 @@ Checks user has specific permission.
 
 ```php
 // Single permission
-Route::middleware(['permission:blog.posts,create'])
+Route::middleware(['can-access:blog.posts.create'])
     ->post('/posts', [PostController::class, 'store']);
 
 // Multiple permissions (OR)
-Route::middleware(['permission:blog.posts,update|blog.posts,delete'])
+Route::middleware(['can-access:blog.posts.update|blog.posts.delete'])
     ->get('/posts/{id}/edit', [PostController::class, 'edit']);
 ```
 
@@ -939,7 +939,7 @@ if (is_dev()) {
 Check permission in views.
 
 ```blade
-@canAccess('blog.posts', 'create')
+@canAccess('blog.posts.create')
     <button>Create Post</button>
 @endCanAccess
 ```

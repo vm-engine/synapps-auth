@@ -25,7 +25,7 @@ use VmEngine\SynAuth\Livewire\Backend\UserList;
 Route::group([], function () {
     // User Management
     Route::get('/users', UserList::class)->name('users.index')
-        ->middleware('can-access:auth.users');
+        ->middleware('can-access:auth.users.read');
     Route::get('/users/create', UserForm::class)->name('users.create')
         ->middleware('can-access:auth.users.create');
     Route::get('/users/{userId}/edit', UserForm::class)->name('users.edit')
@@ -33,26 +33,26 @@ Route::group([], function () {
 
     // Role Management
     Route::get('/roles', RoleList::class)->name('roles.index')
-        ->middleware('can-access:auth.roles');
+        ->middleware('can-access:auth.roles.read');
     Route::get('/roles/create', RoleCreate::class)->name('roles.create')
         ->middleware('can-access:auth.roles.create');
     Route::get('/roles/{role}/edit', RoleEdit::class)->name('roles.edit')
         ->middleware('can-access:auth.roles.update');
     Route::get('/roles/{role}/permissions', RolePermissions::class)
         ->name('roles.permissions')
-        ->middleware('can-access:auth.permissions');
+        ->middleware('can-access:auth.permissions.read');
 
     // Activity Log
     Route::get('/activity-log', ActivityLogViewer::class)->name('activity_log.index')
-        ->middleware('can-access:auth.activity_log');
+        ->middleware('can-access:auth.activity_log.read');
     Route::get('/activity-log/search-users', [ActivityLogViewer::class, 'searchUser'])
         ->name('activity_log.search_users')
-        ->middleware('can-access:auth.activity_log');
+        ->middleware('can-access:auth.activity_log.read');
 
     // Blocked Logins Management (Dev only)
     Route::get('/blocked-logins', BlockedLoginsList::class)
         ->name('blocked_logins.index')
-        ->middleware('can-access:auth.activity_log');
+        ->middleware('can-access:auth.activity_log.read');
 
     Route::post('/logout', LogoutController::class)->name('logout');
 });

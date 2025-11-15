@@ -89,14 +89,14 @@ Advanced authentication package for Laravel 12 applications built on the Synapse
 
 ### Step 1: Install via Composer
 
-For local development, add the package path to your `composer.json`:
+For development, add the VCS repository to your `composer.json`:
 
 ```json
 {
     "repositories": [
         {
-            "type": "path",
-            "url": "./packages/synapps-auth"
+            "type": "vcs",
+            "url": "https://github.com/vm-engine/synapps-auth.git"
         }
     ]
 }
@@ -105,10 +105,10 @@ For local development, add the package path to your `composer.json`:
 Then install:
 
 ```bash
-composer require vm-engine/synapps-auth
+composer require vm-engine/synapps-auth @dev
 ```
 
-For production, install from your package repository:
+For production, install directly:
 
 ```bash
 composer require vm-engine/synapps-auth
@@ -226,13 +226,13 @@ Route::middleware(['synauth:auth'])->group(function () {
 
 ### Checking Permissions in Routes
 
-Use the `permission` middleware for fine-grained access control:
+Use the `can-access` middleware for fine-grained access control:
 
 ```php
-Route::middleware(['auth', 'permission:blog.posts,create'])
+Route::middleware(['auth', 'can-access:blog.posts.create'])
     ->get('/posts/create', [PostController::class, 'create']);
 
-Route::middleware(['auth', 'permission:blog.posts,update'])
+Route::middleware(['auth', 'can-access:blog.posts.update'])
     ->put('/posts/{post}', [PostController::class, 'update']);
 ```
 
@@ -631,13 +631,13 @@ VmEngine\SynAuth\Models\UserActivity
 
 ```bash
 # Run all tests
-./vendor/bin/pest packages/synapps-auth/tests
+./vendor/bin/pest vendor/vm-engine/synapps-auth/tests
 
 # Run feature tests
-./vendor/bin/pest packages/synapps-auth/tests/Feature
+./vendor/bin/pest vendor/vm-engine/synapps-auth/tests/Feature
 
 # Run browser tests
-./vendor/bin/pest packages/synapps-auth/tests/Browser
+./vendor/bin/pest vendor/vm-engine/synapps-auth/tests/Browser
 
 # Run specific test
 ./vendor/bin/pest --filter=test_user_can_login

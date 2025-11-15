@@ -691,15 +691,9 @@ test('non-dev users cannot modify higher-level users', function () {
     // This should redirect because admin cannot modify dev user
     $originalName = $this->devUser->name;
 
-    try {
-        Livewire::test(UserForm::class, ['userId' => $this->devUser->id])
-            ->set('name', 'Hacked Name')
-            ->set('email', 'dev@example.com')
-            ->set('roles', [$this->devRole->id])
-            ->call('save');
-    } catch (\Exception $e) {
-        // Expected - might redirect or throw error
-    }
+    Livewire::test(UserForm::class, ['userId' => $this->devUser->id])
+        ->assertRedirect(route('backend.auth.users.index'))
+        ->assertSessionHas('error');
 
     // Verify dev user name was NOT changed
     $this->devUser->refresh();

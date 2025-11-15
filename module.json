@@ -7,8 +7,8 @@
         "studly": "auth"
     },
     "name": "Synapse Authentication Module",
-    "description": "Example Module",
-    "version": "0.1.0",
+    "description": "Advanced authentication package for Laravel 12 applications built on the Synapse modular architecture. Provides comprehensive authentication, authorization, 2FA, ACL, and role-based permission management.",
+    "version": "1.0.0",
     "author": "Adods",
     "email": "theadods@gmail.com",
     "git_repo": "",
@@ -29,7 +29,8 @@
             "profile": {
                 "id": "profile",
                 "name": "__auth::menu.fe.profile",
-                "route": "auth.profile"
+                "route": "auth.profile",
+                "class": ""
             }
         },
         "backend": {

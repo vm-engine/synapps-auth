@@ -336,17 +336,17 @@ Protect routes with specific permissions:
 
 ```php
 // Single permission
-Route::middleware(['auth', 'permission:blog.posts,create'])
+Route::middleware(['auth', 'can-access:blog.posts.create'])
     ->get('/posts/create', [PostController::class, 'create']);
 
-// Multiple permissions (any match)
+// Multiple permissions (any match - OR logic)
 Route::middleware([
     'auth',
-    'permission:blog.posts,update|blog.posts,delete'
+    'can-access:blog.posts.update|blog.posts.delete'
 ])->get('/posts/{id}/edit', [PostController::class, 'edit']);
 
-// Module-level permission
-Route::middleware(['auth', 'permission:admin.*,read'])
+// Role-based access
+Route::middleware(['auth', 'has-role:admin'])
     ->prefix('admin')
     ->group(function () {
         // All admin routes
@@ -417,19 +417,19 @@ if (has_permission('blog', 'categories', 'delete')) {
 **In Blade Views:**
 
 ```blade
-@canAccess('blog.posts', 'create')
+@canAccess('blog.posts.create')
     <a href="/posts/create" class="btn btn-primary">
         Create New Post
     </a>
 @endCanAccess
 
-@canAccess('blog.posts', 'update')
+@canAccess('blog.posts.update')
     <a href="/posts/{{ $post->id }}/edit" class="btn btn-secondary">
         Edit Post
     </a>
 @endCanAccess
 
-@canAccess('blog.posts', 'delete')
+@canAccess('blog.posts.delete')
     <button wire:click="delete({{ $post->id }})" class="btn btn-danger">
         Delete Post
     </button>

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2025-11-15
+
 ### Added
 - **Permission System Refactored (BREAKING CHANGE)**: Simplified permission checking API
   - `has_permission()` now takes single parameter: `has_permission('module.feature.action')`
@@ -90,7 +92,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Unit Tests**: Removed failing `tests/Unit/AuthServiceTest.php`
   - Tests will be rewritten with updated API
 
-### Planned Features
+### Planned Features (v1.1.0+)
 - OAuth2 integration (Google, GitHub, etc.)
 - WebAuthn/Passkey support
 - SMS-based 2FA
@@ -100,7 +102,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Advanced audit logging with exports
 - Permission templates
 
-## [1.0.0] - 2024-10-25
+## [1.0.0-beta] - 2024-10-25
 
 ### Added
 
@@ -299,6 +301,7 @@ For upgrade assistance or questions:
 - [Discussions](https://github.com/vm-engine/synapps-auth/discussions)
 
 [Unreleased]: https://github.com/vm-engine/synapps-auth/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/vm-engine/synapps-auth/compare/v0.9.0...v1.0.0
+[1.0.0]: https://github.com/vm-engine/synapps-auth/releases/tag/v1.0.0
+[1.0.0-beta]: https://github.com/vm-engine/synapps-auth/compare/v0.9.0...v1.0.0-beta
 [0.9.0]: https://github.com/vm-engine/synapps-auth/compare/v0.5.0...v0.9.0
 [0.5.0]: https://github.com/vm-engine/synapps-auth/releases/tag/v0.5.0

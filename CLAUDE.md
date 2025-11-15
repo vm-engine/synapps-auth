@@ -60,13 +60,13 @@ php artisan migrate
 ### Testing
 ```bash
 # Run all package tests
-./vendor/bin/pest packages/synapps-auth/tests
+./vendor/bin/pest vendor/vm-engine/synapps-auth/tests
 
 # Run feature tests
-./vendor/bin/pest packages/synapps-auth/tests/Feature
+./vendor/bin/pest vendor/vm-engine/synapps-auth/tests/Feature
 
 # Run browser tests (Pest Browser Testing with Playwright)
-./vendor/bin/pest packages/synapps-auth/tests/Browser
+./vendor/bin/pest vendor/vm-engine/synapps-auth/tests/Browser
 
 # Run specific test
 ./vendor/bin/pest --filter=test_user_can_login
@@ -643,7 +643,7 @@ Backend URL prefix is configurable in `synapps/config/auth.json`:
     - `livewire-upload-error` - Upload failed
   - DO NOT use custom @change handler with wire:model (breaks Livewire upload)
   - Implementation:
-    - `packages/synapse/resources/views/components/drag-n-drop.blade.php`
+    - `vendor/vm-engine/synapse/resources/views/components/drag-n-drop.blade.php`
 - **UserService Profile Methods**
   - `updateProfile($user, $data)` - Update name and avatar
   - `processAvatar($avatarFile)` - Resize and crop avatar to 512x512

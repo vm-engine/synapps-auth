@@ -24,14 +24,14 @@ Route::middleware(['auth'])->group(function () {
 ### Check Permissions in Routes
 
 ```php
-Route::middleware(['auth', 'permission:blog.posts,create'])
+Route::middleware(['auth', 'can-access:blog.posts.create'])
     ->post('/posts', [PostController::class, 'store']);
 ```
 
 ### Check Permissions in Code
 
 ```php
-if (has_permission('blog', 'posts', 'update')) {
+if (has_permission('blog.posts.update')) {
     // User can update posts
 }
 ```
@@ -39,7 +39,7 @@ if (has_permission('blog', 'posts', 'update')) {
 ### Check Permissions in Blade
 
 ```blade
-@canAccess('blog.posts', 'create')
+@canAccess('blog.posts.create')
     <button>Create Post</button>
 @endCanAccess
 ```
@@ -254,7 +254,7 @@ is_dev(); // bool
 
 ```blade
 {{-- Permission check --}}
-@canAccess('blog.posts', 'create')
+@canAccess('blog.posts.create')
     <button>Create</button>
 @endCanAccess
 
@@ -278,17 +278,18 @@ Route::middleware(['auth'])->group(function () {
 });
 
 // Permission check
-Route::middleware(['permission:blog.posts,create'])
+Route::middleware(['can-access:blog.posts.create'])
     ->post('/posts', [PostController::class, 'store']);
 
 // Multiple permissions (OR)
-Route::middleware(['permission:blog.posts,update|blog.posts,delete'])
+Route::middleware(['can-access:blog.posts.update|blog.posts.delete'])
     ->get('/posts/{id}/edit', [PostController::class, 'edit']);
 
-// Block check
-Route::middleware(['check.blocked'])->group(function () {
-    // Routes blocked users can't access
-});
+// Role check
+Route::middleware(['has-role:admin'])
+    ->group(function () {
+        // Admin only routes
+    });
 ```
 
 ## Facades
@@ -410,11 +411,11 @@ class PostController extends Controller
 
 ```blade
 <div class="post-actions">
-    @canAccess('blog.posts', 'update')
+    @canAccess('blog.posts.update')
         <a href="/posts/{{ $post->id }}/edit">Edit</a>
     @endCanAccess
 
-    @canAccess('blog.posts', 'delete')
+    @canAccess('blog.posts.delete')
         <button wire:click="delete({{ $post->id }})">Delete</button>
     @endCanAccess
 </div>

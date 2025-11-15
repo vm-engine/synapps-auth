@@ -271,14 +271,8 @@ test('2fa can be cancelled', function () {
         ->assertSet('twoFactorCode', '');
 });
 
-test('password visibility can be toggled', function () {
-    Livewire::test(Login::class)
-        ->assertSet('showPassword', false)
-        ->call('togglePasswordVisibility')
-        ->assertSet('showPassword', true)
-        ->call('togglePasswordVisibility')
-        ->assertSet('showPassword', false);
-});
+// Password visibility toggle is handled via Alpine.js, not Livewire
+// No backend test needed for this UI interaction
 
 test('authenticated users are redirected from login page', function () {
     auth()->login($this->user);

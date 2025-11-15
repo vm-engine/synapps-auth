@@ -39,45 +39,28 @@ Before installing the Synapse Authentication Module, ensure you have:
 
 For local development with the ability to modify the package:
 
-#### Step 1: Create Package Directory
+#### Step 1: Update Root composer.json
 
-```bash
-mkdir -p packages/synapps-auth
-```
-
-#### Step 2: Clone or Copy Package
-
-```bash
-# If using git
-cd packages
-git clone https://github.com/vm-engine/synapps-auth.git
-
-# Or copy from another location
-cp -r /path/to/synapps-auth packages/
-```
-
-#### Step 3: Update Root composer.json
-
-Add the package path to your repositories:
+Add the package VCS repository to your repositories:
 
 ```json
 {
     "repositories": [
         {
-            "type": "path",
-            "url": "./packages/synapps-auth"
+            "type": "vcs",
+            "url": "https://github.com/vm-engine/synapps-auth.git"
         }
     ]
 }
 ```
 
-#### Step 4: Require the Package
+#### Step 2: Require the Package
 
 ```bash
 composer require vm-engine/synapps-auth @dev
 ```
 
-The `@dev` flag is required for path-based repositories.
+The package will be installed to `vendor/vm-engine/synapps-auth`.
 
 ### Method 2: Production Installation
 
