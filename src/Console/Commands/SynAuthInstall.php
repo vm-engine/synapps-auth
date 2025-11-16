@@ -213,7 +213,7 @@ class SynAuthInstall extends Command
             'routes' => [
                 'prefix' => '',
                 'backend_prefix' => 'apps',
-                'after_login' => 'home.dashboard',
+                'after_login' => 'backend.home.dashboard',
                 'after_logout' => 'home.landing',
                 'middleware' => ['web'],
             ],
