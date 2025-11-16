@@ -33,6 +33,7 @@ use VmEngine\SynAuth\Livewire\Register;
 use VmEngine\SynAuth\Livewire\ResetPassword;
 use VmEngine\SynAuth\Livewire\TwoFactorSettings;
 use VmEngine\SynAuth\Livewire\VerifyEmail;
+use VmEngine\SynAuth\Services\AuthService;
 
 class SynAuthServiceProvider extends ServiceProvider
 {
@@ -80,6 +81,11 @@ class SynAuthServiceProvider extends ServiceProvider
         config([
             'auth.providers.users.model' => \VmEngine\SynAuth\Models\User::class,
         ]);
+
+        // Register SynAuth facade
+        $this->app->singleton('synauth', function ($app) {
+            return $app->make(AuthService::class);
+        });
     }
 
     protected function registerLivewireComponents()

@@ -120,17 +120,16 @@ Database Layer (Migrations, Seeders, Factories)
 **Models:**
 - `Models\User` - User with roles and permissions
 - `Models\Role` - Hierarchical roles with inheritance (level-based)
-- `Models\Permission` - Module-feature-action permissions with CRUD flags
-- `Models\AclRule` - Role-permission associations
+- `Models\RolePermission` - Role-specific permissions with CRUD flags
 - `Models\LoginAttempt` - Security audit log
 - `Models\UserActivity` - User activity audit log
+- `Models\PasswordResetToken` - Password reset tokens
 
 **Services:**
-- `Services\AuthService` - Core authentication (login, logout, password reset)
-- `Services\AclService` - Permission checking and registration
+- `Services\AuthService` - Core authentication (login, logout, password reset, activity logging)
 - `Services\TwoFactorService` - 2FA management (OTP via email)
-- `Services\RoleService` - Role management and hierarchy
-- `Services\ActivityLogService` - User activity logging
+- `Services\RoleService` - Role management, hierarchy, and permission registration
+- `Services\UserService` - User management and CRUD operations
 
 **Middleware:**
 - `Middleware\Authenticate` (alias: `auth`, `synauth:auth`) - Authentication guard
@@ -142,8 +141,7 @@ Database Layer (Migrations, Seeders, Factories)
 - `synauth:dev-user` - Create developer user with prompts
 
 **Facades:**
-- `Facades\Auth` - Authentication facade
-- `Facades\Permission` - Permission checking facade
+- `Facades\SynAuth` - Authentication facade (bound to AuthService)
 
 **Helpers:**
 - `auth_user()` - Get authenticated user
@@ -788,7 +786,7 @@ Route::middleware(['auth', 'can-access:blog.posts.create'])
 
 1. **Always validate user input** in form requests
 2. **Check permissions in controllers** even with middleware
-3. **Log sensitive actions** using ActivityLogService
+3. **Log sensitive actions** using AuthService->logActivity()
 4. **Hash passwords** with bcrypt before storing
 5. **Rate limit** login attempts (handled automatically)
 6. **Verify OTP** within expiry window

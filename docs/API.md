@@ -93,11 +93,16 @@ if ($user->hasAllRoles(['user', 'verified'])) {
 }
 ```
 
-**can(string $module, string $feature, string $action): bool**
+**can(string $permission): bool**
 
-Check if user has permission.
+Check if user has permission. Uses simplified dot notation: `module.feature.action`.
 
 ```php
+if ($user->can('blog.posts.create')) {
+    // User can create posts
+}
+
+// Alternative format with separate parameters also supported
 if ($user->can('blog', 'posts', 'create')) {
     // User can create posts
 }
@@ -252,11 +257,16 @@ if ($role->isDev()) {
 }
 ```
 
-**hasPermission(string $module, string $feature, string $action): bool**
+**hasPermission(string $permission): bool**
 
-Check if role has specific permission.
+Check if role has specific permission. Uses simplified dot notation: `module.feature.action`.
 
 ```php
+if ($role->hasPermission('blog.posts.create')) {
+    // Role has create permission for posts
+}
+
+// Alternative format with separate parameters also supported
 if ($role->hasPermission('blog', 'posts', 'create')) {
     // Role has create permission for posts
 }
@@ -272,16 +282,17 @@ $permissions = $role->getAllPermissions();
 
 ---
 
-### Permission Model
+### RolePermission Model
 
-`VmEngine\SynAuth\Models\Permission`
+`VmEngine\SynAuth\Models\RolePermission`
 
-Represents module-feature-action permissions.
+Represents role-specific permissions with granular CRUD control.
 
 #### Properties
 
 ```php
 protected $fillable = [
+    'role_id',
     'module_slug',
     'feature_slug',
     'sub_feature_slug',
@@ -302,11 +313,8 @@ protected $casts = [
 #### Relationships
 
 ```php
-// Get ACL rules for this permission
-public function aclRules(): HasMany
-
-// Get roles that have this permission
-public function roles(): HasManyThrough
+// Get associated role
+public function role(): BelongsTo
 ```
 
 #### Methods
@@ -316,7 +324,7 @@ public function roles(): HasManyThrough
 Get full permission slug.
 
 ```php
-$slug = $permission->getFullSlug();
+$slug = $rolePermission->getFullSlug();
 // Returns: "blog.posts" or "blog.posts.categories"
 ```
 
@@ -325,7 +333,7 @@ $slug = $permission->getFullSlug();
 Check if permission allows specific action.
 
 ```php
-if ($permission->allows('create')) {
+if ($rolePermission->allows('create')) {
     // Permission allows create action
 }
 ```
@@ -335,7 +343,7 @@ if ($permission->allows('create')) {
 Scope query to specific module.
 
 ```php
-Permission::forModule('blog')->get();
+RolePermission::forModule('blog')->get();
 ```
 
 **scopeForFeature($query, string $feature)**
@@ -343,34 +351,15 @@ Permission::forModule('blog')->get();
 Scope query to specific feature.
 
 ```php
-Permission::forFeature('posts')->get();
+RolePermission::forFeature('posts')->get();
 ```
 
----
+**scopeForRole($query, Role $role)**
 
-### AclRule Model
-
-`VmEngine\SynAuth\Models\AclRule`
-
-Represents role-permission associations.
-
-#### Properties
+Scope query to specific role.
 
 ```php
-protected $fillable = [
-    'role_id',
-    'permission_id',
-];
-```
-
-#### Relationships
-
-```php
-// Get associated role
-public function role(): BelongsTo
-
-// Get associated permission
-public function permission(): BelongsTo
+RolePermission::forRole($adminRole)->get();
 ```
 
 ---
@@ -581,61 +570,18 @@ $reset = $authService->resetPassword([
 ]);
 ```
 
----
+**logActivity(string $action, string $module, string $feature, string $description, array $metadata = []): void**
 
-### AclService
-
-`VmEngine\SynAuth\Services\AclService`
-
-Manages permissions and access control.
-
-#### Methods
-
-**check(string $module, string $feature, string $action): bool**
-
-Check if current user has permission.
+Log user activity for the currently authenticated user.
 
 ```php
-if ($aclService->check('blog', 'posts', 'create')) {
-    // User can create posts
-}
-```
-
-**checkForUser(User $user, string $module, string $feature, string $action): bool**
-
-Check permission for specific user.
-
-```php
-if ($aclService->checkForUser($user, 'blog', 'posts', 'update')) {
-    // User can update posts
-}
-```
-
-**registerModulePermissions(string $module, array $features): void**
-
-Register permissions for a module.
-
-```php
-$aclService->registerModulePermissions('blog', [
-    'posts' => ['create', 'read', 'update', 'delete'],
-    'categories' => ['create', 'read', 'update', 'delete'],
-]);
-```
-
-**getUserPermissions(User $user): Collection**
-
-Get all permissions for user.
-
-```php
-$permissions = $aclService->getUserPermissions($user);
-```
-
-**getRolePermissions(Role $role): Collection**
-
-Get all permissions for role.
-
-```php
-$permissions = $aclService->getRolePermissions($role);
+$authService->logActivity(
+    action: 'created',
+    module: 'blog',
+    feature: 'posts',
+    description: 'Created post: ' . $post->title,
+    metadata: ['post_id' => $post->id]
+);
 ```
 
 ---
@@ -748,110 +694,83 @@ Remove role from user.
 $roleService->removeFromUser($user, $role);
 ```
 
----
+**registerModulePermissions(Role $role, string $moduleSlug, array $features): void**
 
-### ActivityLogService
-
-`VmEngine\SynAuth\Services\ActivityLogService`
-
-Logs user activities.
-
-#### Methods
-
-**log(User $user, string $action, string $module, string $feature, string $description, array $metadata = []): UserActivity**
-
-Log user activity.
+Register permissions for a role from module ACL structure.
 
 ```php
-$activity = $activityLogService->log(
-    user: $user,
-    action: 'created',
-    module: 'blog',
-    feature: 'posts',
-    description: 'Created post: ' . $post->title,
-    metadata: ['post_id' => $post->id]
-);
-```
-
-**getForUser(User $user, int $limit = 50): Collection**
-
-Get activities for user.
-
-```php
-$activities = $activityLogService->getForUser($user, 100);
-```
-
-**getForModule(string $module, int $limit = 50): Collection**
-
-Get activities for module.
-
-```php
-$activities = $activityLogService->getForModule('blog', 100);
+$roleService->registerModulePermissions($adminRole, 'blog', [
+    'posts' => [
+        'label' => '__blog::acl.posts',
+        'create' => 1,
+        'read' => 1,
+        'update' => 1,
+        'delete' => 1,
+        'sub' => [
+            'categories' => [
+                'label' => '__blog::acl.categories',
+                'create' => 1,
+                'read' => 1,
+                'update' => 1,
+                'delete' => 1,
+            ],
+        ],
+    ],
+]);
 ```
 
 ---
 
 ## Facades
 
-### Auth Facade
+### SynAuth Facade
 
-`VmEngine\SynAuth\Facades\Auth`
+`VmEngine\SynAuth\Facades\SynAuth`
+
+Facade for AuthService. Provides convenient access to authentication functionality.
 
 ```php
-use VmEngine\SynAuth\Facades\Auth;
+use VmEngine\SynAuth\Facades\SynAuth;
 
 // Get current user
-$user = Auth::user();
+$user = SynAuth::user();
 
 // Check authentication
-if (Auth::check()) {
+if (SynAuth::check()) {
     // User is authenticated
 }
 
-// Login user
-Auth::login($user);
+// Attempt login
+$result = SynAuth::login([
+    'email' => 'user@example.com',
+    'password' => 'password',
+    'remember' => true,
+]);
 
 // Logout
-Auth::logout();
+SynAuth::logout();
 
-// Attempt login
-if (Auth::attempt($credentials)) {
-    // Success
-}
+// Log activity
+SynAuth::logActivity(
+    action: 'created',
+    module: 'blog',
+    feature: 'posts',
+    description: 'Created a new post',
+    metadata: ['post_id' => 123]
+);
 ```
 
-### Permission Facade
-
-`VmEngine\SynAuth\Facades\Permission`
-
-```php
-use VmEngine\SynAuth\Facades\Permission;
-
-// Check permission
-if (Permission::check('blog', 'posts', 'create')) {
-    // Has permission
-}
-
-// Check for specific user
-if (Permission::checkForUser($user, 'blog', 'posts', 'update')) {
-    // User has permission
-}
-
-// Register permissions
-Permission::registerModulePermissions('blog', [
-    'posts' => ['create', 'read', 'update', 'delete'],
-]);
-```
+**Note:** For standard Laravel authentication, you can also use Laravel's built-in `Auth` facade which is configured to use the SynAuth User model.
 
 ---
 
 ## Middleware
 
-### SynapseAuth
+### Authenticate
 
-`VmEngine\SynAuth\Middleware\SynapseAuth`
+`VmEngine\SynAuth\Middleware\Authenticate`
 
-Ensures user is authenticated.
+Ensures user is authenticated. Registered as `auth` middleware.
 
 ```php
 Route::middleware(['auth'])->group(function () {
@@ -859,33 +778,36 @@ Route::middleware(['auth'])->group(function () {
 });
 ```
 
-### CheckPermission
+### Permission
 
-`VmEngine\SynAuth\Middleware\CheckPermission`
+`VmEngine\SynAuth\Middleware\Permission`
 
-Checks user has specific permission.
+Checks user has specific permission. Registered as `can-access` middleware.
 
 ```php
 // Single permission
 Route::middleware(['can-access:blog.posts.create'])
     ->post('/posts', [PostController::class, 'store']);
 
-// Multiple permissions (OR)
+// Multiple permissions (OR logic with pipe separator)
 Route::middleware(['can-access:blog.posts.update|blog.posts.delete'])
     ->get('/posts/{id}/edit', [PostController::class, 'edit']);
 ```
 
-### CheckBlocked
+### HasRole
 
-`VmEngine\SynAuth\Middleware\CheckBlocked`
+`VmEngine\SynAuth\Middleware\HasRole`
 
-Prevents blocked users from accessing routes.
+Checks user has specific role. Registered as `has-role` middleware.
 
 ```php
-Route::middleware(['auth', 'check.blocked'])
-    ->group(function () {
-        // Routes that blocked users can't access
-    });
+// Single role
+Route::middleware(['has-role:admin'])
+    ->get('/admin/settings', [SettingsController::class, 'index']);
+
+// Multiple roles (OR logic with pipe separator)
+Route::middleware(['has-role:admin|editor'])
+    ->get('/posts/manage', [PostController::class, 'manage']);
 ```
 
 ---
@@ -900,13 +822,23 @@ Get authenticated user.
 $user = auth_user();
 ```
 
-### has_permission(string $module, string $feature, string $action): bool
+### has_permission(string $permission): bool
 
-Check if user has permission.
+Check if user has permission. Uses simplified dot notation: `module.feature.action`.
 
 ```php
-if (has_permission('blog', 'posts', 'create')) {
+if (has_permission('blog.posts.create')) {
     // Can create posts
+}
+```
+
+### can_access(string $permission): bool
+
+Alias for `has_permission()`. Same functionality.
+
+```php
+if (can_access('blog.posts.update')) {
+    // Can update posts
 }
 ```
 

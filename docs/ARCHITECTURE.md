@@ -47,34 +47,34 @@ The Synapse Authentication Module is built as a package-based module following L
 ┌─────────┼────────────────┼──────────────────┼────────────────┐
 │         │     Middleware Layer              │                │
 │  ┌──────▼──────┐  ┌──────▼────────┐  ┌─────▼─────┐         │
-│  │ SynapseAuth │  │CheckPermission│  │CheckBlocked│         │
+│  │Authenticate │  │  Permission   │  │  HasRole  │         │
 │  └──────┬──────┘  └──────┬────────┘  └─────┬─────┘         │
 └─────────┼─────────────────┼─────────────────┼───────────────┘
           │                 │                 │
 ┌─────────┼─────────────────┼─────────────────┼───────────────┐
 │         │         Service Layer             │               │
 │  ┌──────▼──────┐  ┌──────▼────────┐  ┌─────▼──────────┐    │
-│  │ AuthService │  │  AclService   │  │TwoFactorService│    │
+│  │ AuthService │  │  RoleService  │  │TwoFactorService│    │
 │  └──────┬──────┘  └──────┬────────┘  └─────┬──────────┘    │
 │  ┌──────▼──────┐  ┌──────▼────────┐  ┌─────▼──────────┐    │
-│  │ RoleService │  │ActivityLogSvc │  │   (Others)     │    │
+│  │ UserService │  │   (Others)    │  │                │    │
 │  └──────┬──────┘  └──────┬────────┘  └─────┬──────────┘    │
 └─────────┼─────────────────┼─────────────────┼───────────────┘
           │                 │                 │
 ┌─────────┼─────────────────┼─────────────────┼───────────────┐
 │         │          Model Layer              │               │
+│  ┌──────▼──────┐  ┌──────▼────────┐  ┌─────▼──────────────┐│
+│  │    User     │  │     Role      │  │  RolePermission    ││
+│  └──────┬──────┘  └──────┬────────┘  └─────┬──────────────┘│
 │  ┌──────▼──────┐  ┌──────▼────────┐  ┌─────▼──────────┐    │
-│  │    User     │  │     Role      │  │   Permission   │    │
-│  └──────┬──────┘  └──────┬────────┘  └─────┬──────────┘    │
-│  ┌──────▼──────┐  ┌──────▼────────┐  ┌─────▼──────────┐    │
-│  │  AclRule    │  │ LoginAttempt  │  │ UserActivity   │    │
+│  │LoginAttempt │  │ UserActivity  │  │PasswordReset   │    │
 │  └──────┬──────┘  └──────┬────────┘  └─────┬──────────┘    │
 └─────────┼─────────────────┼─────────────────┼───────────────┘
           │                 │                 │
 ┌─────────▼─────────────────▼─────────────────▼───────────────┐
 │                      Database Layer                          │
-│   users, roles, permissions, acl_rules, login_attempts,     │
-│   user_activities, role_user                                │
+│   users, roles, role_permissions, role_user,                │
+│   login_attempts, user_activities, password_reset_tokens    │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -120,26 +120,19 @@ User Request
        │      │ role_id   │     │           │
        │      └───────────┘     │           │
        │                        │           │
-       │                   ┌────▼─────┐     │
-       │                   │ acl_rules│     │
-       │                   ├──────────┤     │
-       │                   │ id       │     │
-       │                   │ role_id  │     │
-       │                   │ perm_id  │     │
-       │                   └────┬─────┘     │
-       │                        │           │
-       │                   ┌────▼──────────┐│
-       │                   │  permissions  ││
-       │                   ├───────────────┤│
-       │                   │ id            ││
-       │                   │ module_slug   ││
-       │                   │ feature_slug  ││
-       │                   │ sub_feat_slug ││
-       │                   │ can_create    ││
-       │                   │ can_read      ││
-       │                   │ can_update    ││
-       │                   │ can_delete    ││
-       │                   └───────────────┘│
+       │                ┌────▼───────────┐  │
+       │                │role_permissions│  │
+       │                ├────────────────┤  │
+       │                │ id             │  │
+       │                │ role_id        │  │
+       │                │ module_slug    │  │
+       │                │ feature_slug   │  │
+       │                │ sub_feat_slug  │  │
+       │                │ can_create     │  │
+       │                │ can_read       │  │
+       │                │ can_update     │  │
+       │                │ can_delete     │  │
+       │                └────────────────┘  │
        │                                    │
   ┌────▼──────────┐         ┌──────────────▼┐
   │ login_attempts│         │ user_activities│
@@ -198,13 +191,14 @@ CREATE TABLE roles (
 );
 ```
 
-#### permissions
+#### role_permissions
 
-Stores module-feature-action permissions.
+Stores role-specific permissions with granular CRUD control.
 
 ```sql
-CREATE TABLE permissions (
+CREATE TABLE role_permissions (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    role_id BIGINT NOT NULL,
     module_slug VARCHAR(255) NOT NULL,
     feature_slug VARCHAR(255) NOT NULL,
     sub_feature_slug VARCHAR(255) NULL,
@@ -214,9 +208,9 @@ CREATE TABLE permissions (
     can_delete BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_module_feature (module_slug, feature_slug),
-    UNIQUE KEY unique_permission (module_slug, feature_slug, sub_feature_slug,
-                                   can_create, can_read, can_update, can_delete)
+    FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE,
+    INDEX idx_role_module (role_id, module_slug),
+    UNIQUE KEY unique_role_permission (role_id, module_slug, feature_slug, sub_feature_slug)
 );
 ```
 
@@ -233,23 +227,6 @@ CREATE TABLE role_user (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE,
     UNIQUE KEY unique_role_user (user_id, role_id)
-);
-```
-
-#### acl_rules
-
-Maps permissions to roles.
-
-```sql
-CREATE TABLE acl_rules (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    role_id BIGINT NOT NULL,
-    permission_id BIGINT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE,
-    FOREIGN KEY (permission_id) REFERENCES permissions(id) ON DELETE CASCADE,
-    UNIQUE KEY unique_acl_rule (role_id, permission_id)
 );
 ```
 
@@ -561,10 +538,9 @@ When a role is based on another:
 
 Business logic isolated in service classes:
 - AuthService
-- AclService
 - TwoFactorService
 - RoleService
-- ActivityLogService
+- UserService
 
 ### Repository Pattern
 
@@ -576,8 +552,8 @@ Data access through Eloquent models:
 ### Facade Pattern
 
 Clean API access:
-- Auth facade
-- Permission facade
+- SynAuth facade (bound to AuthService)
+- Laravel's Auth facade (configured for SynAuth User model)
 
 ### Strategy Pattern
 
@@ -630,13 +606,16 @@ Event::listen(UserLoggedIn::class, function ($event) {
 ### Service Extension
 
 ```php
-// Extend AclService
-class CustomAclService extends AclService
+// Extend AuthService
+class CustomAuthService extends AuthService
 {
-    public function check($module, $feature, $action): bool
+    public function login(array $credentials): array
     {
-        // Add custom logic
-        return parent::check($module, $feature, $action);
+        // Add custom logic before login
+        $result = parent::login($credentials);
+
+        // Add custom logic after login
+        return $result;
     }
 }
 ```

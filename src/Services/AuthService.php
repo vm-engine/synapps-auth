@@ -546,7 +546,7 @@ class AuthService
         foreach ($modulePaths as $moduleId => $modulePath) {
             $moduleJsonPath = rtrim($modulePath, DS).DS.'module.json';
 
-            if (File::exists($moduleJsonPath)) {
+            if (file_exists($moduleJsonPath)) {
                 $moduleData = json_decode(file_get_contents($moduleJsonPath), true);
 
                 if (isset($moduleData['acl']) && is_array($moduleData['acl'])) {

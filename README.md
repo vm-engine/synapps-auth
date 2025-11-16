@@ -96,7 +96,7 @@ For development, add the VCS repository to your `composer.json`:
     "repositories": [
         {
             "type": "vcs",
-            "url": "https://github.com/vm-engine/synapps-auth.git"
+            "url": "https://repo.4visionmedia.com:4000/vm-engine/synapps-auth.git"
         }
     ]
 }
@@ -105,7 +105,7 @@ For development, add the VCS repository to your `composer.json`:
 Then install:
 
 ```bash
-composer require vm-engine/synapps-auth @dev
+composer require vm-engine/synapps-auth
 ```
 
 For production, install directly:
@@ -453,19 +453,19 @@ The package provides a Blade component for logout functionality:
 
 ```blade
 {{-- Basic logout button --}}
-<x-synauth::logout>
+<x-synauth-logout>
     Logout
-</x-synauth::logout>
+</x-synauth-logout>
 
 {{-- With custom styling --}}
-<x-synauth::logout class="btn btn-danger">
+<x-synauth-logout class="btn btn-danger">
     <i class="fa-solid fa-right-from-bracket"></i> Sign Out
-</x-synauth::logout>
+</x-synauth-logout>
 
 {{-- As a link-styled button --}}
-<x-synauth::logout class="text-sm text-red-600 hover:underline">
+<x-synauth-logout class="text-sm text-red-600 hover:underline">
     Logout
-</x-synauth::logout>
+</x-synauth-logout>
 ```
 
 The component:

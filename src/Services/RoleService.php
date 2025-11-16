@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Services;
 
 use Illuminate\Database\Eloquent\Collection;
 use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Models\RolePermission;
 use VmEngine\SynAuth\Models\User;
 
 class RoleService
@@ -201,5 +202,73 @@ class RoleService
             'roles_with_users' => Role::has('users')->count(),
             'total_users' => User::count(),
         ];
+    }
+
+    /**
+     * Register permissions for a role from module ACL structure.
+     *
+     * @param  Role  $role  The role to register permissions for
+     * @param  string  $moduleSlug  The module slug (e.g., 'blog')
+     * @param  array  $features  ACL structure from module.json
+     *
+     * Example:
+     * $roleService->registerModulePermissions($adminRole, 'blog', [
+     *     'posts' => [
+     *         'label' => '__blog::acl.posts',
+     *         'create' => 1,
+     *         'read' => 1,
+     *         'update' => 1,
+     *         'delete' => 1,
+     *         'sub' => [
+     *             'categories' => [
+     *                 'label' => '__blog::acl.categories',
+     *                 'create' => 1,
+     *                 'read' => 1,
+     *                 'update' => 1,
+     *                 'delete' => 1,
+     *             ],
+     *         ],
+     *     ],
+     * ]);
+     */
+    public function registerModulePermissions(Role $role, string $moduleSlug, array $features): void
+    {
+        foreach ($features as $featureSlug => $featureConfig) {
+            // Register main feature permissions
+            $this->createOrUpdatePermission($role, $moduleSlug, $featureSlug, null, $featureConfig);
+
+            // Register sub-feature permissions if they exist
+            if (isset($featureConfig['sub']) && is_array($featureConfig['sub'])) {
+                foreach ($featureConfig['sub'] as $subFeatureSlug => $subFeatureConfig) {
+                    $this->createOrUpdatePermission($role, $moduleSlug, $featureSlug, $subFeatureSlug, $subFeatureConfig);
+                }
+            }
+        }
+    }
+
+    /**
+     * Create or update a role permission.
+     */
+    protected function createOrUpdatePermission(
+        Role $role,
+        string $moduleSlug,
+        string $featureSlug,
+        ?string $subFeatureSlug,
+        array $config
+    ): void {
+        RolePermission::updateOrCreate(
+            [
+                'role_id' => $role->id,
+                'module_slug' => $moduleSlug,
+                'feature_slug' => $featureSlug,
+                'sub_feature_slug' => $subFeatureSlug,
+            ],
+            [
+                'can_create' => (bool) ($config['create'] ?? false),
+                'can_read' => (bool) ($config['read'] ?? false),
+                'can_update' => (bool) ($config['update'] ?? false),
+                'can_delete' => (bool) ($config['delete'] ?? false),
+            ]
+        );
     }
 }

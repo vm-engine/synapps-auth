@@ -334,14 +334,31 @@ Role::create([
 In your module's service provider:
 
 ```php
-use VmEngine\SynAuth\Services\AclService;
+use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Services\RoleService;
 
 public function boot(): void
 {
-    app(AclService::class)->registerModulePermissions('your-module', [
-        'feature1' => ['create', 'read', 'update', 'delete'],
-        'feature2' => ['create', 'read', 'update', 'delete'],
-    ]);
+    $adminRole = Role::where('slug', 'admin')->first();
+
+    if ($adminRole) {
+        app(RoleService::class)->registerModulePermissions($adminRole, 'your-module', [
+            'feature1' => [
+                'label' => '__your-module::acl.feature1',
+                'create' => 1,
+                'read' => 1,
+                'update' => 1,
+                'delete' => 1,
+            ],
+            'feature2' => [
+                'label' => '__your-module::acl.feature2',
+                'create' => 1,
+                'read' => 1,
+                'update' => 1,
+                'delete' => 1,
+            ],
+        ]);
+    }
 }
 ```
 

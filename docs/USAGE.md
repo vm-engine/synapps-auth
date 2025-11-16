@@ -444,19 +444,34 @@ In your module's service provider:
 namespace SynApps\Modules\Blog;
 
 use Illuminate\Support\ServiceProvider;
-use VmEngine\SynAuth\Services\AclService;
+use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Services\RoleService;
 
 class BlogServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        // Register permissions
-        app(AclService::class)->registerModulePermissions('blog', [
-            'posts' => ['create', 'read', 'update', 'delete'],
-            'categories' => ['create', 'read', 'update', 'delete'],
-            'comments' => ['create', 'read', 'update', 'delete'],
-            'tags' => ['create', 'read', 'update', 'delete'],
-        ]);
+        // Register permissions for admin role
+        $adminRole = Role::where('slug', 'admin')->first();
+
+        if ($adminRole) {
+            app(RoleService::class)->registerModulePermissions($adminRole, 'blog', [
+                'posts' => [
+                    'label' => '__blog::acl.posts',
+                    'create' => 1,
+                    'read' => 1,
+                    'update' => 1,
+                    'delete' => 1,
+                ],
+                'categories' => [
+                    'label' => '__blog::acl.categories',
+                    'create' => 1,
+                    'read' => 1,
+                    'update' => 1,
+                    'delete' => 1,
+                ],
+            ]);
+        }
     }
 }
 ```
@@ -464,12 +479,25 @@ class BlogServiceProvider extends ServiceProvider
 **With Sub-Features:**
 
 ```php
-app(AclService::class)->registerModulePermissions('ecommerce', [
-    'products' => ['create', 'read', 'update', 'delete'],
-    'products.categories' => ['create', 'read', 'update', 'delete'],
-    'products.variants' => ['create', 'read', 'update', 'delete'],
-    'orders' => ['create', 'read', 'update', 'delete'],
-    'customers' => ['create', 'read', 'update', 'delete'],
+$adminRole = Role::where('slug', 'admin')->first();
+
+app(RoleService::class)->registerModulePermissions($adminRole, 'ecommerce', [
+    'products' => [
+        'label' => '__ecommerce::acl.products',
+        'create' => 1,
+        'read' => 1,
+        'update' => 1,
+        'delete' => 1,
+        'sub' => [
+            'variants' => [
+                'label' => '__ecommerce::acl.variants',
+                'create' => 1,
+                'read' => 1,
+                'update' => 1,
+                'delete' => 1,
+            ],
+        ],
+    ],
 ]);
 ```
 
@@ -530,23 +558,31 @@ $moderator = Role::create([
 ### Assigning Permissions to Roles
 
 ```php
-use VmEngine\SynAuth\Models\Permission;
-use VmEngine\SynAuth\Models\AclRule;
+use VmEngine\SynAuth\Models\RolePermission;
+use VmEngine\SynAuth\Services\RoleService;
 
-// Find permissions
-$permissions = Permission::where('module_slug', 'blog')
-    ->where('feature_slug', 'posts')
-    ->where('can_create', true)
-    ->orWhere('can_update', true)
-    ->get();
+// Option 1: Using RoleService (recommended)
+$roleService = app(RoleService::class);
+$roleService->registerModulePermissions($role, 'blog', [
+    'posts' => [
+        'label' => '__blog::acl.posts',
+        'create' => 1,
+        'read' => 1,
+        'update' => 1,
+        'delete' => 0,  // Cannot delete
+    ],
+]);
 
-// Assign to role
-foreach ($permissions as $permission) {
-    AclRule::create([
-        'role_id' => $role->id,
-        'permission_id' => $permission->id,
-    ]);
-}
+// Option 2: Manually create role permissions
+RolePermission::create([
+    'role_id' => $role->id,
+    'module_slug' => 'blog',
+    'feature_slug' => 'posts',
+    'can_create' => true,
+    'can_read' => true,
+    'can_update' => true,
+    'can_delete' => false,
+]);
 ```
 
 ### Assigning Roles to Users
@@ -1048,22 +1084,21 @@ The module automatically logs:
 ### Manual Activity Logging
 
 ```php
-use VmEngine\SynAuth\Services\ActivityLogService;
+use VmEngine\SynAuth\Services\AuthService;
+use VmEngine\SynAuth\Facades\SynAuth;
 
-$activityLog = app(ActivityLogService::class);
+// Option 1: Using AuthService directly
+$authService = app(AuthService::class);
 
-// Log activity
-$activityLog->log(
-    user: auth_user(),
+$authService->logActivity(
     action: 'created',
     module: 'blog',
     feature: 'posts',
     description: 'Created new blog post: ' . $post->title
 );
 
-// Log with custom data
-$activityLog->log(
-    user: auth_user(),
+// Option 2: Using SynAuth facade
+SynAuth::logActivity(
     action: 'updated',
     module: 'blog',
     feature: 'posts',
@@ -1116,36 +1151,67 @@ Create a custom guard for API authentication:
 ],
 ```
 
-### Custom Permission Resolvers
+### Custom Permission Logic
 
-Extend the permission system with custom logic:
+Extend the User model to add custom permission checks:
 
 ```php
-use VmEngine\SynAuth\Services\AclService;
+namespace App\Models;
 
-class CustomAclService extends AclService
+use VmEngine\SynAuth\Models\User as BaseUser;
+
+class User extends BaseUser
 {
-    public function check(string $module, string $feature, string $action): bool
+    /**
+     * Override the can method to add custom logic
+     */
+    public function can($permission, ...$arguments): bool
     {
         // Custom logic here
         if ($this->customCondition()) {
             return true;
         }
 
-        return parent::check($module, $feature, $action);
+        return parent::can($permission, ...$arguments);
     }
 
     private function customCondition(): bool
     {
         // Your custom permission logic
-        return false;
+        // For example: check if user has verified email
+        return $this->hasVerifiedEmail();
     }
 }
+```
 
-// Register in service provider
-$this->app->singleton('synapse.permission', function ($app) {
-    return new CustomAclService();
-});
+Or create a custom middleware:
+
+```php
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+
+class CustomPermissionCheck
+{
+    public function handle(Request $request, Closure $next, string $permission)
+    {
+        $user = auth()->user();
+
+        // Custom permission logic
+        if ($user && $this->hasCustomPermission($user, $permission)) {
+            return $next($request);
+        }
+
+        abort(403, 'Unauthorized action.');
+    }
+
+    private function hasCustomPermission($user, string $permission): bool
+    {
+        // Your custom logic
+        return $user->can($permission);
+    }
+}
 ```
 
 ### Event Listeners

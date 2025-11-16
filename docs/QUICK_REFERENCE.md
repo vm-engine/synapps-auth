@@ -126,46 +126,57 @@ if ($user->hasRole('editor')) {
 ### Register Module Permissions
 
 ```php
-use VmEngine\SynAuth\Services\AclService;
+use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Services\RoleService;
 
-app(AclService::class)->registerModulePermissions('blog', [
-    'posts' => ['create', 'read', 'update', 'delete'],
-    'categories' => ['create', 'read', 'update', 'delete'],
+$adminRole = Role::where('slug', 'admin')->first();
+
+app(RoleService::class)->registerModulePermissions($adminRole, 'blog', [
+    'posts' => [
+        'label' => '__blog::acl.posts',
+        'create' => 1,
+        'read' => 1,
+        'update' => 1,
+        'delete' => 1,
+    ],
 ]);
 ```
 
 ### Assign Permission to Role
 
 ```php
-use VmEngine\SynAuth\Models\{Permission, AclRule};
+use VmEngine\SynAuth\Models\RolePermission;
 
-$permission = Permission::where('module_slug', 'blog')
-    ->where('feature_slug', 'posts')
-    ->where('can_create', true)
-    ->first();
-
-AclRule::create([
+RolePermission::create([
     'role_id' => $role->id,
-    'permission_id' => $permission->id,
+    'module_slug' => 'blog',
+    'feature_slug' => 'posts',
+    'can_create' => true,
+    'can_read' => true,
+    'can_update' => true,
+    'can_delete' => false,
 ]);
 ```
 
 ### Check Permission
 
 ```php
-// Using helper
-if (has_permission('blog', 'posts', 'create')) {
+// Using helper (simplified API)
+if (has_permission('blog.posts.create')) {
     // Has permission
 }
 
-// Using facade
-use VmEngine\SynAuth\Facades\Permission;
-
-if (Permission::check('blog', 'posts', 'create')) {
+// Alternative helper
+if (can_access('blog.posts.create')) {
     // Has permission
 }
 
 // On user model
+if ($user->can('blog.posts.create')) {
+    // Has permission
+}
+
+// With separate parameters
 if ($user->can('blog', 'posts', 'create')) {
     // Has permission
 }
@@ -176,15 +187,24 @@ if ($user->can('blog', 'posts', 'create')) {
 ### Log Activity
 
 ```php
-use VmEngine\SynAuth\Services\ActivityLogService;
+use VmEngine\SynAuth\Services\AuthService;
+use VmEngine\SynAuth\Facades\SynAuth;
 
-app(ActivityLogService::class)->log(
-    user: auth_user(),
+// Using AuthService
+app(AuthService::class)->logActivity(
     action: 'created',
     module: 'blog',
     feature: 'posts',
     description: 'Created post: ' . $post->title,
     metadata: ['post_id' => $post->id]
+);
+
+// Using SynAuth facade
+SynAuth::logActivity(
+    action: 'updated',
+    module: 'blog',
+    feature: 'posts',
+    description: 'Updated post: ' . $post->title
 );
 ```
 
@@ -295,18 +315,19 @@ Route::middleware(['has-role:admin'])
 ## Facades
 
 ```php
-use VmEngine\SynAuth\Facades\{Auth, Permission};
+use VmEngine\SynAuth\Facades\SynAuth;
 
-// Auth facade
+// SynAuth facade (bound to AuthService)
+$user = SynAuth::user();
+$result = SynAuth::login($credentials);
+SynAuth::logout();
+SynAuth::logActivity('created', 'blog', 'posts', 'Created a post');
+
+// For standard auth operations, use Laravel's Auth facade
+use Illuminate\Support\Facades\Auth;
+
 $user = Auth::user();
-Auth::login($user);
 Auth::logout();
-Auth::attempt($credentials);
-
-// Permission facade
-Permission::check('blog', 'posts', 'create');
-Permission::checkForUser($user, 'blog', 'posts', 'update');
-Permission::registerModulePermissions('blog', [...]);
 ```
 
 ## Configuration
@@ -368,16 +389,26 @@ php artisan vendor:publish --tag=synapps-auth-views
 namespace SynApps\Modules\Blog;
 
 use Illuminate\Support\ServiceProvider;
-use VmEngine\SynAuth\Services\AclService;
+use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Services\RoleService;
 
 class BlogServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        app(AclService::class)->registerModulePermissions('blog', [
-            'posts' => ['create', 'read', 'update', 'delete'],
-            'categories' => ['create', 'read', 'update', 'delete'],
-        ]);
+        $adminRole = Role::where('slug', 'admin')->first();
+
+        if ($adminRole) {
+            app(RoleService::class)->registerModulePermissions($adminRole, 'blog', [
+                'posts' => [
+                    'label' => '__blog::acl.posts',
+                    'create' => 1,
+                    'read' => 1,
+                    'update' => 1,
+                    'delete' => 1,
+                ],
+            ]);
+        }
     }
 }
 ```

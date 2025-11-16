@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2025-01-16
+
+### Added
+- **Event Classes**: Implemented 4 authentication event classes
+  - `UserLoggedIn` - Dispatched after successful login
+  - `UserLoggedOut` - Dispatched after logout
+  - `UserBlocked` - Dispatched when user is blocked
+  - `PermissionDenied` - Dispatched when permission check fails
+- **SynAuth Facade**: New facade bound to AuthService
+  - Provides convenient access to authentication methods
+  - `SynAuth::login()`, `SynAuth::user()`, `SynAuth::logActivity()`
+- **RoleService Enhancement**: Added `registerModulePermissions()` method
+  - Simplified permission registration for roles
+  - Accepts module ACL structure from `module.json`
+  - Automatically creates/updates RolePermission records
+
+### Changed
+- **Documentation Alignment**: Updated all documentation to match actual implementation
+  - Removed references to non-existent `AclService` (use `RoleService` instead)
+  - Removed references to non-existent `ActivityLogService` (use `AuthService->logActivity()` instead)
+  - Replaced `Permission` and `AclRule` models with `RolePermission` model
+  - Updated middleware references (`Authenticate`, `Permission`, `HasRole`)
+  - Updated all code examples to use current implementation
+  - Updated API.md, ARCHITECTURE.md, USAGE.md, QUICK_REFERENCE.md, INSTALLATION.md, CLAUDE.md
+
+### Fixed
+- **Composer.json Facade Aliases**: Corrected facade alias configuration
+  - Changed from non-existent `Auth` and `Permission` facades
+  - Now correctly points to `SynAuth` facade
+
+### Documentation
+- Created `DOCUMENTATION_UPDATES.md` with comprehensive change summary
+- All documentation now accurately reflects implementation
+- Added proper distinction between RoleService and AuthService responsibilities
+
 ## [1.0.0] - 2025-11-15
 
 ### Added
