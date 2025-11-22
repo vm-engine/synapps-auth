@@ -9,10 +9,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use VmEngine\Synapse\Traits\WithDeleteToken;
 
 class Role extends Model
 {
     use HasFactory;
+    use WithDeleteToken;
 
     /**
      * Create a new factory instance for the model.

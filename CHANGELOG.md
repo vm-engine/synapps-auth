@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2025-01-22
+
+### Added
+- **WithDeleteToken Trait Integration**: Added secure delete token validation for User and Role models
+  - Implements single-use delete tokens to prevent CSRF and replay attacks
+  - Users must generate and validate token before deletion
+  - Tokens are time-limited and invalidated after use
+  - Added to `User` and `Role` models via `WithDeleteToken` trait from Synapse package
+
+### Changed
+- **User and Role Deletion Security**: Enhanced delete confirmation flow
+  - `UserList::confirmDelete()` now uses token-based confirmation instead of direct ID
+  - `RoleList::confirmDelete()` now uses token-based confirmation instead of direct ID
+  - Delete operations validate token before processing
+  - Invalid tokens show error notification instead of proceeding
+- **Delete Authorization Enhancement**: Added role level check for user deletion
+  - Users cannot delete users with higher role levels than themselves
+  - Dev users can still delete any user (except themselves)
+  - Prevents privilege escalation through user deletion
+- **Notification System**: Switched from flash messages to Synapse toastr notifications
+  - Role deletion now uses `dispatch('notify')` for better UX
+  - Consistent notification patterns across User and Role management
+
+### Fixed
+- **Security**: User deletion now properly checks role hierarchy before allowing deletion
+  - Prevents non-dev users from deleting users with higher privileges
+  - Added validation in `UserList::delete()` method
+
+### Translation
+- Added `invalid_delete_token` message to `lang/en/users.php`
+- Added `invalid_delete_token` message to `lang/en/roles.php`
+
 ## [1.0.1] - 2025-01-16
 
 ### Added

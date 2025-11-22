@@ -13,7 +13,7 @@
                         {{ __('synauth::users.title') }}
                     </h3>
                 </div>
-                <div class="my-auto px-5 flex gap-3">
+                <div class="my-auto flex gap-3 px-5">
                     @if (auth()->user()->can('auth.users.create'))
                         <div>
                             <a
@@ -28,7 +28,7 @@
                     @endif
                     <div class="input-group">
                         <button
-                            class="input-group-item right btn bg-white mr-[2px] rounded-lg"
+                            class="input-group-item right btn mr-[2px] rounded-lg bg-white"
                             type="button"
                             title="{{ __('synauth::users.advanced_filter') }}"
                             @click="drawerOpen = true"
@@ -36,7 +36,7 @@
                             <span class="fa-solid fa-filter"></span>
                         </button>
                         <input
-                            class="p-2 form-input"
+                            class="form-input p-2"
                             id="search"
                             name="search"
                             type="text"
@@ -49,7 +49,7 @@
             <div class="border-t border-gray-100 dark:border-gray-800">
                 <div class="max-w-full overflow-x-auto">
                     <table
-                        class="min-w-full datatable"
+                        class="datatable min-w-full"
                         width="100%"
                         cellspacing="0"
                     >
@@ -134,10 +134,9 @@
                                         <div class="flex flex-wrap gap-1">
                                             @forelse ($user->roles as $role)
                                                 <span
-                                                    class="inline-flex rounded-full px-2 py-1 text-xs font-medium
-                                                    @if ($role->level === 0) bg-warning/10 text-warning
+                                                    class="@if ($role->level === 0) bg-warning/10 text-warning
                                                     @elseif ($role->level <= 5) bg-success/10 text-success
-                                                    @else bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-300 @endif"
+                                                    @else bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-300 @endif inline-flex rounded-full px-2 py-1 text-xs font-medium"
                                                 >
                                                     {{ $role->name }}
                                                 </span>
@@ -151,13 +150,14 @@
                                         <div class="flex items-center">
                                             @if ($user->isBanned())
                                                 <span
-                                                    class="inline-flex rounded-full px-3 py-1 text-xs font-medium bg-danger/10 text-danger"
+                                                    class="bg-danger/10 text-danger inline-flex rounded-full px-3 py-1 text-xs font-medium"
                                                 >
                                                     {{ __('synauth::users.filters.banned') }}
                                                 </span>
                                             @elseif ($userService->canModifyUser(auth()->user(), $user) && !$user->isDev())
                                                 <x-synapse-toggler
                                                     title="{{ __('synauth::users.toggle_status') }}"
+                                                    wire:key="user-toggler-{{ $user->id }}"
                                                     :inline="true"
                                                     :checked="$user->isActive() ? 'true' : 'false'"
                                                     @change="$wire.toggleStatus({{ $user->id }})"
@@ -165,9 +165,8 @@
                                                 />
                                             @else
                                                 <span
-                                                    class="inline-flex rounded-full px-3 py-1 text-xs font-medium
-                                                    @if ($user->isActive()) bg-success/10 text-success
-                                                    @else bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-300 @endif"
+                                                    class="@if ($user->isActive()) bg-success/10 text-success
+                                                    @else bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-300 @endif inline-flex rounded-full px-3 py-1 text-xs font-medium"
                                                 >
                                                     {{ $user->isActive() ? __('synauth::users.filters.active') : __('synauth::users.filters.inactive') }}
                                                 </span>
@@ -201,7 +200,7 @@
                                     <td>
                                         @if ($user->blocked_until && $user->blocked_until->isFuture())
                                             <span
-                                                class="inline-flex rounded-full px-2 py-1 text-xs font-medium bg-warning/10 text-warning has-tooltip group"
+                                                class="bg-warning/10 text-warning has-tooltip group inline-flex rounded-full px-2 py-1 text-xs font-medium"
                                             >
                                                 {{ $user->blocked_until->format('Y-m-d H:i') }}
                                                 <span
@@ -256,7 +255,7 @@
                                                 <button
                                                     class="btn-icon danger has-tooltip group"
                                                     type="button"
-                                                    wire:click="confirmDelete({{ $user->id }});
+                                                    wire:click="confirmDelete('{{ $user->delete_token }}');
                                                     $dispatch('confirm-dialog', {
                                                         title: '{{ __('synauth::users.delete_user_title') }}',
                                                         message: '{{ __('synauth::users.delete_user_message', ['name' => $user?->name ?? '']) }}',
@@ -282,7 +281,7 @@
                             @empty
                                 <tr>
                                     <td
-                                        class="text-center py-8 text-gray-500 dark:text-gray-400"
+                                        class="py-8 text-center text-gray-500 dark:text-gray-400"
                                         colspan="9"
                                     >
                                         @if ($search || $filterRole || $filterStatus || $filterEmailVerified || $filterBlocked || $filter2FA)
@@ -297,7 +296,7 @@
                     </table>
                 </div>
             </div>
-            <div class="p-3 flex gap-2">
+            <div class="flex gap-2 p-3">
                 <div class="flex-none p-1">
                     <select
                         class="shadow-theme-sm rounded-sm p-1"
@@ -312,7 +311,7 @@
                         <option value="100">100</option>
                     </select>
                 </div>
-                <div class="flex-1 grow pagination-container">
+                <div class="pagination-container flex-1 grow">
                     {{ $this->users->links() }}
                 </div>
             </div>
@@ -397,7 +396,7 @@
             </div>
 
             <!-- Clear Filters Button -->
-            <div class="pt-4 border-t border-gray-200 dark:border-gray-700">
+            <div class="border-t border-gray-200 pt-4 dark:border-gray-700">
                 <button
                     class="btn secondary w-full"
                     type="button"
@@ -416,9 +415,9 @@
         maxWidth="md"
     >
         <div class="p-6">
-            <div class="flex items-center gap-3 mb-4">
-                <div class="flex h-12 w-12 items-center justify-center rounded-full bg-warning/10">
-                    <span class="fa-solid fa-user-slash text-xl text-warning"></span>
+            <div class="mb-4 flex items-center gap-3">
+                <div class="bg-warning/10 flex h-12 w-12 items-center justify-center rounded-full">
+                    <span class="fa-solid fa-user-slash text-warning text-xl"></span>
                 </div>
                 <div>
                     <h3 class="text-lg font-medium text-gray-900 dark:text-white">

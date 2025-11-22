@@ -104,6 +104,7 @@ return [
         'no_permission_create' => 'You do not have permission to create roles.',
         'no_permission_edit' => 'You do not have permission to edit this role.',
         'no_permission_permissions' => 'You do not have permission to manage permissions for this role.',
+        'invalid_delete_token' => 'Invalid delete token. Please refresh the page.',
     ],
 
     'validation' => [

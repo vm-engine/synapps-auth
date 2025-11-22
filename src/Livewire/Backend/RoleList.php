@@ -13,7 +13,7 @@ class RoleList extends Component
 {
     public string $search = '';
 
-    public ?int $roleToDelete = null;
+    public ?string $roleToDelete = null;
 
     protected $queryString = ['search'];
 
@@ -26,9 +26,9 @@ class RoleList extends Component
         }
     }
 
-    public function confirmDelete(int $roleId): void
+    public function confirmDelete(string $token): void
     {
-        $this->roleToDelete = $roleId;
+        $this->roleToDelete = $token;
     }
 
     public function cancelDelete(): void
@@ -44,10 +44,26 @@ class RoleList extends Component
             return;
         }
 
-        $role = Role::find($this->roleToDelete);
+        $id = Role::validateDeleteToken($this->roleToDelete);
+        if (! $id) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::roles.messages.invalid_delete_token'),
+            ]);
+            $this->roleToDelete = null;
+
+            return;
+        }
+
+        $role = Role::find($id);
 
         if (! $role) {
-            session()->flash('error', __('synauth::roles.errors.role_not_found'));
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::roles.errors.role_not_found'),
+            ]);
             $this->roleToDelete = null;
 
             return;
@@ -56,7 +72,11 @@ class RoleList extends Component
         $result = $roleService->delete($role);
 
         if ($result['success']) {
-            session()->flash('success', __('synauth::roles.messages.deleted', ['name' => $role->name]));
+            $this->dispatch('notify', [
+                'variant' => 'success',
+                'title' => 'Success',
+                'message' => __('synauth::roles.messages.deleted', ['name' => $role->name]),
+            ]);
             $this->roleToDelete = null;
         } else {
             session()->flash('error', $result['message']);

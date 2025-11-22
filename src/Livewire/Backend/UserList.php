@@ -43,7 +43,7 @@ class UserList extends Component
 
     public $perPage = 15;
 
-    public ?int $userToDelete = null;
+    public ?string $userToDelete = null;
 
     public ?int $userToBan = null;
 
@@ -287,9 +287,9 @@ class UserList extends Component
         }
     }
 
-    public function confirmDelete(int $userId): void
+    public function confirmDelete(string $token): void
     {
-        $this->userToDelete = $userId;
+        $this->userToDelete = $token;
     }
 
     public function cancelDelete(): void
@@ -304,8 +304,28 @@ class UserList extends Component
         }
 
         try {
-            $user = User::findOrFail($this->userToDelete);
+            $id = User::validateDeleteToken($this->userToDelete);
+            if (! $id) {
+                $this->dispatch('notify', [
+                    'variant' => 'danger',
+                    'title' => 'Error',
+                    'message' => __('synauth::users.messages.invalid_delete_token'),
+                ]);
+
+                return;
+            }
+            $user = User::findOrFail($id);
             $actor = auth()->user();
+
+            if ($user->highestRole()->level < $actor->highestRole()->level && ! $actor->isDev()) {
+                $this->dispatch('notify', [
+                    'variant' => 'danger',
+                    'title' => 'Error',
+                    'message' => __('synauth::users.messages.cannot_modify_user'),
+                ]);
+
+                return;
+            }
 
             // Prevent self-deletion
             if ($user->id === $actor->id) {

@@ -13,7 +13,7 @@
                         Roles
                     </h3>
                 </div>
-                <div class="my-auto px-5 flex gap-3">
+                <div class="my-auto flex gap-3 px-5">
                     <div>
                         <a
                             class="btn primary"
@@ -26,7 +26,7 @@
                     </div>
                     <div class="input-group">
                         <input
-                            class="p-2 form-input"
+                            class="form-input p-2"
                             id="q"
                             name="q"
                             type="text"
@@ -39,7 +39,7 @@
             <div class="border-t border-gray-100 dark:border-gray-800">
                 <div class="max-w-full overflow-x-auto">
                     <table
-                        class="min-w-full datatable"
+                        class="datatable min-w-full"
                         width="100%"
                         cellspacing="0"
                     >
@@ -83,10 +83,9 @@
                                     </td>
                                     <td>
                                         <span
-                                            class="inline-flex rounded-full px-3 py-1 text-xs font-medium
-                                            @if ($role->level === 0) bg-warning/10 text-warning
+                                            class="@if ($role->level === 0) bg-warning/10 text-warning
                                             @elseif ($role->level <= 5) bg-success/10 text-success
-                                            @else bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-300 @endif"
+                                            @else bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-300 @endif inline-flex rounded-full px-3 py-1 text-xs font-medium"
                                         >
                                             Level {{ $role->level }}
                                         </span>
@@ -124,7 +123,7 @@
                                                             $wire.deleteRole();
                                                         }
                                                     })"
-                                                    wire:click="confirmDelete({{ $role->id }})"
+                                                    wire:click="confirmDelete('{{ $role->delete_token }}')"
                                                 >
                                                     <span class="fa-solid fa-trash-can"></span>
                                                     <span class="tooltip">Delete</span>
@@ -144,7 +143,7 @@
                             @empty
                                 <tr>
                                     <td
-                                        class="text-center py-8 text-gray-500 dark:text-gray-400"
+                                        class="py-8 text-center text-gray-500 dark:text-gray-400"
                                         colspan="6"
                                     >
                                         @if ($search)

@@ -143,6 +143,7 @@ return [
         'cannot_delete_self' => 'You cannot delete your own account.',
         'cannot_toggle_banned' => 'Cannot toggle status of banned users. Please unban first.',
         'permission_denied' => 'Permission denied.',
+        'invalid_delete_token' => 'Invalid delete token. Please refresh the page.',
     ],
 
     // Validation
