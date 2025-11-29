@@ -134,8 +134,12 @@ class SynAuthServiceProvider extends ServiceProvider
     {
         $modulePaths = config('synapse.module_path.general', []);
 
-        $urlPrefix = config('synapps.apps.urls.prefix', '/');
-        $backendPrefix = config('synapps.auth.routes.backend_prefix');
+        $backendPrefix = config('synapps.auth.routes.backend_prefix', '/apps');
+        $backendNamePrefix = config('synapps.auth.routes.backend_name_prefix', 'backend');
+
+        if (strpos($backendPrefix, '/') !== 0) {
+            $backendPrefix = '/'.$backendPrefix;
+        }
 
         foreach ($modulePaths as $id => $path) {
             $modulePrefix = config(
@@ -145,8 +149,8 @@ class SynAuthServiceProvider extends ServiceProvider
             $routesPath = rtrim($path, DS).DS.'routes'.DS;
             if (file_exists($routesPath.DS.'web.backend.php')) {
                 Route::middleware(['web', 'auth'])
-                    ->name('backend.'.$id.'.')
-                    ->prefix($urlPrefix.'/'.$backendPrefix.'/'.$modulePrefix)
+                    ->name($backendNamePrefix.'.'.$id.'.')
+                    ->prefix($backendPrefix.'/'.$modulePrefix)
                     ->group($routesPath.'web.backend.php');
 
             }
@@ -237,7 +241,7 @@ class SynAuthServiceProvider extends ServiceProvider
     protected function configureGuestRedirect(): void
     {
         RedirectIfAuthenticated::redirectUsing(function () {
-            return route(config('synapps.auth.routes.after_login', 'backend.home.dashboard'));
+            return backend_route(config('synapps.auth.routes.after_login'));
         });
     }
 }

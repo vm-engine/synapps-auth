@@ -18,7 +18,7 @@
                         <div>
                             <a
                                 class="btn primary"
-                                href="{{ route('backend.auth.users.create') }}"
+                                href="{{ backend_route('auth.users.create') }}"
                                 wire:navigate
                             >
                                 <span class="fa-solid fa-plus"></span>
@@ -220,7 +220,7 @@
                                             @if (auth()->user()->can('auth.users.update'))
                                                 <a
                                                     class="btn-icon warning has-tooltip group"
-                                                    href="{{ route('backend.auth.users.edit', $user->id) }}"
+                                                    href="{{ backend_route('auth.users.edit', ['userId' => $user->id]) }}"
                                                     wire:navigate
                                                 >
                                                     <span class="fa-solid fa-pen-to-square"></span>

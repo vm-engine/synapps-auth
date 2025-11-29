@@ -145,7 +145,7 @@ class RoleEdit extends Component
         )->add(
             label: __('auth::menu.be.roles'),
             icon: 'fa-solid fa-user-group',
-            url: route('backend.auth.roles.index'),
+            url: backend_route('auth.roles.index'),
         )->add(
             label: __('auth::roles.edit_title'),
         );

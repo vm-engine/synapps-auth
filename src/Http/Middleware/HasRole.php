@@ -13,7 +13,7 @@ class HasRole
 
         if (! $user) {
             return response()
-                ->redirectToRoute(config('synapps.auth.routes.after_login'))
+                ->redirectToRoute(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true))
                 ->with('error', __('auth::users.messages.permission_denied'));
         }
 
@@ -27,7 +27,7 @@ class HasRole
         }
         if (! $pass) {
             return response()
-                ->redirectToRoute(config('synapps.auth.routes.after_login'))
+                ->redirectToRoute(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true))
                 ->with('error', __('auth::users.messages.permission_denied'));
         }
 

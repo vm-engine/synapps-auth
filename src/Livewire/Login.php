@@ -36,7 +36,7 @@ class Login extends Component
     {
         // Redirect if already authenticated
         if (auth()->check()) {
-            $this->redirectRoute(config('synapps.auth.routes.after_login'), navigate: true);
+            $this->redirectRoute(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true), navigate: true);
         }
     }
 
@@ -57,7 +57,7 @@ class Login extends Component
 
         if ($result['success']) {
             session()->flash('success', $result['message']);
-            $this->redirectRoute(config('synapps.auth.routes.after_login'), navigate: true);
+            $this->redirectRoute(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true), navigate: true);
 
             return;
         }
@@ -104,7 +104,7 @@ class Login extends Component
 
         if ($result['success']) {
             session()->flash('success', $result['message']);
-            $this->redirectRoute(config('synapps.auth.routes.after_login'), navigate: true);
+            $this->redirectRoute(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true), navigate: true);
 
             return;
         }

@@ -134,6 +134,28 @@ class SynAuthInstall extends Command
         );
 
         $this->newLine();
+        $this->components->info('Session Settings');
+        $this->newLine();
+
+        $overridePath = text(
+            label: 'Override non backend auth route',
+            default: '',
+            required: false,
+        );
+
+        $backendPath = text(
+            label: 'Backend route path prefix',
+            default: '/apps',
+            required: false,
+        );
+
+        $backendNamePrefix = text(
+            label: 'Backend route name prefix',
+            default: 'backend',
+            required: false,
+        );
+
+        $this->newLine();
         $this->components->info('Dev User Setup');
         $this->newLine();
 
@@ -211,9 +233,10 @@ class SynAuthInstall extends Command
                 'expire_on_close' => $expireOnClose,
             ],
             'routes' => [
-                'prefix' => '',
-                'backend_prefix' => 'apps',
-                'after_login' => 'backend.home.dashboard',
+                'override_prefix' => $overridePath,
+                'backend_prefix' => $backendPath,
+                'backend_name_prefix' => $backendNamePrefix,
+                'after_login' => 'home.dashboard',
                 'after_logout' => 'home.landing',
                 'middleware' => ['web'],
             ],

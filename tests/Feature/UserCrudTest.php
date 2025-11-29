@@ -455,7 +455,7 @@ test('dev user can delete a user', function () {
     $this->actingAs($this->devUser);
 
     $component = Livewire::test(UserList::class)
-        ->call('confirmDelete', $this->testUser->id)
+        ->call('confirmDelete', $this->testUser->delete_token)
         ->call('deleteUser');
 
     expect(User::find($this->testUser->id))->toBeNull();
@@ -491,7 +491,7 @@ test('delete logs activity', function () {
     $userName = $this->testUser->name;
 
     Livewire::test(UserList::class)
-        ->call('confirmDelete', $this->testUser->id)
+        ->call('confirmDelete', $this->testUser->delete_token)
         ->call('deleteUser');
 
     $activity = UserActivity::where('user_id', $this->devUser->id)
@@ -692,7 +692,7 @@ test('non-dev users cannot modify higher-level users', function () {
     $originalName = $this->devUser->name;
 
     Livewire::test(UserForm::class, ['userId' => $this->devUser->id])
-        ->assertRedirect(route('backend.auth.users.index'))
+        ->assertRedirect(backend_route('auth.users.index'))
         ->assertSessionHas('error');
 
     // Verify dev user name was NOT changed

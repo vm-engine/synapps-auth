@@ -98,3 +98,25 @@ if (! function_exists('user_can')) {
         return has_permission($permission, $action);
     }
 }
+
+if (! function_exists('backend_route')) {
+    /**
+     * Generate a URL for a backend route.
+     *
+     * @param  string  $name  The name of the route
+     * @param  array  $parameters  Route parameters
+     * @param  bool  $absolute  Whether to generate an absolute URL
+     */
+    function backend_route(string $name, array $parameters = [], bool $absolute = true, bool $nameOnly = false): string
+    {
+        $backendNamePrefix = config('synapps.auth.routes.backend_name_prefix', 'backend');
+
+        $routeName = $backendNamePrefix.'.'.$name;
+
+        if ($nameOnly) {
+            return $routeName;
+        }
+
+        return route($routeName, $parameters, $absolute);
+    }
+}

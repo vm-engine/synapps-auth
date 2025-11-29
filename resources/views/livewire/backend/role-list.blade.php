@@ -17,7 +17,7 @@
                     <div>
                         <a
                             class="btn primary"
-                            href="{{ route('backend.auth.roles.create') }}"
+                            href="{{ backend_route('auth.roles.create') }}"
                             wire:navigate
                         >
                             <span class="fa-solid fa-plus"></span>
@@ -102,7 +102,7 @@
                                         <div class="flex items-center gap-2">
                                             <a
                                                 class="btn-icon warning has-tooltip group"
-                                                href="{{ route('backend.auth.roles.edit', $role->id) }}"
+                                                href="{{ backend_route('auth.roles.edit', ['role' => $role->id]) }}"
                                                 wire:navigate
                                             >
                                                 <span class="fa-solid fa-pen-to-square"></span>
@@ -130,7 +130,7 @@
                                                 </button>
                                                 <a
                                                     class="btn-icon primary has-tooltip group"
-                                                    href="{{ route('backend.auth.roles.permissions', $role->id) }}"
+                                                    href="{{ backend_route('auth.roles.permissions', ['role' => $role->id]) }}"
                                                     wire:navigate
                                                 >
                                                     <span class="fa-solid fa-key"></span>

@@ -215,7 +215,7 @@ class UserForm extends Component
         )->add(
             label: __('auth::menu.be.users'),
             icon: 'fa-solid fa-users',
-            url: route('backend.auth.users.index'),
+            url: backend_route('auth.users.index'),
         )->add(
             label: $this->isEditMode ? __('synauth::users.edit_user') : __('synauth::users.create_user'),
         );

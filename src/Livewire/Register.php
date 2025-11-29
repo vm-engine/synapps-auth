@@ -31,7 +31,7 @@ class Register extends Component
     {
         // Redirect if already authenticated
         if (auth()->check()) {
-            $this->redirectRoute(config('synapps.auth.routes.after_login'), navigate: true);
+            $this->redirectRoute(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true), navigate: true);
         }
 
         // Check if registration is enabled
@@ -75,7 +75,7 @@ class Register extends Component
                 ! config('synapps.auth.features.email_verification', true) &&
                 config('synapps.auth.features.auto_login_after_registration', true)
             ) {
-                $this->redirectRoute(config('synapps.auth.routes.after_login'), navigate: true);
+                $this->redirectRoute(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true), navigate: true);
             } else {
                 $this->redirectRoute('auth.login', navigate: true);
             }

@@ -191,7 +191,7 @@
             @if (!$role->isDev())
                 <a
                     class="btn secondary mr-2"
-                    href="{{ route('backend.auth.roles.permissions', $role->id) }}"
+                    href="{{ backend_route('auth.roles.permissions', ['role' => $role->id]) }}"
                     wire:navigate
                 >
                     <span class="fa-solid fa-key"></span> {{ __('synauth::roles.buttons.manage_permissions') }}

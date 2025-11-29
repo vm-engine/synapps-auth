@@ -13,7 +13,7 @@ class Permission
 
         if (! $user) {
             return response()
-                ->redirectToRoute(config('synapps.auth.routes.after_login'), ['msg' => 'unknown_user'])
+                ->redirectToRoute(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true), ['msg' => 'unknown_user'])
                 ->with('error', __('auth::users.messages.permission_denied'));
         }
 
@@ -27,7 +27,7 @@ class Permission
         }
         if ($pass) {
             return response()
-                ->redirectToRoute(config('synapps.auth.routes.after_login'), ['msg' => $permission.':'.((int) $user->can($permission))])
+                ->redirectToRoute(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true), ['msg' => $permission.':'.((int) $user->can($permission))])
                 ->with('error', __('auth::users.messages.permission_denied'));
         }
 

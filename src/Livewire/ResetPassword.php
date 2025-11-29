@@ -32,7 +32,7 @@ class ResetPassword extends Component
     {
         // Redirect if already authenticated
         if (auth()->check()) {
-            $this->redirectRoute(config('synapps.auth.routes.after_login'), navigate: true);
+            $this->redirectRoute(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true), navigate: true);
 
             return;
         }

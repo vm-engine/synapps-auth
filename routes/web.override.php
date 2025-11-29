@@ -23,8 +23,13 @@ use VmEngine\SynAuth\Livewire\VerifyEmail;
 |
 */
 
+$prefix = config('synapps.auth.routes.override_prefix', '');
+if ($prefix !== '' && strpos($prefix, '/') !== 0) {
+    $prefix = '/'.$prefix;
+}
+
 // Guest routes
-Route::group(['middleware' => ['guest']], function () {
+Route::group(['prefix' => $prefix, 'middleware' => ['guest']], function () {
     Route::get('/login', Login::class)->name('login');
     Route::get('/register', Register::class)->name('register');
 

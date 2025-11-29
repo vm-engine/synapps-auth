@@ -7,6 +7,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.3] - 2025-01-29
+
+### Added
+- **Route Configuration Enhancement**: Added configurable backend route settings in installation command
+  - Interactive prompts for `override_prefix` (non-backend auth routes)
+  - Interactive prompts for `backend_prefix` (default: `/apps`)
+  - Interactive prompts for `backend_name_prefix` (default: `backend`)
+  - Improved flexibility for multi-application setups
+- **New Helper Function**: `backend_route()` for generating backend URLs
+  - Automatically prefixes route names with configured backend name prefix
+  - Supports route parameters and absolute/relative URLs
+  - Option to return route name only via `$nameOnly` parameter
+  - Example: `backend_route('users.index')` → `route('backend.users.index')`
+
+### Changed
+- **Backend Route Registration**: Improved service provider route handling
+  - Backend prefix now configurable via `synapps.auth.routes.backend_prefix`
+  - Backend route name prefix configurable via `synapps.auth.routes.backend_name_prefix`
+  - Automatic leading slash handling for backend prefix
+  - More flexible URL structure for different deployment scenarios
+- **Guest Redirect**: Updated to use `backend_route()` helper for after_login redirect
+  - Cleaner configuration handling
+  - Better support for custom backend route structures
+
+### Fixed
+- **URL Prefix Handling**: Fixed backend route URL generation
+  - Removed hardcoded `/` prefix concatenation
+  - Backend prefix now properly normalized with leading slash
+  - Prevents double-slash issues in URLs
+- **Route Name Generation**: Improved backend route naming consistency
+  - Uses configured `backend_name_prefix` instead of hardcoded 'backend'
+  - Allows customization for multi-tenant or custom admin panel setups
+
+### Configuration
+- Updated default `after_login` route from `backend.home.dashboard` to `home.dashboard`
+  - Backend prefix automatically applied via `backend_route()` helper
+  - Cleaner configuration values
+- Added new configuration keys in `synapps/config/auth.json`:
+  ```json
+  "routes": {
+      "override_prefix": "",
+      "backend_prefix": "/apps",
+      "backend_name_prefix": "backend",
+      "after_login": "home.dashboard",
+      "after_logout": "home.landing"
+  }
+  ```
+
 ## [1.0.2] - 2025-01-22
 
 ### Added
