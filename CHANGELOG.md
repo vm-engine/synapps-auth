@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.5] - 2025-11-29
+
+### Added
+- **Comprehensive Helper Function Tests**: Added 41 tests for all helper functions (`tests/Feature/HelperFunctionsTest.php`)
+  - Tests for `auth_user()` - Get authenticated user
+  - Tests for `has_permission()` - Permission checking with dev bypass
+  - Tests for `can_access()` - Alias for has_permission
+  - Tests for `has_role()` - Role validation by slug
+  - Tests for `is_dev()` - Dev/superuser detection
+  - Tests for `is_admin()` - Admin role detection
+  - Tests for `backend_route()` - Backend route name generation
+  - Tests for `user_can()` - Permission checking with action parameter
+  - Integration tests for combined helper usage
+  - All tests passing with 78 assertions
+
+### Fixed
+- **Route Configuration**: Moved backend root redirect from `web.backend.php` to `web.override.php`
+  - Backend root redirect now properly authenticated
+  - Prevents unauthenticated access to backend root
+  - Improves security and consistency
+
+### Documentation
+- Documented helper function behavior in tests
+  - `has_permission(null)` returns true (no specific permission required)
+  - `has_role()` only accepts string slugs, not integer IDs
+  - Dev users bypass all permission checks
+
 ## [1.0.4] - 2025-01-29
 
 ### Added

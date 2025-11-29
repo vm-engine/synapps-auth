@@ -23,9 +23,6 @@ use VmEngine\SynAuth\Livewire\Backend\UserList;
 */
 
 Route::group([], function () {
-    Route::get('/', function () {
-        return redirect()->route(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true));
-    });
     // User Management
     Route::get('/users', UserList::class)->name('users.index')
         ->middleware('can-access:auth.users.read');
