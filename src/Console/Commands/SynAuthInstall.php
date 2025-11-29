@@ -249,16 +249,12 @@ class SynAuthInstall extends Command
         $this->newLine();
         $this->components->info('Configuration saved to: '.$configFile);
 
-        // Clear config cache
-        $this->call('config:clear');
-
         $this->newLine();
         $this->components->success('✓ Synapse Authentication installed successfully!');
         $this->newLine();
 
         $this->components->info('Next steps:');
         $this->line('  • Run: php artisan synapse:discover');
-        $this->line('  • Run: php artisan config:cache (to compile ACL)');
         $this->line('  • Dev user: '.$devEmail);
         $this->newLine();
 

@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.4] - 2025-01-29
+
+### Added
+- **Backend Root Route**: Added redirect route at `/admin/` (or configured backend prefix)
+  - Automatically redirects to configured `after_login` route
+  - Uses `backend_route()` helper for proper route name resolution
+  - Improves UX when users navigate directly to backend URL
+
+### Changed
+- **Installation Command**: Cleaned up post-installation output
+  - Removed redundant `config:clear` call during installation
+  - Removed suggestion to run `config:cache` (not needed for ACL compilation)
+  - Streamlined next steps instructions
+  - Improved installation experience
+
+### Fixed
+- **Backend Navigation**: Fixed backend root URL handling
+  - Users accessing `/admin/` now properly redirect to dashboard
+  - Prevents 404 errors when navigating to backend prefix without path
+  - Consistent behavior across different backend prefix configurations
+
 ## [1.0.3] - 2025-01-29
 
 ### Added
