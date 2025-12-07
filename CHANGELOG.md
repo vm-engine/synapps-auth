@@ -7,6 +7,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2025-12-08
+
+### Added
+- **Google reCAPTCHA Integration**: Comprehensive reCAPTCHA support for login and register pages
+  - Database-driven configuration using Synapse's dbconfig feature
+  - Support for both reCAPTCHA v2 (checkbox) and v3 (invisible)
+  - Page-specific enabling (login/register independently configurable)
+  - Configurable score threshold for v3
+  - Secret key encryption for security
+  - Backend Settings page with Security and General tabs for future extensibility
+  - Reusable `RecaptchaWidget` Blade component with automatic v2/v3 detection
+  - `RecaptchaService` for all reCAPTCHA operations (verification, configuration)
+  - `RecaptchaRule` custom validation rule with page-specific checks
+  - Full translations in `lang/en/recaptcha.php` and `lang/en/validation.php`
+  - Settings submenu in backend navigation
+  - Graceful degradation when reCAPTCHA is disabled
+
+### Changed
+- **Code Quality Improvements**: PHPStan level 5 compliance achieved
+  - Added comprehensive PHPDoc annotations to all models (User, Role, RolePermission)
+  - Added `@mixin Builder` annotations for static method support
+  - Created PHPStan configuration with stub files for Laravel helpers
+  - Fixed 180+ type-related issues across the codebase
+  - Generated PHPStan baseline for remaining Eloquent false positives (112 baselined)
+  - All helper functions now have proper type casting
+  - All Blade directives have proper type hints
+  - All middleware classes have proper type annotations
+  - All Livewire components have proper type hints
+  - Improved code maintainability and IDE support
+
+### Fixed
+- **Authentication Type Safety**: Fixed auth() helper return types throughout codebase
+  - Proper User model type casting in all helpers
+  - Fixed middleware type hints (HasRole, Permission)
+  - Fixed TwoFactorService dependency injection (replaced non-existent ActivityLogService with AuthService)
+  - Removed unnecessary nullsafe operators
+  - Fixed backend_route() helper function call in VerifyEmail controller
+  - Fixed has_permission() function signature issue
+
+### Developer Experience
+- **PHPStan Integration**: Level 5 static analysis now passing
+  - Configuration file: `phpstan.neon`
+  - Baseline file: `phpstan-baseline.neon` (112 Eloquent-related false positives)
+  - Auth stub file: `phpstan-stubs/auth.stub`
+  - All new code passes without baseline exclusions
+  - Run with: `vendor/bin/phpstan analyse --level=5`
+
+### Documentation
+- Updated CLAUDE.md with reCAPTCHA implementation details
+- Added PHPStan configuration documentation
+- Documented new Settings page structure
+
 ## [1.0.5] - 2025-11-29
 
 ### Added

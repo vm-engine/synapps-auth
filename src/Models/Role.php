@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use VmEngine\Synapse\Traits\WithDeleteToken;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $slug
+ * @property int $level
+ * @property int|null $based_on_id
+ * @property string|null $description
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ *
+ * @mixin Builder
+ */
 class Role extends Model
 {
     use HasFactory;

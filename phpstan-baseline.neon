@@ -1,0 +1,511 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$can_create\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RoleCreate.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$can_delete\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RoleCreate.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$can_read\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RoleCreate.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$can_update\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RoleCreate.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$feature_slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RoleCreate.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RoleCreate.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$module_slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RoleCreate.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RoleCreate.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sub_feature_slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RoleCreate.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RoleEdit.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RoleEdit.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RoleList.php
+
+		-
+			message: '#^Parameter \#1 \$role of method VmEngine\\SynAuth\\Services\\RoleService\:\:delete\(\) expects VmEngine\\SynAuth\\Models\\Role, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Livewire/Backend/RoleList.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$can_create\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RolePermissions.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$can_delete\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RolePermissions.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$can_read\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RolePermissions.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$can_update\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RolePermissions.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$feature_slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RolePermissions.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$module_slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RolePermissions.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sub_feature_slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/RolePermissions.php
+
+		-
+			message: '#^Access to an undefined property VmEngine\\SynAuth\\Models\\User\:\:\$roles\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/UserForm.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/UserList.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:highestRole\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Livewire/Backend/UserList.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isBanned\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Livewire/Backend/UserList.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isDev\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Livewire/Backend/UserList.php
+
+		-
+			message: '#^Parameter \#1 \$user of method VmEngine\\SynAuth\\Services\\UserService\:\:ban\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Livewire/Backend/UserList.php
+
+		-
+			message: '#^Parameter \#1 \$user of method VmEngine\\SynAuth\\Services\\UserService\:\:delete\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Livewire/Backend/UserList.php
+
+		-
+			message: '#^Parameter \#1 \$user of method VmEngine\\SynAuth\\Services\\UserService\:\:toggleStatus\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Livewire/Backend/UserList.php
+
+		-
+			message: '#^Parameter \#1 \$user of method VmEngine\\SynAuth\\Services\\UserService\:\:unban\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Livewire/Backend/UserList.php
+
+		-
+			message: '#^Parameter \#2 \$target of method VmEngine\\SynAuth\\Services\\UserService\:\:canModifyUser\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Livewire/Backend/UserList.php
+
+		-
+			message: '#^Access to an undefined property VmEngine\\SynAuth\\Livewire\\Profile\\ActivityLog\:\:\$actionTypes\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Profile/ActivityLog.php
+
+		-
+			message: '#^Access to an undefined property VmEngine\\SynAuth\\Livewire\\Profile\\ActivityLog\:\:\$activities\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Profile/ActivityLog.php
+
+		-
+			message: '#^Access to an undefined property VmEngine\\SynAuth\\Models\\PasswordResetToken\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Models/PasswordResetToken.php
+
+		-
+			message: '#^Call to an undefined static method VmEngine\\SynAuth\\Models\\PasswordResetToken\:\:expired\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Models/PasswordResetToken.php
+
+		-
+			message: '#^Call to an undefined static method VmEngine\\SynAuth\\Models\\PasswordResetToken\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Models/PasswordResetToken.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$level\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Models/Role.php
+
+		-
+			message: '#^Access to an undefined property VmEngine\\SynAuth\\Models\\Role\:\:\$basedOn\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Models/Role.php
+
+		-
+			message: '#^Access to an undefined property VmEngine\\SynAuth\\Models\\Role\:\:\$rolePermissions\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Models/Role.php
+
+		-
+			message: '#^Access to an undefined property VmEngine\\SynAuth\\Models\\User\:\:\$roles\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Models/User.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$blocked_until\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 12
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$password\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status_reason\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$two_factor_enabled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$two_factor_verified_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:getEmailForVerification\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasVerifiedEmail\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isBanned\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isBlocked\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isDev\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isInactive\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:markEmailAsVerified\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:notify\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:resetFailedAttempts\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:roles\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:sendEmailVerificationNotification\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:unblock\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Call to an undefined static method VmEngine\\SynAuth\\Models\\LoginAttempt\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Call to an undefined static method VmEngine\\SynAuth\\Models\\PasswordResetToken\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Call to an undefined static method VmEngine\\SynAuth\\Models\\PasswordResetToken\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Call to an undefined static method VmEngine\\SynAuth\\Models\\UserActivity\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Parameter \#1 \$user of method VmEngine\\SynAuth\\Services\\AuthService\:\:getAttemptsRemaining\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Parameter \#1 \$user of method VmEngine\\SynAuth\\Services\\AuthService\:\:handleFailedLogin\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Parameter \#1 \$user of method VmEngine\\SynAuth\\Services\\AuthService\:\:handleSuccessfulLogin\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Parameter \#1 \$user of static method Illuminate\\Support\\Facades\\Auth\:\:login\(\) expects Illuminate\\Contracts\\Auth\\Authenticatable, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Services/AuthService.php
+
+		-
+			message: '#^Constant VmEngine\\SynAuth\\Services\\RecaptchaService\:\:CONFIG_GROUP is unused\.$#'
+			identifier: classConstant.unused
+			count: 1
+			path: src/Services/RecaptchaService.php
+
+		-
+			message: '#^Method VmEngine\\SynAuth\\Services\\RoleService\:\:getAllRoles\(\) should return Illuminate\\Database\\Eloquent\\Collection but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Services/RoleService.php
+
+		-
+			message: '#^Method VmEngine\\SynAuth\\Services\\RoleService\:\:getAvailableParentRoles\(\) should return Illuminate\\Database\\Eloquent\\Collection but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Services/RoleService.php
+
+		-
+			message: '#^Method VmEngine\\SynAuth\\Services\\RoleService\:\:getRoleList\(\) should return Illuminate\\Database\\Eloquent\\Collection but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Services/RoleService.php
+
+		-
+			message: '#^Method VmEngine\\SynAuth\\Services\\RoleService\:\:getRolesByLevel\(\) should return Illuminate\\Database\\Eloquent\\Collection but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Services/RoleService.php
+
+		-
+			message: '#^Method VmEngine\\SynAuth\\Services\\RoleService\:\:searchRoles\(\) should return Illuminate\\Database\\Eloquent\\Collection but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Services/RoleService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$two_factor_verified_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/TwoFactorService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:notify\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Services/TwoFactorService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/UserService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email_verified_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/UserService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/UserService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/UserService.php
+
+		-
+			message: '#^Access to an undefined property VmEngine\\SynAuth\\Models\\User\:\:\$roles\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/UserService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasVerifiedEmail\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Services/UserService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:roles\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Services/UserService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:sendEmailVerificationNotification\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Services/UserService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:whereHas\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Services/UserService.php
+
+		-
+			message: '#^Method VmEngine\\SynAuth\\Services\\UserService\:\:create\(\) should return VmEngine\\SynAuth\\Models\\User but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Services/UserService.php

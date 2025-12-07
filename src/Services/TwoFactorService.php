@@ -9,6 +9,8 @@ use VmEngine\SynAuth\Notifications\SendOtpCode;
 
 class TwoFactorService
 {
+    public function __construct(protected AuthService $authService) {}
+
     /**
      * Enable two-factor authentication for user.
      */
@@ -46,12 +48,11 @@ class TwoFactorService
         $user->notify(new SendOtpCode($otpCode, $otpExpiry));
 
         // Log activity
-        app(ActivityLogService::class)->log(
-            user: $user,
-            action: '2fa_enable_requested',
-            module: 'auth',
-            feature: '2fa',
-            description: 'Two-factor authentication enable requested'
+        $this->authService->logActivity(
+            $user->id,
+            '2fa_enable_requested',
+            'Two-factor authentication enable requested',
+            '2fa'
         );
 
         return [
@@ -103,12 +104,11 @@ class TwoFactorService
         ]);
 
         // Log activity
-        app(ActivityLogService::class)->log(
-            user: $user,
-            action: '2fa_enabled',
-            module: 'auth',
-            feature: '2fa',
-            description: 'Two-factor authentication enabled successfully'
+        $this->authService->logActivity(
+            $user->id,
+            '2fa_enabled',
+            'Two-factor authentication enabled successfully',
+            '2fa'
         );
 
         return [
@@ -157,12 +157,11 @@ class TwoFactorService
         ]);
 
         // Log activity
-        app(ActivityLogService::class)->log(
-            user: $user,
-            action: '2fa_disabled',
-            module: 'auth',
-            feature: '2fa',
-            description: 'Two-factor authentication disabled'
+        $this->authService->logActivity(
+            $user->id,
+            '2fa_disabled',
+            'Two-factor authentication disabled',
+            '2fa'
         );
 
         return [

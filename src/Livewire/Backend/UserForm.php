@@ -59,7 +59,7 @@ class UserForm extends Component
             'min:1',
             function ($attribute, $value, $fail) {
                 $actor = auth()->user();
-                $actorRoleHighestLevel = $actor->highestRole()?->level ?? 99;
+                $actorRoleHighestLevel = $actor->highestRole()->level ?? 99;
                 $selectedRoleHighestLevel = Role::whereIn('id', $value)->min('level');
                 if ($actorRoleHighestLevel > $selectedRoleHighestLevel) {
                     $fail(__('synauth::users.validation.roles_invalid_level'));

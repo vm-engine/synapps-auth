@@ -23,7 +23,8 @@
       "Bash(git -C /media/adods/Data/Herd/synapse/packages/synapps-auth log --oneline --since=\"2025-01-01\")",
       "Bash(git -C /media/adods/Data/Herd/synapse/packages/synapps-auth diff --stat)",
       "Bash(git -C /media/adods/Data/Herd/synapse/packages/synapps-auth diff src/Models/User.php src/Models/Role.php src/Livewire/Backend/UserList.php src/Livewire/Backend/RoleList.php)",
-      "Bash(git -C /media/adods/Data/Herd/synapse/packages/synapps-auth diff lang/en/users.php lang/en/roles.php)"
+      "Bash(git -C /media/adods/Data/Herd/synapse/packages/synapps-auth diff lang/en/users.php lang/en/roles.php)",
+      "Bash(../../vendor/bin/phpstan analyse:*)"
     ]
   },
   "enableAllProjectMcpServers": true,

@@ -1,11 +1,11 @@
-<div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+<div class="flex min-h-screen items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
     <div class="w-full max-w-md">
         <form wire:submit="register">
             <div class="card">
                 <div class="card-body">
                     {{-- Header --}}
-                    <div class="text-center mb-6">
-                        <h2 class="text-2xl font-bold mb-2">
+                    <div class="mb-6 text-center">
+                        <h2 class="mb-2 text-2xl font-bold">
                             {{ __('synauth::auth.register.title') }}
                         </h2>
                         <p class="text-sm">
@@ -22,10 +22,10 @@
 
                     @if ($errorMessage)
                         <x-synapse-alert
+                            class="mb-4"
                             type="danger"
                             :title="__('synauth::auth.register.error_title')"
                             :message="$errorMessage"
-                            class="mb-4"
                         />
                     @endif
 
@@ -79,11 +79,12 @@
                     <div class="form-box required">
                         <label for="password">
                             {{ __('synauth::auth.register.password') }}
-                            <span class="has-tooltip group inline-block ml-1 cursor-help">
+                            <span class="has-tooltip group ml-1 inline-block cursor-help">
                                 <span class="fa-solid fa-circle-info text-primary"></span>
                                 <span class="tooltip w-64">
-                                    <strong class="block mb-1">{{ __('synauth::auth.register.password_requirements') }}</strong>
-                                    <ul class="space-y-0.5 list-disc list-inside text-xs">
+                                    <strong
+                                        class="mb-1 block">{{ __('synauth::auth.register.password_requirements') }}</strong>
+                                    <ul class="list-inside list-disc space-y-0.5 text-xs">
                                         <li>{{ __('synauth::auth.register.password_min_length') }}</li>
                                         <li>{{ __('synauth::auth.register.password_uppercase') }}</li>
                                         <li>{{ __('synauth::auth.register.password_lowercase') }}</li>
@@ -110,7 +111,8 @@
 
                     {{-- Confirm Password Field --}}
                     <div class="form-box required">
-                        <label for="password_confirmation">{{ __('synauth::auth.register.password_confirmation') }}</label>
+                        <label
+                            for="password_confirmation">{{ __('synauth::auth.register.password_confirmation') }}</label>
                         <x-synapse-password
                             class="@error('password_confirmation') has-error @enderror"
                             id="password_confirmation"
@@ -126,6 +128,9 @@
                         @enderror
                     </div>
 
+                    {{-- reCAPTCHA Widget --}}
+                    <x-synauth-recaptcha-widget page="register" />
+
                     {{-- Submit Button --}}
                     <div class="form-box">
                         <button
@@ -137,24 +142,31 @@
                                 <span class="fa-solid fa-user-plus"></span> {{ __('synauth::auth.register.submit') }}
                             </span>
                             <span wire:loading>
-                                <span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::auth.register.submitting') }}
+                                <span class="fa-solid fa-spinner fa-spin"></span>
+                                {{ __('synauth::auth.register.submitting') }}
                             </span>
                         </button>
                     </div>
 
                     {{-- Terms Notice --}}
-                    <p class="text-xs text-center mt-4">
+                    <p class="mt-4 text-center text-xs">
                         {{ __('synauth::auth.register.terms_notice') }}
-                        <a href="#" class="text-primary hover:underline">{{ __('synauth::auth.register.terms_link') }}</a>
+                        <a
+                            class="text-primary hover:underline"
+                            href="#"
+                        >{{ __('synauth::auth.register.terms_link') }}</a>
                         and
-                        <a href="#" class="text-primary hover:underline">{{ __('synauth::auth.register.privacy_link') }}</a>
+                        <a
+                            class="text-primary hover:underline"
+                            href="#"
+                        >{{ __('synauth::auth.register.privacy_link') }}</a>
                     </p>
 
                     {{-- Email Verification Link --}}
                     @if (config('synapps.auth.features.email_verification', false))
-                        <div class="text-center mt-4">
+                        <div class="mt-4 text-center">
                             <a
-                                class="text-sm text-primary hover:underline"
+                                class="text-primary text-sm hover:underline"
                                 href="{{ route('auth.verification.notice') }}"
                                 wire:navigate
                             >

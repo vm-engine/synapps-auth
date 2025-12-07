@@ -1,12 +1,12 @@
-<div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+<div class="flex min-h-screen items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
     <div class="w-full max-w-md">
         @if (!$requires2FA)
             <form wire:submit="login">
                 <div class="card">
                     <div class="card-body">
                         {{-- Standard Login Form --}}
-                        <div class="text-center mb-6">
-                            <h2 class="text-2xl font-bold mb-2">
+                        <div class="mb-6 text-center">
+                            <h2 class="mb-2 text-2xl font-bold">
                                 {{ __('synauth::auth.login.title') }}
                             </h2>
                             <p class="text-sm">
@@ -88,9 +88,12 @@
                             @enderror
                         </div>
 
+                        {{-- reCAPTCHA Widget --}}
+                        <x-synauth-recaptcha-widget page="login" />
+
                         <div class="form-box">
                             <label
-                                class="flex items-center cursor-pointer"
+                                class="flex cursor-pointer items-center"
                                 for="remember"
                             >
                                 <input
@@ -117,11 +120,11 @@
                             </button>
                         </div>
 
-                        <div class="text-center mt-4 space-y-2">
+                        <div class="mt-4 space-y-2 text-center">
                             @if (config('synapps.auth.features.password_reset', true))
                                 <div>
                                     <a
-                                        class="text-sm text-primary hover:underline"
+                                        class="text-primary text-sm hover:underline"
                                         href="{{ route('auth.password.request') }}"
                                         wire:navigate
                                     >
@@ -133,7 +136,7 @@
                             @if (config('synapps.auth.features.email_verification', false))
                                 <div>
                                     <a
-                                        class="text-sm text-primary hover:underline"
+                                        class="text-primary text-sm hover:underline"
                                         href="{{ route('auth.verification.notice') }}"
                                         wire:navigate
                                     >
@@ -150,8 +153,8 @@
             <div class="card">
                 <div class="card-body">
                     {{-- 2FA Verification Form --}}
-                    <div class="text-center mb-6">
-                        <h2 class="text-2xl font-bold mb-2">
+                    <div class="mb-6 text-center">
+                        <h2 class="mb-2 text-2xl font-bold">
                             {{ __('synauth::auth.2fa.title') }}
                         </h2>
                         <p class="text-sm">
@@ -180,7 +183,7 @@
                         <div class="form-box required">
                             <label for="twoFactorCode">{{ __('synauth::auth.2fa.code') }}</label>
                             <input
-                                class="form-input text-center text-2xl font-bold tracking-widest @error('twoFactorCode') has-error @enderror"
+                                class="form-input @error('twoFactorCode') has-error @enderror text-center text-2xl font-bold tracking-widest"
                                 id="twoFactorCode"
                                 name="twoFactorCode"
                                 type="text"
@@ -217,9 +220,9 @@
                             </button>
                         </div>
 
-                        <div class="text-center mt-4">
+                        <div class="mt-4 text-center">
                             <button
-                                class="text-sm text-primary hover:underline"
+                                class="text-primary text-sm hover:underline"
                                 type="button"
                                 wire:click="resendOtp"
                                 wire:loading.attr="disabled"

@@ -14,6 +14,34 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
 use VmEngine\Synapse\Traits\WithDeleteToken;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property string|null $avatar
+ * @property string $password
+ * @property string|null $pending_email
+ * @property string|null $email_change_token
+ * @property \Illuminate\Support\Carbon|null $email_change_requested_at
+ * @property \Illuminate\Support\Carbon|null $email_verified_at
+ * @property string|null $two_factor_secret
+ * @property bool $two_factor_enabled
+ * @property \Illuminate\Support\Carbon|null $two_factor_verified_at
+ * @property \Illuminate\Support\Carbon|null $blocked_until
+ * @property int $failed_login_attempts
+ * @property \Illuminate\Support\Carbon|null $last_failed_login_at
+ * @property int $status
+ * @property \Illuminate\Support\Carbon|null $status_changed_at
+ * @property int|null $status_changed_by
+ * @property string|null $status_reason
+ * @property string|null $remember_token
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read string $avatar_url
+ * @property-read string $initials
+ *
+ * @mixin \Illuminate\Database\Eloquent\Builder
+ */
 class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory;

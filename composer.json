@@ -1,7 +1,7 @@
 {
     "name": "vm-engine/synapps-auth",
     "description": "Advanced authentication package for Laravel 12 applications built on the Synapse modular architecture. Provides comprehensive authentication, authorization, 2FA, ACL, and role-based permission management.",
-    "version": "1.0.5",
+    "version": "1.1.0",
     "type": "synapse-module",
     "keywords": [
         "laravel",
@@ -29,9 +29,10 @@
         "vm-engine/synapse": "@dev"
     },
     "require-dev": {
+        "larastan/larastan": "^3.8",
+        "laravel/pint": "^1.0",
         "pestphp/pest": "^4.0",
-        "pestphp/pest-plugin-laravel": "^4.0",
-        "laravel/pint": "^1.0"
+        "pestphp/pest-plugin-laravel": "^4.0"
     },
     "autoload": {
         "psr-4": {

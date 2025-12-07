@@ -11,6 +11,21 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use VmEngine\SynAuth\Database\Factories\RolePermissionFactory;
 
+/**
+ * @property int $id
+ * @property int $role_id
+ * @property string $module_slug
+ * @property string $feature_slug
+ * @property string|null $sub_feature_slug
+ * @property bool $can_create
+ * @property bool $can_read
+ * @property bool $can_update
+ * @property bool $can_delete
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ *
+ * @mixin \Illuminate\Database\Eloquent\Builder
+ */
 #[UseFactory(RolePermissionFactory::class)]
 class RolePermission extends Model
 {

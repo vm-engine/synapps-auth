@@ -44,7 +44,9 @@ class ActivityLogViewer extends Component
     public function mount(): void
     {
         // Check if user has permission to view activity logs
-        if (! auth()->user()->can('auth.activity_log.read')) {
+        /** @var \VmEngine\SynAuth\Models\User $user */
+        $user = auth()->user();
+        if (! $user->can('auth.activity_log.read')) {
             session()->flash('error', __('synauth::activity.messages.no_permission'));
             $this->redirectRoute('backend.home.dashboard', navigate: true);
         }
@@ -103,7 +105,7 @@ class ActivityLogViewer extends Component
         // CSV rows
         foreach ($activities as $activity) {
             fputcsv($handle, [
-                $activity->user?->name ?? 'System',
+                $activity->user->name ?? 'System',
                 $activity->action,
                 $activity->module ?? '-',
                 $activity->feature ?? '-',
@@ -129,7 +131,9 @@ class ActivityLogViewer extends Component
     public function searchUser($search, UserService $userService)
     {
         // Check permission
-        if (! auth()->user()?->can('auth.activity_log.read')) {
+        /** @var \VmEngine\SynAuth\Models\User|null $user */
+        $user = auth()->user();
+        if (! $user?->can('auth.activity_log.read')) {
             return response()->json(['results' => []], 403);
         }
 

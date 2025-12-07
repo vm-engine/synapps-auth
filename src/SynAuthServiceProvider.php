@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+use VmEngine\SynAuth\Components\RecaptchaWidget;
 use VmEngine\SynAuth\Console\Commands\SynAuthDevUser;
 use VmEngine\SynAuth\Console\Commands\SynAuthInstall;
 use VmEngine\SynAuth\Http\Middleware\Authenticate;
@@ -22,6 +23,7 @@ use VmEngine\SynAuth\Livewire\Backend\RoleCreate;
 use VmEngine\SynAuth\Livewire\Backend\RoleEdit;
 use VmEngine\SynAuth\Livewire\Backend\RoleList;
 use VmEngine\SynAuth\Livewire\Backend\RolePermissions;
+use VmEngine\SynAuth\Livewire\Backend\Settings;
 use VmEngine\SynAuth\Livewire\Backend\UserForm;
 use VmEngine\SynAuth\Livewire\Backend\UserList;
 use VmEngine\SynAuth\Livewire\ForgotPassword;
@@ -54,7 +56,11 @@ class SynAuthServiceProvider extends ServiceProvider
         // Configure guest middleware redirect
         $this->configureGuestRedirect();
 
+        // Register Livewire Full Page Components
         $this->registerLivewireComponents();
+
+        // Register Laravel Components
+        $this->registerLaravelComponents();
 
         // Register custom middleware
         $this->registerMiddleware();
@@ -110,6 +116,14 @@ class SynAuthServiceProvider extends ServiceProvider
         Livewire::component('synauth::profile.edit-profile', EditProfile::class);
         Livewire::component('synauth::profile.security', Security::class);
         Livewire::component('synauth::profile.activity-log', ActivityLog::class);
+
+        // Settings
+        Livewire::component('synauth::backend.settings', Settings::class);
+    }
+
+    protected function registerLaravelComponents()
+    {
+        Blade::component('synauth-recaptcha-widget', RecaptchaWidget::class);
     }
 
     /**
@@ -168,7 +182,10 @@ class SynAuthServiceProvider extends ServiceProvider
                 return false;
             }
 
-            return auth()->user()->can($permission);
+            /** @var \VmEngine\SynAuth\Models\User $user */
+            $user = auth()->user();
+
+            return $user->can($permission);
         });
 
         // @hasRole('role')
@@ -177,7 +194,10 @@ class SynAuthServiceProvider extends ServiceProvider
                 return false;
             }
 
-            return auth()->user()->hasRole($role);
+            /** @var \VmEngine\SynAuth\Models\User $user */
+            $user = auth()->user();
+
+            return $user->hasRole($role);
         });
 
         // @isDev - Check if user is dev/superuser
@@ -186,7 +206,10 @@ class SynAuthServiceProvider extends ServiceProvider
                 return false;
             }
 
-            return auth()->user()->isDev();
+            /** @var \VmEngine\SynAuth\Models\User $user */
+            $user = auth()->user();
+
+            return $user->isDev();
         });
 
         // @isActive - Check if user is active
@@ -195,7 +218,10 @@ class SynAuthServiceProvider extends ServiceProvider
                 return false;
             }
 
-            return auth()->user()->isActive();
+            /** @var \VmEngine\SynAuth\Models\User $user */
+            $user = auth()->user();
+
+            return $user->isActive();
         });
 
         // @isBanned - Check if user is banned
@@ -204,7 +230,10 @@ class SynAuthServiceProvider extends ServiceProvider
                 return false;
             }
 
-            return auth()->user()->isBanned();
+            /** @var \VmEngine\SynAuth\Models\User $user */
+            $user = auth()->user();
+
+            return $user->isBanned();
         });
 
         // @isBlocked - Check if user is temporarily blocked
@@ -213,7 +242,10 @@ class SynAuthServiceProvider extends ServiceProvider
                 return false;
             }
 
-            return auth()->user()->isBlocked();
+            /** @var \VmEngine\SynAuth\Models\User $user */
+            $user = auth()->user();
+
+            return $user->isBlocked();
         });
 
         // @emailVerified - Check if user's email is verified
@@ -222,7 +254,10 @@ class SynAuthServiceProvider extends ServiceProvider
                 return false;
             }
 
-            return auth()->user()->hasVerifiedEmail();
+            /** @var \VmEngine\SynAuth\Models\User $user */
+            $user = auth()->user();
+
+            return $user->hasVerifiedEmail();
         });
 
         // @has2FA - Check if user has 2FA enabled
@@ -231,7 +266,10 @@ class SynAuthServiceProvider extends ServiceProvider
                 return false;
             }
 
-            return auth()->user()->two_factor_enabled;
+            /** @var \VmEngine\SynAuth\Models\User $user */
+            $user = auth()->user();
+
+            return $user->two_factor_enabled;
         });
     }
 

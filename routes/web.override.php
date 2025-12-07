@@ -47,9 +47,6 @@ Route::group(['prefix' => $prefix, 'middleware' => ['guest']], function () {
 
 // Authenticated routes
 Route::group(['middleware' => ['auth']], function () {
-    Route::get('/', function () {
-        return redirect()->route(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true));
-    });
     // Profile management routes
     Route::get('/profile', EditProfile::class)->name('profile.edit');
     Route::get('/profile/security', Security::class)->name('profile.security');

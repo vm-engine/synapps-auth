@@ -83,7 +83,7 @@ class EditProfile extends Component
         }
 
         try {
-            $avatarWasUploaded = isset($data['avatar']) && $data['avatar'];
+            $avatarWasUploaded = isset($data['avatar']);
 
             $userService->updateProfile($user, $data);
 

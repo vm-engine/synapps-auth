@@ -1,0 +1,93 @@
+@props(['page', 'action' => null])
+
+@php
+    $recaptchaService = app(\VmEngine\SynAuth\Services\RecaptchaService::class);
+    $isEnabled = $recaptchaService->isEnabledForPage($page);
+    $version = $recaptchaService->getVersion();
+    $siteKey = $recaptchaService->getSiteKey();
+    $action = $action ?? $page;
+@endphp
+
+@if ($isEnabled && $siteKey)
+    @if ($version === 'v2')
+        {{-- reCAPTCHA v2 Checkbox --}}
+        <div class="form-box">
+            <div
+                class="g-recaptcha"
+                data-sitekey="{{ $siteKey }}"
+                data-callback="onRecaptchaSuccess_{{ $page }}"
+                data-expired-callback="onRecaptchaExpired_{{ $page }}"
+                wire:ignore
+            ></div>
+            <input
+                id="recaptcha-token-{{ $page }}"
+                name="recaptcha_token"
+                type="hidden"
+                wire:model="recaptchaToken"
+                wire:ignore
+            />
+            @error('recaptchaToken')
+                <p class="form-error-message">{{ $message }}</p>
+            @enderror
+        </div>
+
+        @once
+            @push('scripts')
+                <script
+                    src="https://www.google.com/recaptcha/api.js"
+                    async
+                    defer
+                ></script>
+                <script>
+                    function onRecaptchaSuccess_{{ $page }}(token) {
+                        const input = document.getElementById('recaptcha-token-{{ $page }}');
+                        if (input) {
+                            input.value = token;
+                            input.dispatchEvent(new Event('input'));
+                        }
+                    }
+
+                    function onRecaptchaExpired_{{ $page }}() {
+                        const input = document.getElementById('recaptcha-token-{{ $page }}');
+                        if (input) {
+                            input.value = '';
+                            input.dispatchEvent(new Event('input'));
+                        }
+                    }
+                </script>
+            @endpush
+        @endonce
+    @else
+        {{-- reCAPTCHA v3 Invisible --}}
+        <input
+            id="recaptcha-token-{{ $page }}"
+            name="recaptcha_token"
+            type="hidden"
+            wire:model="recaptchaToken"
+            wire:ignore
+        />
+
+        @once
+            @push('scripts')
+                <script src="https://www.google.com/recaptcha/api.js?render={{ $siteKey }}"></script>
+                <script>
+                    document.addEventListener('DOMContentLoaded', function() {
+                        grecaptcha.ready(function() {
+                            // Generate token on page load
+                            grecaptcha.execute('{{ $siteKey }}', {
+                                    action: '{{ $action }}'
+                                })
+                                .then(function(token) {
+                                    const input = document.getElementById('recaptcha-token-{{ $page }}');
+                                    if (input) {
+                                        input.value = token;
+                                        input.dispatchEvent(new Event('input'));
+                                    }
+                                });
+                        });
+                    });
+                </script>
+            @endpush
+        @endonce
+    @endif
+@endif

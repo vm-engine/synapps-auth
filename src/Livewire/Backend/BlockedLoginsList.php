@@ -32,7 +32,9 @@ class BlockedLoginsList extends Component
     public function mount(): void
     {
         // Check if user has permission to view blocked logins (dev only)
-        if (! auth()->user()->isDev()) {
+        /** @var \VmEngine\SynAuth\Models\User $user */
+        $user = auth()->user();
+        if (! $user->isDev()) {
             session()->flash('error', __('synauth::blocked_logins.messages.dev_only'));
             $this->redirectRoute('backend.home.dashboard', navigate: true);
         }
@@ -62,6 +64,7 @@ class BlockedLoginsList extends Component
     public function unblockUser(int $userId): void
     {
         try {
+            /** @var \VmEngine\SynAuth\Models\User $user */
             $user = User::findOrFail($userId);
 
             if (! $user->isBlocked()) {
@@ -83,7 +86,9 @@ class BlockedLoginsList extends Component
             ]);
 
             // Log activity
-            auth()->user()->activities()->create([
+            /** @var \VmEngine\SynAuth\Models\User $currentUser */
+            $currentUser = auth()->user();
+            $currentUser->activities()->create([
                 'action' => 'user.unblocked',
                 'module' => 'auth',
                 'feature' => 'blocked_logins',
@@ -109,6 +114,7 @@ class BlockedLoginsList extends Component
     public function resetFailedAttempts(int $userId): void
     {
         try {
+            /** @var \VmEngine\SynAuth\Models\User $user */
             $user = User::findOrFail($userId);
 
             if ($user->failed_login_attempts === 0) {
@@ -131,7 +137,9 @@ class BlockedLoginsList extends Component
             ]);
 
             // Log activity
-            auth()->user()->activities()->create([
+            /** @var \VmEngine\SynAuth\Models\User $currentUser */
+            $currentUser = auth()->user();
+            $currentUser->activities()->create([
                 'action' => 'user.failed_attempts_reset',
                 'module' => 'auth',
                 'feature' => 'blocked_logins',

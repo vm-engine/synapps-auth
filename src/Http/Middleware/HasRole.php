@@ -9,6 +9,7 @@ class HasRole
      */
     public function handle($request, \Closure $next, $roles)
     {
+        /** @var \VmEngine\SynAuth\Models\User|null $user */
         $user = auth()->user();
 
         if (! $user) {

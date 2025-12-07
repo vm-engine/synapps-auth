@@ -66,9 +66,15 @@ class SynAuthDevUser extends Command
             validate: fn ($value) => strlen($value) >= 8 ? null : 'Password must be at least 8 characters',
         );
 
+        $this->components->info('Seeding');
+        $this->callSilently('db:seed', [
+            '--class' => '\\VmEngine\\SynAuth\\Database\\Seeders\\SynAuthSeeder',
+        ]);
+
         // Create dev user
         $this->components->info('Creating dev user...');
 
+        /** @var \VmEngine\SynAuth\Models\User $devUser */
         $devUser = User::create([
             'name' => $devName,
             'email' => $devEmail,
@@ -78,6 +84,7 @@ class SynAuthDevUser extends Command
         $devUser->save();
 
         // Assign dev role
+        /** @var \VmEngine\SynAuth\Models\Role|null $devRole */
         $devRole = Role::where('slug', 'dev')->first();
         if ($devRole) {
             $devUser->roles()->attach($devRole->id);

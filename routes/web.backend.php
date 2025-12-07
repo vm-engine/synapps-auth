@@ -10,6 +10,7 @@ use VmEngine\SynAuth\Livewire\Backend\RoleCreate;
 use VmEngine\SynAuth\Livewire\Backend\RoleEdit;
 use VmEngine\SynAuth\Livewire\Backend\RoleList;
 use VmEngine\SynAuth\Livewire\Backend\RolePermissions;
+use VmEngine\SynAuth\Livewire\Backend\Settings;
 use VmEngine\SynAuth\Livewire\Backend\UserForm;
 use VmEngine\SynAuth\Livewire\Backend\UserList;
 
@@ -53,6 +54,10 @@ Route::group([], function () {
     Route::get('/blocked-logins', BlockedLoginsList::class)
         ->name('blocked_logins.index')
         ->middleware('can-access:auth.activity_log.read');
+
+    // Settings
+    Route::get('/settings', Settings::class)->name('settings.index')
+        ->middleware('can-access:auth.settings.update');
 
     Route::post('/logout', LogoutController::class)->name('logout');
 });

@@ -41,7 +41,9 @@ class RoleCreate extends Component
     public function mount(RoleService $roleService): void
     {
         // Check permission
-        if (! $roleService->canManage(auth()->user())) {
+        /** @var \VmEngine\SynAuth\Models\User|null $user */
+        $user = auth()->user();
+        if (! $roleService->canManage($user)) {
             session()->flash('error', __('synauth::roles.messages.no_permission_create'));
             $this->redirectRoute('backend.auth.roles.index', navigate: true);
         }
@@ -52,6 +54,7 @@ class RoleCreate extends Component
         $this->validate();
 
         try {
+            /** @var \VmEngine\SynAuth\Models\Role $role */
             $role = Role::create([
                 'name' => $this->name,
                 'slug' => $this->slug,
@@ -62,6 +65,7 @@ class RoleCreate extends Component
 
             // If role is based on another, copy its permissions
             if ($this->based_on_id) {
+                /** @var \VmEngine\SynAuth\Models\Role|null $parentRole */
                 $parentRole = Role::find($this->based_on_id);
                 if ($parentRole) {
                     $permissions = $parentRole->permissions()->get();

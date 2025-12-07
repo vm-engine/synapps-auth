@@ -8,7 +8,9 @@ use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use VmEngine\SynAuth\Rules\RecaptchaRule;
 use VmEngine\SynAuth\Services\AuthService;
+use VmEngine\SynAuth\Services\RecaptchaService;
 
 #[Layout('synauth::layouts.guest')]
 #[Title('Login')]
@@ -32,6 +34,8 @@ class Login extends Component
 
     public ?string $resendMessage = null;
 
+    public string $recaptchaToken = '';
+
     public function mount(): void
     {
         // Redirect if already authenticated
@@ -43,12 +47,25 @@ class Login extends Component
     /**
      * Attempt to log the user in.
      */
-    public function login(AuthService $authService): void
+    public function login(AuthService $authService, RecaptchaService $recaptchaService): void
     {
-        $this->validate([
+        $rules = [
             'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string'],
-        ]);
+        ];
+
+        // Add reCAPTCHA validation if enabled
+        if ($recaptchaService->isEnabledForPage('login')) {
+            $rules['recaptchaToken'] = [
+                'required',
+                new RecaptchaRule($recaptchaService, 'login'),
+            ];
+        }
+
+        $this->validate($rules);
+
+        // Reset reCAPTCHA token after validation
+        $this->recaptchaToken = '';
 
         $this->errorMessage = null;
         $this->attemptsRemaining = null;

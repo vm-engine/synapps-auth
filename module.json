@@ -71,6 +71,14 @@
                     "class": "",
                     "icon": "fa-solid fa-ban",
                     "acl": "auth.activity_log"
+                },
+                "settings": {
+                    "id": "settings",
+                    "name": "__auth::menu.be.settings",
+                    "route": "auth.settings.index",
+                    "class": "",
+                    "icon": "fa-solid fa-gear",
+                    "acl": "auth.settings"
                 }
             }
         }

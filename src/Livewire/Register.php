@@ -9,7 +9,9 @@ use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use VmEngine\SynAuth\Rules\RecaptchaRule;
 use VmEngine\SynAuth\Services\AuthService;
+use VmEngine\SynAuth\Services\RecaptchaService;
 
 #[Layout('synauth::layouts.guest')]
 #[Title('Register')]
@@ -27,6 +29,8 @@ class Register extends Component
 
     public ?string $errorMessage = null;
 
+    public string $recaptchaToken = '';
+
     public function mount(): void
     {
         // Redirect if already authenticated
@@ -43,9 +47,9 @@ class Register extends Component
     /**
      * Handle user registration.
      */
-    public function register(AuthService $authService): void
+    public function register(AuthService $authService, RecaptchaService $recaptchaService): void
     {
-        $this->validate([
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => [
@@ -57,7 +61,20 @@ class Register extends Component
                     ->numbers()
                     ->symbols(),
             ],
-        ]);
+        ];
+
+        // Add reCAPTCHA validation if enabled
+        if ($recaptchaService->isEnabledForPage('register')) {
+            $rules['recaptchaToken'] = [
+                'required',
+                new RecaptchaRule($recaptchaService, 'register'),
+            ];
+        }
+
+        $this->validate($rules);
+
+        // Reset reCAPTCHA token after validation
+        $this->recaptchaToken = '';
 
         $this->errorMessage = null;
 

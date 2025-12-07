@@ -9,6 +9,7 @@ class Permission
      */
     public function handle($request, \Closure $next, $acl)
     {
+        /** @var \VmEngine\SynAuth\Models\User|null $user */
         $user = auth()->user();
 
         if (! $user) {

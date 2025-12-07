@@ -14,7 +14,7 @@ class VerifyEmail
         if ($result['success']) {
             session()->flash('success', $result['message']);
 
-            return redirect()->backend_route(config('synapps.auth.routes.after_login'));
+            return redirect(backend_route(config('synapps.auth.routes.after_login')));
         }
 
         session()->flash('error', $result['message']);

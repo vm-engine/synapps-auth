@@ -23,5 +23,6 @@ return [
         'roles' => 'Roles',
         'activity_log' => 'Activity Log',
         'blocked_logins' => 'Blocked Logins',
+        'settings' => 'Settings',
     ],
 ];
