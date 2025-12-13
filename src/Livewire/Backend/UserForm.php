@@ -26,6 +26,8 @@ class UserForm extends Component
 
     public string $email = '';
 
+    public string $username = '';
+
     public string $password = '';
 
     public string $password_confirmation = '';
@@ -42,6 +44,8 @@ class UserForm extends Component
 
     public function rules()
     {
+        $mode = config('synapps.auth.login_credential', 'email');
+
         $rules = [
             'name' => 'required|string|max:255',
             'email' => [
@@ -55,6 +59,16 @@ class UserForm extends Component
             'email_verified' => 'boolean',
             'two_factor_enabled' => 'boolean',
         ];
+
+        // Add username validation if required by mode
+        if (in_array($mode, ['username', 'both'], true)) {
+            $rules['username'] = [
+                'required',
+                'string',
+                new \VmEngine\SynAuth\Rules\UsernameRule(),
+                'unique:users,username'.($this->userId ? ','.$this->userId : ''),
+            ];
+        }
 
         // Merge extension validation rules
         $extensionRules = SynAuthExtension::getValidationRules(static::class);
@@ -104,6 +118,8 @@ class UserForm extends Component
             'email.required' => __('synauth::users.validation.email_required'),
             'email.email' => __('synauth::users.validation.email_invalid'),
             'email.unique' => __('synauth::users.validation.email_unique'),
+            'username.required' => __('synauth::users.validation.username_required'),
+            'username.unique' => __('synauth::users.validation.username_unique'),
             'password.required' => __('synauth::users.validation.password_required'),
             'password.confirmed' => __('synauth::users.validation.password_confirmed'),
             'roles.required' => __('synauth::users.validation.roles_required'),
@@ -153,6 +169,7 @@ class UserForm extends Component
             // Populate form fields
             $this->name = $this->user->name;
             $this->email = $this->user->email;
+            $this->username = $this->user->username ?? '';
             $this->roles = $this->user->roles->pluck('id')->toArray();
             $this->status = $this->user->status;
             $this->email_verified = $this->user->email_verified_at !== null;
@@ -181,6 +198,11 @@ class UserForm extends Component
                 'email_verified' => $this->email_verified,
                 'two_factor_enabled' => $this->two_factor_enabled,
             ];
+
+            // Add username if provided
+            if (! empty($this->username)) {
+                $data['username'] = $this->username;
+            }
 
             // Add password if provided
             if (! empty($this->password)) {

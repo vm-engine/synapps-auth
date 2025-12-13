@@ -25,6 +25,8 @@ class Register extends Component
 
     public string $email = '';
 
+    public string $username = '';
+
     public string $password = '';
 
     public string $password_confirmation = '';
@@ -53,6 +55,8 @@ class Register extends Component
      */
     public function register(AuthService $authService, RecaptchaService $recaptchaService): void
     {
+        $mode = config('synapps.auth.login_credential', 'email');
+
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
@@ -66,6 +70,16 @@ class Register extends Component
                     ->symbols(),
             ],
         ];
+
+        // Add username validation if required by mode
+        if (in_array($mode, ['username', 'both'], true)) {
+            $rules['username'] = [
+                'required',
+                'string',
+                new \VmEngine\SynAuth\Rules\UsernameRule(),
+                'unique:users,username',
+            ];
+        }
 
         // Merge extension validation rules
         $extensionRules = SynAuthExtension::getValidationRules(static::class);
@@ -94,6 +108,11 @@ class Register extends Component
             'email' => $this->email,
             'password' => $this->password,
         ];
+
+        // Add username if provided
+        if (! empty($this->username)) {
+            $data['username'] = $this->username;
+        }
 
         // Merge extension data
         $data = array_merge($data, $this->getExtensionData());

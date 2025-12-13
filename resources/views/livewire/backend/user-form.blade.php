@@ -69,6 +69,37 @@
                         @enderror
                     </div>
 
+                    <!-- Username (Conditional) -->
+                    @php
+                        $loginMode = config('synapps.auth.login_credential', 'email');
+                        $usernameRequired = in_array($loginMode, ['username', 'both']);
+                        $minLength = config('synapps.auth.username.min_length', 3);
+                        $maxLength = config('synapps.auth.username.max_length', 20);
+                    @endphp
+
+                    @if($usernameRequired)
+                        <div class="form-box {{ $loginMode === 'username' ? 'required' : '' }}">
+                            <label for="username">{{ __('synauth::users.form.username') }}</label>
+                            <div class="input-group">
+                                <input
+                                    class="form-input @error('username') has-error @enderror"
+                                    id="username"
+                                    name="username"
+                                    type="text"
+                                    placeholder="{{ __('synauth::users.form.username_placeholder') }}"
+                                    wire:model="username"
+                                    @if ($isDevUser) disabled @endif
+                                >
+                            </div>
+                            <p class="form-hint">
+                                {{ __('synauth::users.form.username_help', ['min' => $minLength, 'max' => $maxLength]) }}
+                            </p>
+                            @error('username')
+                                <p class="form-error-message">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endif
+
                     <!-- Password -->
                     <div class="form-box {{ !$isEditMode ? 'required' : '' }}">
                         <label for="password">

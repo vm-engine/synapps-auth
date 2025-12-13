@@ -20,6 +20,7 @@ use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
  * @property int $id
  * @property string $name
  * @property string $email
+ * @property string|null $username
  * @property string|null $avatar
  * @property string $password
  * @property string|null $pending_email
@@ -77,6 +78,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $fillable = [
         'name',
         'email',
+        'username',
         'avatar',
         'password',
         'pending_email',
@@ -325,6 +327,22 @@ class User extends Authenticatable implements MustVerifyEmail
     public function setPasswordAttribute(string $value): void
     {
         $this->attributes['password'] = Hash::needsRehash($value) ? Hash::make($value) : $value;
+    }
+
+    /**
+     * Set the username attribute (stored as lowercase).
+     */
+    public function setUsernameAttribute(?string $value): void
+    {
+        $this->attributes['username'] = $value ? strtolower($value) : null;
+    }
+
+    /**
+     * Scope a query to find user by username (case-insensitive).
+     */
+    public function scopeByUsername($query, string $username)
+    {
+        return $query->whereRaw('LOWER(username) = ?', [strtolower($username)]);
     }
 
     /**

@@ -378,7 +378,8 @@ class UserList extends Component
         if (! empty($this->search) && strlen($this->search) >= 2) {
             $query->where(function ($q) {
                 $q->where('name', 'like', "%{$this->search}%")
-                    ->orWhere('email', 'like', "%{$this->search}%");
+                    ->orWhere('email', 'like', "%{$this->search}%")
+                    ->orWhere('username', 'like', "%{$this->search}%");
             });
         }
 

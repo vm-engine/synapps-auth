@@ -60,6 +60,15 @@ class SynAuthDevUser extends Command
             validate: fn ($value) => filter_var($value, FILTER_VALIDATE_EMAIL) ? null : 'Invalid email address',
         );
 
+        $devUsername = text(
+            label: 'Dev user username',
+            default: 'vmdev',
+            required: true,
+            validate: fn ($value) => preg_match('/^[a-zA-Z0-9_-]+$/', $value) && strlen($value) >= 3
+                ? null
+                : 'Username must be at least 3 characters and contain only letters, numbers, underscores, and dashes',
+        );
+
         $devPassword = password(
             label: 'Dev user password',
             required: true,
@@ -78,6 +87,7 @@ class SynAuthDevUser extends Command
         $devUser = User::create([
             'name' => $devName,
             'email' => $devEmail,
+            'username' => $devUsername,
             'password' => $devPassword,
         ]);
         $devUser->email_verified_at = now();

@@ -55,6 +55,34 @@
                         @enderror
                     </div>
 
+                    {{-- Username Field (Conditional) --}}
+                    @php
+                        $loginMode = config('synapps.auth.login_credential', 'email');
+                        $usernameRequired = in_array($loginMode, ['username', 'both']);
+                        $minLength = config('synapps.auth.username.min_length', 3);
+                        $maxLength = config('synapps.auth.username.max_length', 20);
+                    @endphp
+
+                    @if($usernameRequired)
+                        <div class="form-box {{ $loginMode === 'username' ? 'required' : '' }} mb-6">
+                            <label for="username">{{ __('synauth::profile.profile.username') }}</label>
+                            <input
+                                class="form-input @error('username') has-error @enderror"
+                                id="username"
+                                type="text"
+                                wire:model="username"
+                                placeholder="{{ __('synauth::profile.profile.username_placeholder') }}"
+                                {{ $loginMode === 'username' ? 'required' : '' }}
+                            />
+                            <p class="form-hint">
+                                {{ __('synauth::profile.profile.username_help', ['min' => $minLength, 'max' => $maxLength]) }}
+                            </p>
+                            @error('username')
+                                <p class="form-error-message">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endif
+
                     {{-- Email Field --}}
                     <div class="form-box required mb-6">
                         <label for="newEmail">{{ __('synauth::profile.profile.email') }}</label>

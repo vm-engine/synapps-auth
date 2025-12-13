@@ -6,7 +6,7 @@ return [
     'edit_user' => 'Edit User',
 
     // List page
-    'search_placeholder' => 'Search users by name or email...',
+    'search_placeholder' => 'Search users by name, email, or username...',
     'advanced_filter' => 'Advanced Filters',
     'filter_role' => 'Filter by Role',
     'filter_status' => 'Filter by Status',
@@ -18,6 +18,7 @@ return [
     // Table columns
     'name' => 'Name',
     'email' => 'Email',
+    'username' => 'Username',
     'roles' => 'Roles',
     'status_column' => 'Status',
     'email_verified' => 'Email Verified',
@@ -69,6 +70,9 @@ return [
         'name_placeholder' => 'Enter user\'s full name',
         'email' => 'Email Address',
         'email_placeholder' => 'user@example.com',
+        'username' => 'Username',
+        'username_placeholder' => 'Enter username',
+        'username_help' => ':min-:max characters, letters, numbers, underscores, and dashes only.',
         'password' => 'Password',
         'password_optional' => '(leave blank to keep current)',
         'password_placeholder' => 'Enter a strong password',
@@ -152,6 +156,8 @@ return [
         'email_required' => 'Email address is required.',
         'email_invalid' => 'Please enter a valid email address.',
         'email_unique' => 'This email address is already in use.',
+        'username_required' => 'Username is required.',
+        'username_unique' => 'This username is already taken.',
         'password_required' => 'Password is required.',
         'password_confirmed' => 'Password confirmation does not match.',
         'roles_required' => 'At least one role must be assigned.',

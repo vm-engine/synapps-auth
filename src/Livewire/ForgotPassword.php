@@ -14,7 +14,7 @@ use VmEngine\SynAuth\Services\AuthService;
 #[Title('Forgot Password')]
 class ForgotPassword extends Component
 {
-    public string $email = '';
+    public string $credential = '';
 
     public ?string $successMessage = null;
 
@@ -33,20 +33,39 @@ class ForgotPassword extends Component
      */
     public function sendResetLink(AuthService $authService): void
     {
-        $this->validate([
-            'email' => ['required', 'string', 'email', 'max:255'],
-        ]);
+        $mode = config('synapps.auth.login_credential', 'email');
+
+        $rules = [
+            'credential' => $this->getCredentialValidationRules($mode),
+        ];
+
+        $this->validate($rules);
 
         $this->successMessage = null;
         $this->errorMessage = null;
 
-        $result = $authService->sendResetLink($this->email);
+        $result = $authService->sendResetLink($this->credential);
 
         if ($result['success']) {
             $this->successMessage = $result['message'];
-            $this->email = '';
+            $this->credential = '';
         } else {
             $this->errorMessage = $result['message'];
+        }
+    }
+
+    /**
+     * Get validation rules for credential field based on mode.
+     */
+    protected function getCredentialValidationRules(string $mode): array
+    {
+        switch ($mode) {
+            case 'username':
+            case 'both':
+                return ['required', 'string', 'max:255'];
+            case 'email':
+            default:
+                return ['required', 'string', 'email', 'max:255'];
         }
     }
 

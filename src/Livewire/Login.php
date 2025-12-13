@@ -16,7 +16,7 @@ use VmEngine\SynAuth\Services\RecaptchaService;
 #[Title('Login')]
 class Login extends Component
 {
-    public string $email = '';
+    public string $credential = '';
 
     public string $password = '';
 
@@ -49,8 +49,10 @@ class Login extends Component
      */
     public function login(AuthService $authService, RecaptchaService $recaptchaService): void
     {
+        $mode = config('synapps.auth.login_credential', 'email');
+
         $rules = [
-            'email' => ['required', 'string', 'email', 'max:255'],
+            'credential' => $this->getCredentialValidationRules($mode),
             'password' => ['required', 'string'],
         ];
 
@@ -70,7 +72,7 @@ class Login extends Component
         $this->errorMessage = null;
         $this->attemptsRemaining = null;
 
-        $result = $authService->login($this->email, $this->password, $this->remember);
+        $result = $authService->login($this->credential, $this->password, $this->remember);
 
         if ($result['success']) {
             session()->flash('success', $result['message']);
@@ -164,6 +166,23 @@ class Login extends Component
         $this->errorMessage = null;
         $this->resendMessage = null;
         $this->password = '';
+    }
+
+    /**
+     * Get validation rules for credential field based on mode.
+     */
+    protected function getCredentialValidationRules(string $mode): array
+    {
+        switch ($mode) {
+            case 'email':
+                return ['required', 'string', 'email', 'max:255'];
+            case 'username':
+                return ['required', 'string', 'max:255'];
+            case 'both':
+                return ['required', 'string', 'max:255'];
+            default:
+                return ['required', 'string', 'email', 'max:255'];
+        }
     }
 
     /**

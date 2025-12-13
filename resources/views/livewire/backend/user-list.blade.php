@@ -81,6 +81,21 @@
                                         </a>
                                     </div>
                                 </th>
+                                @if(in_array(config('synapps.auth.login_credential', 'email'), ['username', 'both']))
+                                    <th class="sortable">
+                                        <div>
+                                            <p>{{ __('synauth::users.username') }}</p>
+                                            <a
+                                                href="#"
+                                                wire:click.prevent="sortBy('username')"
+                                            >
+                                                <span
+                                                    class="fa fa-solid {{ $sortField != 'username' ? 'fa-sort' : ($sortDirection == 'asc' ? 'fa-sort-up' : 'fa-sort-down') }}"
+                                                ></span>
+                                            </a>
+                                        </div>
+                                    </th>
+                                @endif
                                 <th>
                                     <p>{{ __('synauth::users.roles') }}</p>
                                 </th>
@@ -130,6 +145,11 @@
                                     <td>
                                         <p class="text-sm">{{ $user->email }}</p>
                                     </td>
+                                    @if(in_array(config('synapps.auth.login_credential', 'email'), ['username', 'both']))
+                                        <td>
+                                            <p class="text-sm">{{ $user->username ?? '-' }}</p>
+                                        </td>
+                                    @endif
                                     <td>
                                         <div class="flex flex-wrap gap-1">
                                             @forelse ($user->roles as $role)

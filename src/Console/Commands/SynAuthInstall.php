@@ -91,6 +91,54 @@ class SynAuthInstall extends Command
         );
 
         $this->newLine();
+        $this->components->info('Login Credential Mode');
+        $this->newLine();
+
+        $loginCredential = $this->choice(
+            'Login credential type',
+            ['email', 'username', 'both'],
+            'email'
+        );
+
+        // Username configuration (only if username or both mode)
+        $usernameConfig = [
+            'min_length' => 3,
+            'max_length' => 20,
+            'pattern' => '^[a-zA-Z0-9_-]+$',
+            'case_sensitive' => false,
+        ];
+
+        if (in_array($loginCredential, ['username', 'both'])) {
+            $this->newLine();
+            $this->components->info('Username Settings');
+            $this->newLine();
+
+            $usernameConfig['min_length'] = (int) text(
+                label: 'Username minimum length',
+                default: '3',
+                validate: fn ($value) => is_numeric($value) && $value > 0 ? null : 'Must be a positive number',
+            );
+
+            $usernameConfig['max_length'] = (int) text(
+                label: 'Username maximum length',
+                default: '20',
+                validate: fn ($value) => is_numeric($value) && $value > 0 ? null : 'Must be a positive number',
+            );
+
+            $usernameConfig['pattern'] = text(
+                label: 'Username validation pattern (regex)',
+                default: '^[a-zA-Z0-9_-]+$',
+                hint: 'Regex pattern for valid usernames',
+            );
+
+            $usernameConfig['case_sensitive'] = confirm(
+                label: 'Case-sensitive usernames?',
+                default: false,
+                hint: 'If false, usernames are stored and matched in lowercase'
+            );
+        }
+
+        $this->newLine();
         $this->components->info('Security Settings');
         $this->newLine();
 
@@ -171,6 +219,15 @@ class SynAuthInstall extends Command
             validate: fn ($value) => filter_var($value, FILTER_VALIDATE_EMAIL) ? null : 'Invalid email address',
         );
 
+        $devUsername = text(
+            label: 'Dev user username',
+            default: 'vmdev',
+            required: true,
+            validate: fn ($value) => preg_match('/^[a-zA-Z0-9_-]+$/', $value) && strlen($value) >= 3
+                ? null
+                : 'Username must be at least 3 characters and contain only letters, numbers, underscores, and dashes',
+        );
+
         $devPassword = password(
             label: 'Dev user password',
             required: true,
@@ -200,6 +257,7 @@ class SynAuthInstall extends Command
         $devUser = User::create([
             'name' => $devName,
             'email' => $devEmail,
+            'username' => $devUsername,
             'password' => $devPassword,
         ]);
         $devUser->email_verified_at = now();
@@ -216,6 +274,8 @@ class SynAuthInstall extends Command
         // Create auth config
         $authConfig = [
             'override_default_auth' => $override,
+            'login_credential' => $loginCredential,
+            'username' => $usernameConfig,
             'features' => [
                 'registration' => $registration,
                 'email_verification' => $emailVerification,

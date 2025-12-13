@@ -35,25 +35,33 @@
                         </x-synapse-alert>
                     @endif
 
-                    {{-- Email Input --}}
+                    {{-- Credential Input --}}
+                    @php
+                        $loginMode = config('synapps.auth.login_credential', 'email');
+                        $credentialLabel = __('synauth::auth.password_reset.credential_' . $loginMode);
+                        $credentialPlaceholder = __('synauth::auth.password_reset.credential_placeholder_' . $loginMode);
+                        $credentialIcon = $loginMode === 'email' ? 'fa-envelope' : 'fa-user';
+                        $inputType = $loginMode === 'email' ? 'email' : 'text';
+                    @endphp
+
                     <div class="form-box required">
-                        <label for="email">{{ __('synauth::auth.password_reset.email') }}</label>
+                        <label for="credential">{{ $credentialLabel }}</label>
                         <div class="input-group">
                             <span class="input-group-item left">
-                                <span class="fa-solid fa-envelope"></span>
+                                <span class="fa-solid {{ $credentialIcon }}"></span>
                             </span>
                             <input
-                                class="form-input pl-[62px]! @error('email') has-error @enderror"
-                                id="email"
-                                name="email"
-                                type="email"
-                                wire:model="email"
-                                autocomplete="email"
+                                class="form-input pl-[62px]! @error('credential') has-error @enderror"
+                                id="credential"
+                                name="credential"
+                                type="{{ $inputType }}"
+                                wire:model="credential"
+                                autocomplete="{{ $loginMode === 'email' ? 'email' : 'username' }}"
                                 required
-                                placeholder="{{ __('synauth::auth.password_reset.email_placeholder') }}"
+                                placeholder="{{ $credentialPlaceholder }}"
                             />
                         </div>
-                        @error('email')
+                        @error('credential')
                             <p class="form-error-message">{{ $message }}</p>
                         @enderror
                     </div>

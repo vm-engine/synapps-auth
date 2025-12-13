@@ -46,6 +46,7 @@ class UserService
         $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
+            'username' => $data['username'] ?? null,
             'password' => $data['password'],
             'status' => $data['status'] ?? User::STATUS_ACTIVE,
             'two_factor_enabled' => $data['two_factor_enabled'] ?? false,
@@ -107,6 +108,7 @@ class UserService
         $oldData = [
             'name' => $user->name,
             'email' => $user->email,
+            'username' => $user->username,
             'status' => $user->status,
             'roles' => $user->roles->pluck('id')->toArray(),
         ];
@@ -114,6 +116,7 @@ class UserService
         // Update basic fields
         $user->name = $data['name'] ?? $user->name;
         $user->email = $data['email'] ?? $user->email;
+        $user->username = $data['username'] ?? $user->username;
         $user->status = $data['status'] ?? $user->status;
         $user->two_factor_enabled = $data['two_factor_enabled'] ?? $user->two_factor_enabled;
 
@@ -145,6 +148,7 @@ class UserService
                     'new_data' => [
                         'name' => $user->name,
                         'email' => $user->email,
+                        'username' => $user->username,
                         'status' => $user->status,
                         'roles' => $user->roles->pluck('id')->toArray(),
                     ],
@@ -456,7 +460,7 @@ class UserService
     // ============================================
 
     /**
-     * Update user profile (name and avatar).
+     * Update user profile (name, username, and avatar).
      */
     public function updateProfile(User $user, array $data): User
     {
@@ -465,12 +469,18 @@ class UserService
 
         $oldData = [
             'name' => $user->name,
+            'username' => $user->username,
             'avatar' => $user->avatar,
         ];
 
         // Update name
         if (isset($data['name'])) {
             $user->name = $data['name'];
+        }
+
+        // Update username
+        if (isset($data['username'])) {
+            $user->username = $data['username'];
         }
 
         // Update avatar if provided
@@ -496,6 +506,7 @@ class UserService
                 'old_data' => $oldData,
                 'new_data' => [
                     'name' => $user->name,
+                    'username' => $user->username,
                     'avatar' => $user->avatar,
                 ],
             ], JSON_PRETTY_PRINT),

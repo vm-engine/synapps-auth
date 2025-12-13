@@ -75,6 +75,41 @@
                         @enderror
                     </div>
 
+                    {{-- Username Field (Conditional) --}}
+                    @php
+                        $loginMode = config('synapps.auth.login_credential', 'email');
+                        $usernameRequired = in_array($loginMode, ['username', 'both']);
+                        $minLength = config('synapps.auth.username.min_length', 3);
+                        $maxLength = config('synapps.auth.username.max_length', 20);
+                    @endphp
+
+                    @if($usernameRequired)
+                        <div class="form-box {{ $loginMode === 'username' ? 'required' : '' }}">
+                            <label for="username">{{ __('synauth::auth.register.username') }}</label>
+                            <div class="input-group">
+                                <span class="input-group-item left">
+                                    <span class="fa-solid fa-user-tag"></span>
+                                </span>
+                                <input
+                                    class="form-input pl-[62px]! @error('username') has-error @enderror"
+                                    id="username"
+                                    name="username"
+                                    type="text"
+                                    wire:model="username"
+                                    autocomplete="username"
+                                    {{ $loginMode === 'username' ? 'required' : '' }}
+                                    placeholder="{{ __('synauth::auth.register.username_placeholder') }}"
+                                />
+                            </div>
+                            <p class="form-hint">
+                                {{ __('synauth::auth.register.username_hint', ['min' => $minLength, 'max' => $maxLength]) }}
+                            </p>
+                            @error('username')
+                                <p class="form-error-message">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endif
+
                     {{-- Password Field --}}
                     <div class="form-box required">
                         <label for="password">

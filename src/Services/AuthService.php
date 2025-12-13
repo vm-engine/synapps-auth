@@ -21,13 +21,13 @@ class AuthService
     /**
      * Attempt to authenticate a user.
      */
-    public function login(string $email, string $password, bool $remember = false): array
+    public function login(string $credential, string $password, bool $remember = false): array
     {
-        $user = User::where('email', $email)->first();
+        $user = $this->findUserByCredential($credential);
 
         // Check if user exists
         if (! $user) {
-            $this->recordFailedAttempt($email, 'user_not_found');
+            $this->recordFailedAttempt($credential, 'user_not_found');
 
             return [
                 'success' => false,
@@ -38,7 +38,7 @@ class AuthService
 
         // Check if user is banned
         if ($user->isBanned()) {
-            $this->recordFailedAttempt($email, 'account_banned', $user->id);
+            $this->recordFailedAttempt($credential, 'account_banned', $user->id);
 
             $message = 'Your account has been banned.';
             if ($user->status_reason) {
@@ -56,7 +56,7 @@ class AuthService
 
         // Check if account is blocked
         if ($user->isBlocked()) {
-            $this->recordFailedAttempt($email, 'account_blocked', $user->id);
+            $this->recordFailedAttempt($credential, 'account_blocked', $user->id);
 
             return [
                 'success' => false,
@@ -68,7 +68,7 @@ class AuthService
 
         // Verify password
         if (! Hash::check($password, $user->password)) {
-            $this->handleFailedLogin($user, $email, 'invalid_password');
+            $this->handleFailedLogin($user, $credential, 'invalid_password');
 
             return [
                 'success' => false,
@@ -90,7 +90,7 @@ class AuthService
 
         // Check if user is inactive
         if ($user->isInactive()) {
-            $this->recordFailedAttempt($email, 'account_inactive', $user->id);
+            $this->recordFailedAttempt($credential, 'account_inactive', $user->id);
 
             return [
                 'success' => false,
@@ -129,7 +129,7 @@ class AuthService
         }
 
         // Successful login
-        $this->handleSuccessfulLogin($user, $email, $remember);
+        $this->handleSuccessfulLogin($user, $credential, $remember);
 
         return [
             'success' => true,
@@ -255,12 +255,28 @@ class AuthService
             ];
         }
 
+        // Check if username already exists (if provided)
+        if (! empty($data['username']) && User::byUsername($data['username'])->exists()) {
+            return [
+                'success' => false,
+                'message' => 'This username is already taken.',
+                'error' => 'username_exists',
+            ];
+        }
+
         // Create user
-        $user = User::create([
+        $userData = [
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
-        ]);
+        ];
+
+        // Add username if provided
+        if (! empty($data['username'])) {
+            $userData['username'] = $data['username'];
+        }
+
+        $user = User::create($userData);
 
         // Assign default 'user' role
         $userRole = \VmEngine\SynAuth\Models\Role::where('slug', 'user')->first();
@@ -396,27 +412,27 @@ class AuthService
     /**
      * Send a password reset link to the user.
      */
-    public function sendResetLink(string $email): array
+    public function sendResetLink(string $credential): array
     {
-        $user = User::where('email', $email)->first();
+        $user = $this->findUserByCredential($credential);
 
         if (! $user) {
             // Return success message even if user doesn't exist for security
             return [
                 'success' => true,
-                'message' => 'If an account exists with that email, you will receive a password reset link shortly.',
+                'message' => 'If an account exists with that credential, you will receive a password reset link shortly.',
             ];
         }
 
         // Delete existing tokens for this email
-        PasswordResetToken::where('email', $email)->delete();
+        PasswordResetToken::where('email', $user->email)->delete();
 
         // Generate new token
         $token = Str::random(64);
 
         // Store token in database
         PasswordResetToken::create([
-            'email' => $email,
+            'email' => $user->email,
             'token' => Hash::make($token),
             'created_at' => now(),
         ]);
@@ -429,7 +445,7 @@ class AuthService
 
         return [
             'success' => true,
-            'message' => 'If an account exists with that email, you will receive a password reset link shortly.',
+            'message' => 'If an account exists with that credential, you will receive a password reset link shortly.',
         ];
     }
 
@@ -561,16 +577,50 @@ class AuthService
     }
 
     /**
+     * Find user by credential (email or username based on config).
+     */
+    protected function findUserByCredential(string $credential): ?User
+    {
+        $mode = config('synapps.auth.login_credential', 'email');
+
+        switch ($mode) {
+            case 'email':
+                return User::where('email', $credential)->first();
+            case 'username':
+                return User::byUsername($credential)->first();
+            case 'both':
+                return $this->findUserByEmailOrUsername($credential);
+            default:
+                return User::where('email', $credential)->first();
+        }
+    }
+
+    /**
+     * Find user by email or username (smart detection).
+     */
+    protected function findUserByEmailOrUsername(string $credential): ?User
+    {
+        // If contains '@', treat as email
+        if (str_contains($credential, '@')) {
+            return User::where('email', $credential)->first();
+        }
+
+        // Try username first, fallback to email
+        return User::byUsername($credential)->first()
+            ?? User::where('email', $credential)->first();
+    }
+
+    /**
      * Handle successful login.
      */
-    protected function handleSuccessfulLogin(User $user, string $email, bool $remember): void
+    protected function handleSuccessfulLogin(User $user, string $credential, bool $remember): void
     {
         // Reset failed login attempts
         $user->failed_login_attempts = 0;
         $user->save();
 
-        // Record successful login attempt
-        $this->recordSuccessfulAttempt($email, $user->id);
+        // Record successful login attempt (use email for consistency)
+        $this->recordSuccessfulAttempt($user->email, $user->id);
 
         // Log activity
         $this->logActivity($user->id, 'login', 'User logged in successfully');
@@ -587,7 +637,7 @@ class AuthService
     /**
      * Handle failed login.
      */
-    protected function handleFailedLogin(User $user, string $email, string $reason): void
+    protected function handleFailedLogin(User $user, string $credential, string $reason): void
     {
         $user->increment('failed_login_attempts');
 
@@ -597,10 +647,10 @@ class AuthService
         // Block account if max attempts reached
         if ($user->failed_login_attempts >= $maxAttempts) {
             $user->block($blockDuration);
-            $this->recordFailedAttempt($email, 'account_blocked_after_max_attempts', $user->id);
+            $this->recordFailedAttempt($user->email, 'account_blocked_after_max_attempts', $user->id);
             $this->logActivity($user->id, 'account_blocked', "Account blocked after {$maxAttempts} failed login attempts");
         } else {
-            $this->recordFailedAttempt($email, $reason, $user->id);
+            $this->recordFailedAttempt($user->email, $reason, $user->id);
         }
     }
 

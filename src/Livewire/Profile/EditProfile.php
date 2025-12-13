@@ -24,6 +24,8 @@ class EditProfile extends Component
 
     public string $email = '';
 
+    public string $username = '';
+
     public ?string $newEmail = null;
 
     public $avatar;
@@ -44,6 +46,7 @@ class EditProfile extends Component
 
         $this->name = $user->name;
         $this->email = $this->newEmail = $user->email;
+        $this->username = $user->username ?? '';
         $this->avatarPreview = $user->avatar_url.'?'.time(); // Cache bust
         $this->hasPendingEmailChange = ! empty($user->pending_email);
         $this->pendingEmail = $user->pending_email;
@@ -53,14 +56,29 @@ class EditProfile extends Component
     }
 
     /**
-     * Update profile (name and avatar).
+     * Update profile (name, username, and avatar).
      */
     public function updateProfile(UserService $userService): void
     {
+        $mode = config('synapps.auth.login_credential', 'email');
+
         $rules = [
             'name' => ['required', 'string', 'min:2', 'max:255'],
             'avatar' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'], // 5MB max
         ];
+
+        // Add username validation if required by mode
+        if (in_array($mode, ['username', 'both'], true)) {
+            /** @var User $user */
+            $user = Auth::user();
+
+            $rules['username'] = [
+                'required',
+                'string',
+                new \VmEngine\SynAuth\Rules\UsernameRule(),
+                'unique:users,username,'.$user->id,
+            ];
+        }
 
         // Merge extension validation rules
         $extensionRules = SynAuthExtension::getValidationRules(static::class);
@@ -77,6 +95,11 @@ class EditProfile extends Component
         $data = [
             'name' => $this->name,
         ];
+
+        // Add username if provided
+        if (! empty($this->username)) {
+            $data['username'] = $this->username;
+        }
 
         // Handle avatar upload
         if ($this->avatar) {
