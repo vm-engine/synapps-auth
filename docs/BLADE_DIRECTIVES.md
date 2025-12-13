@@ -64,7 +64,7 @@ Check if the authenticated user has a specific role.
 
 ```blade
 @hasRole('admin')
-    <a href="{{ route('backend.settings') }}">Admin Settings</a>
+    <a href="{{ route('settings') }}">Admin Settings</a>
 @endhasRole
 
 @hasRole('editor')

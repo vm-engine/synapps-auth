@@ -9,13 +9,16 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use VmEngine\SynAuth\Facades\SynAuthExtension;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\UserService;
+use VmEngine\SynAuth\Traits\HasExtensibleProperties;
 
 #[Title('Edit Profile')]
 class EditProfile extends Component
 {
     use WithFileUploads;
+    use HasExtensibleProperties;
 
     public string $name = '';
 
@@ -44,6 +47,9 @@ class EditProfile extends Component
         $this->avatarPreview = $user->avatar_url.'?'.time(); // Cache bust
         $this->hasPendingEmailChange = ! empty($user->pending_email);
         $this->pendingEmail = $user->pending_email;
+
+        // Load extension data
+        $this->loadExtensionData($user);
     }
 
     /**
@@ -51,10 +57,19 @@ class EditProfile extends Component
      */
     public function updateProfile(UserService $userService): void
     {
-        $this->validate([
+        $rules = [
             'name' => ['required', 'string', 'min:2', 'max:255'],
             'avatar' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'], // 5MB max
-        ]);
+        ];
+
+        // Merge extension validation rules
+        $extensionRules = SynAuthExtension::getValidationRules(static::class);
+        $rules = array_merge($rules, $extensionRules);
+
+        // Get extension validation messages
+        $messages = SynAuthExtension::getValidationMessages(static::class);
+
+        $this->validate($rules, $messages);
 
         /** @var User $user */
         $user = Auth::user();
@@ -81,6 +96,9 @@ class EditProfile extends Component
 
             $data['avatar'] = $this->avatar;
         }
+
+        // Merge extension data
+        $data = array_merge($data, $this->getExtensionData());
 
         try {
             $avatarWasUploaded = isset($data['avatar']);

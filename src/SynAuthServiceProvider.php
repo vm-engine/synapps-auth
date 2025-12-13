@@ -36,6 +36,8 @@ use VmEngine\SynAuth\Livewire\ResetPassword;
 use VmEngine\SynAuth\Livewire\TwoFactorSettings;
 use VmEngine\SynAuth\Livewire\VerifyEmail;
 use VmEngine\SynAuth\Services\AuthService;
+use VmEngine\SynAuth\Services\ComponentResolver;
+use VmEngine\SynAuth\Services\ExtensionManager;
 
 class SynAuthServiceProvider extends ServiceProvider
 {
@@ -92,33 +94,43 @@ class SynAuthServiceProvider extends ServiceProvider
         $this->app->singleton('synauth', function ($app) {
             return $app->make(AuthService::class);
         });
+
+        // Register Extension Manager (singleton)
+        $this->app->singleton('synauth.extension', function () {
+            return new ExtensionManager();
+        });
+
+        // Register Component Resolver (singleton)
+        $this->app->singleton(ComponentResolver::class);
     }
 
     protected function registerLivewireComponents()
     {
-        // Register Livewire components
-        Livewire::component('synauth::login', Login::class);
-        Livewire::component('synauth::register', Register::class);
-        Livewire::component('synauth::verify-email', VerifyEmail::class);
-        Livewire::component('synauth::forgot-password', ForgotPassword::class);
-        Livewire::component('synauth::reset-password', ResetPassword::class);
-        Livewire::component('synauth::two-factor-settings', TwoFactorSettings::class);
-        Livewire::component('synauth::role-list', RoleList::class);
-        Livewire::component('synauth::role-create', RoleCreate::class);
-        Livewire::component('synauth::role-edit', RoleEdit::class);
-        Livewire::component('synauth::role-permissions', RolePermissions::class);
-        Livewire::component('synauth::backend.user-list', UserList::class);
-        Livewire::component('synauth::backend.user-form', UserForm::class);
-        Livewire::component('synauth::backend.activity-log-viewer', ActivityLogViewer::class);
-        Livewire::component('synauth::backend.blocked-logins-list', BlockedLoginsList::class);
+        $resolver = $this->app->make(ComponentResolver::class);
+
+        // Register Livewire components (with override support)
+        Livewire::component('synauth::login', $resolver->resolve(Login::class));
+        Livewire::component('synauth::register', $resolver->resolve(Register::class));
+        Livewire::component('synauth::verify-email', $resolver->resolve(VerifyEmail::class));
+        Livewire::component('synauth::forgot-password', $resolver->resolve(ForgotPassword::class));
+        Livewire::component('synauth::reset-password', $resolver->resolve(ResetPassword::class));
+        Livewire::component('synauth::two-factor-settings', $resolver->resolve(TwoFactorSettings::class));
+        Livewire::component('synauth::role-list', $resolver->resolve(RoleList::class));
+        Livewire::component('synauth::role-create', $resolver->resolve(RoleCreate::class));
+        Livewire::component('synauth::role-edit', $resolver->resolve(RoleEdit::class));
+        Livewire::component('synauth::role-permissions', $resolver->resolve(RolePermissions::class));
+        Livewire::component('synauth::backend.user-list', $resolver->resolve(UserList::class));
+        Livewire::component('synauth::backend.user-form', $resolver->resolve(UserForm::class));
+        Livewire::component('synauth::backend.activity-log-viewer', $resolver->resolve(ActivityLogViewer::class));
+        Livewire::component('synauth::backend.blocked-logins-list', $resolver->resolve(BlockedLoginsList::class));
 
         // Profile management components
-        Livewire::component('synauth::profile.edit-profile', EditProfile::class);
-        Livewire::component('synauth::profile.security', Security::class);
-        Livewire::component('synauth::profile.activity-log', ActivityLog::class);
+        Livewire::component('synauth::profile.edit-profile', $resolver->resolve(EditProfile::class));
+        Livewire::component('synauth::profile.security', $resolver->resolve(Security::class));
+        Livewire::component('synauth::profile.activity-log', $resolver->resolve(ActivityLog::class));
 
         // Settings
-        Livewire::component('synauth::backend.settings', Settings::class);
+        Livewire::component('synauth::backend.settings', $resolver->resolve(Settings::class));
     }
 
     protected function registerLaravelComponents()

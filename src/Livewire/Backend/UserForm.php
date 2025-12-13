@@ -8,12 +8,16 @@ use Exception;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
+use VmEngine\SynAuth\Facades\SynAuthExtension;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\UserService;
+use VmEngine\SynAuth\Traits\HasExtensibleProperties;
 
 class UserForm extends Component
 {
+    use HasExtensibleProperties;
+
     public ?int $userId = null;
 
     public ?User $user = null;
@@ -51,6 +55,10 @@ class UserForm extends Component
             'email_verified' => 'boolean',
             'two_factor_enabled' => 'boolean',
         ];
+
+        // Merge extension validation rules
+        $extensionRules = SynAuthExtension::getValidationRules(static::class);
+        $rules = array_merge($rules, $extensionRules);
 
         // Password is required for new users, optional for editing
         $rules['roles'] = [
@@ -91,7 +99,7 @@ class UserForm extends Component
 
     protected function messages()
     {
-        return [
+        $messages = [
             'name.required' => __('synauth::users.validation.name_required'),
             'email.required' => __('synauth::users.validation.email_required'),
             'email.email' => __('synauth::users.validation.email_invalid'),
@@ -101,6 +109,11 @@ class UserForm extends Component
             'roles.required' => __('synauth::users.validation.roles_required'),
             'roles.min' => __('synauth::users.validation.roles_min'),
         ];
+
+        // Merge extension validation messages
+        $extensionMessages = SynAuthExtension::getValidationMessages(static::class);
+
+        return array_merge($messages, $extensionMessages);
     }
 
     public function mount(UserService $userService, ?int $userId = null): void
@@ -144,6 +157,9 @@ class UserForm extends Component
             $this->status = $this->user->status;
             $this->email_verified = $this->user->email_verified_at !== null;
             $this->two_factor_enabled = $this->user->two_factor_enabled;
+
+            // Load extension data
+            $this->loadExtensionData($this->user);
         } else {
             // Default values for new user
             $this->status = User::STATUS_ACTIVE;
@@ -170,6 +186,9 @@ class UserForm extends Component
             if (! empty($this->password)) {
                 $data['password'] = $this->password;
             }
+
+            // Merge extension data
+            $data = array_merge($data, $this->getExtensionData());
 
             if ($this->isEditMode) {
                 // Update existing user

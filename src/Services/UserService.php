@@ -9,12 +9,23 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Support\Traits\Macroable;
+use VmEngine\SynAuth\Events\UserCreated;
+use VmEngine\SynAuth\Events\UserCreating;
+use VmEngine\SynAuth\Events\UserDeleted;
+use VmEngine\SynAuth\Events\UserDeleting;
+use VmEngine\SynAuth\Events\UserUpdated;
+use VmEngine\SynAuth\Events\UserUpdating;
+use VmEngine\SynAuth\Events\ProfileUpdated;
+use VmEngine\SynAuth\Events\ProfileUpdating;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Notifications\EmailChangeVerification;
 
 class UserService
 {
+    use Macroable;
+
     public function __construct(
         private AuthService $authService,
         private TwoFactorService $twoFactorService
@@ -25,6 +36,9 @@ class UserService
      */
     public function create(array $data): User
     {
+        // Dispatch UserCreating event (allows modification of data)
+        event(new UserCreating($data));
+
         // Hash password
         $data['password'] = Hash::make($data['password']);
 
@@ -76,6 +90,9 @@ class UserService
         //     ]
         // );
 
+        // Dispatch UserCreated event
+        event(new UserCreated($user));
+
         return $user;
     }
 
@@ -84,6 +101,9 @@ class UserService
      */
     public function update(User $user, array $data): User
     {
+        // Dispatch UserUpdating event (allows modification of data)
+        event(new UserUpdating($user, $data));
+
         $oldData = [
             'name' => $user->name,
             'email' => $user->email,
@@ -146,6 +166,9 @@ class UserService
         //         ],
         //     ]
         // );
+
+        // Dispatch UserUpdated event
+        event(new UserUpdated($user));
 
         return $user->fresh(['roles']);
     }
@@ -327,8 +350,14 @@ class UserService
         $userEmail = $user->email;
         $userId = $user->id;
 
+        // Dispatch UserDeleting event
+        event(new UserDeleting($user));
+
         // Soft delete (Laravel's default)
         $user->delete();
+
+        // Dispatch UserDeleted event
+        event(new UserDeleted($user));
 
         // Log activity
         $this->authService->logActivity(
@@ -431,6 +460,9 @@ class UserService
      */
     public function updateProfile(User $user, array $data): User
     {
+        // Dispatch ProfileUpdating event (allows modification of data)
+        event(new ProfileUpdating($user, $data));
+
         $oldData = [
             'name' => $user->name,
             'avatar' => $user->avatar,
@@ -469,6 +501,9 @@ class UserService
             ], JSON_PRETTY_PRINT),
             'auth.profile'
         );
+
+        // Dispatch ProfileUpdated event
+        event(new ProfileUpdated($user));
 
         return $user->fresh();
     }

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Services;
 
+use Illuminate\Support\Traits\Macroable;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Notifications\SendOtpCode;
 
 class TwoFactorService
 {
+    use Macroable;
+
     public function __construct(protected AuthService $authService) {}
 
     /**

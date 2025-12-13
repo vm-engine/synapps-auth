@@ -9,14 +9,18 @@ use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use VmEngine\SynAuth\Facades\SynAuthExtension;
 use VmEngine\SynAuth\Rules\RecaptchaRule;
 use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Services\RecaptchaService;
+use VmEngine\SynAuth\Traits\HasExtensibleProperties;
 
 #[Layout('synauth::layouts.guest')]
 #[Title('Register')]
 class Register extends Component
 {
+    use HasExtensibleProperties;
+
     public string $name = '';
 
     public string $email = '';
@@ -63,6 +67,10 @@ class Register extends Component
             ],
         ];
 
+        // Merge extension validation rules
+        $extensionRules = SynAuthExtension::getValidationRules(static::class);
+        $rules = array_merge($rules, $extensionRules);
+
         // Add reCAPTCHA validation if enabled
         if ($recaptchaService->isEnabledForPage('register')) {
             $rules['recaptchaToken'] = [
@@ -71,18 +79,26 @@ class Register extends Component
             ];
         }
 
-        $this->validate($rules);
+        // Get extension validation messages
+        $messages = SynAuthExtension::getValidationMessages(static::class);
+
+        $this->validate($rules, $messages);
 
         // Reset reCAPTCHA token after validation
         $this->recaptchaToken = '';
 
         $this->errorMessage = null;
 
-        $result = $authService->register([
+        $data = [
             'name' => $this->name,
             'email' => $this->email,
             'password' => $this->password,
-        ]);
+        ];
+
+        // Merge extension data
+        $data = array_merge($data, $this->getExtensionData());
+
+        $result = $authService->register($data);
 
         if ($result['success']) {
             session()->flash('success', $result['message']);

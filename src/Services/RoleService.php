@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Services;
 
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Traits\Macroable;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\RolePermission;
 use VmEngine\SynAuth\Models\User;
 
 class RoleService
 {
+    use Macroable;
     public function getRoleList(): Collection
     {
         $user = auth()->user();

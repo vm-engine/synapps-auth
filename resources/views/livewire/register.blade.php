@@ -128,6 +128,14 @@
                         @enderror
                     </div>
 
+                    {{-- Extension Point: Registration Fields --}}
+                    @php
+                        $hooks = \VmEngine\SynAuth\Facades\SynAuthExtension::getFormHooks(\VmEngine\SynAuth\Livewire\Register::class);
+                    @endphp
+                    @foreach($hooks as $hook)
+                        {!! $hook($this) !!}
+                    @endforeach
+
                     {{-- reCAPTCHA Widget --}}
                     <x-synauth-recaptcha-widget page="register" />
 

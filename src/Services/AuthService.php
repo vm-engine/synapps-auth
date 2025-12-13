@@ -7,6 +7,7 @@ namespace VmEngine\SynAuth\Services;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Support\Traits\Macroable;
 use VmEngine\SynAuth\Models\LoginAttempt;
 use VmEngine\SynAuth\Models\PasswordResetToken;
 use VmEngine\SynAuth\Models\User;
@@ -16,6 +17,7 @@ use VmEngine\SynAuth\Notifications\SendOtpCode;
 
 class AuthService
 {
+    use Macroable;
     /**
      * Attempt to authenticate a user.
      */

@@ -194,12 +194,68 @@ use VmEngine\SynAuth\Traits\{HasExtensibleFields, LoadsExtensionTraits};
 class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory, Notifiable, WithDeleteToken;
-    use HasExtensibleFields;      // Add this
-    use LoadsExtensionTraits;     // Add this
+    use HasExtensibleFields;      // Add this - handles dynamic fields (fillable, hidden, casts)
+    use LoadsExtensionTraits;     // Add this - boots registered traits (see limitations below)
 
     // Rest of model unchanged
 }
 ```
+
+**Important Note on LoadsExtensionTraits:**
+
+The `LoadsExtensionTraits` trait has limitations because PHP doesn't support adding traits dynamically at runtime. While it attempts to call boot methods on registered traits, the trait methods won't actually be available on the User model unless the trait is physically in the `use` statement.
+
+**For complex extensions (relationships, methods, custom behavior), use Model Extension instead:**
+
+```php
+// In your module: src/Models/User.php
+namespace SynApps\Modules\HR\Models;
+
+use VmEngine\SynAuth\Models\User as BaseUser;
+use SynApps\Modules\HR\Traits\HasDepartment;
+
+class User extends BaseUser
+{
+    use HasDepartment; // Now trait methods work normally!
+
+    // Add module-specific methods
+    public function getFullAddressAttribute()
+    {
+        return "{$this->address}, {$this->city}";
+    }
+}
+```
+
+Then configure Laravel to use your extended model:
+
+```php
+// In your module's service provider
+public function register(): void
+{
+    config([
+        'auth.providers.users.model' => \SynApps\Modules\HR\Models\User::class,
+    ]);
+}
+```
+
+**When to use each approach:**
+
+| Approach | Use Case | Example |
+|----------|----------|---------|
+| **ExtensionManager fields** | Simple database columns | phone, bio, department_id |
+| **Model Extension** | Relationships, methods, traits | department(), getFullName(), HasDepartment trait |
+| **Hybrid** | Both simple fields AND complex logic | Register fields + extend model |
+
+**Benefits of Model Extension:**
+- ✅ Full trait support with normal `use` statement
+- ✅ Type safety and IDE autocomplete
+- ✅ Clean OOP inheritance pattern
+- ✅ Can add relationships, accessors, mutators
+- ✅ No magic - standard Laravel code
+
+**Limitation:**
+- Only one extended User model can be active at a time
+- If multiple modules extend User, they must chain (ModuleB extends ModuleA's User)
 
 #### 2.4 Migration Strategy
 
@@ -610,6 +666,481 @@ Complete working example showing:
 - Event listeners
 - Service extensions
 - Complete module structure
+
+---
+
+## Quick Start Guide
+
+### Basic Extension Registration
+
+Here's the minimal code to extend synapps-auth in your module:
+
+```php
+// In your module's service provider boot() method
+use VmEngine\SynAuth\Facades\SynAuthExtension;
+use VmEngine\SynAuth\Livewire\Backend\UserForm;
+
+// 1. Register a custom field
+SynAuthExtension::registerField('phone', [
+    'type' => 'string',
+    'fillable' => true,
+]);
+
+// 2. Register validation
+SynAuthExtension::registerValidation(UserForm::class, [
+    'phone' => 'nullable|string|max:20',
+], [
+    'phone.max' => 'Phone number cannot exceed 20 characters',
+]);
+
+// 3. Register form hook to display the field
+SynAuthExtension::registerFormHook(UserForm::class, function($form) {
+    return view('your-module::fields.phone', ['form' => $form]);
+});
+```
+
+**That's it!** Your custom field will now:
+- ✅ Be accepted in forms
+- ✅ Be validated automatically
+- ✅ Be saved to the database
+- ✅ Display in the form
+
+---
+
+## Complete API Reference
+
+### 1. Field Registration
+
+**Method:** `SynAuthExtension::registerField(string $name, array $config)`
+
+**Field Configuration Options:**
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `type` | string | `'string'` | Database column type (`string`, `text`, `integer`, `foreignId`, `boolean`, `json`) |
+| `length` | int\|null | `null` | Max length for string types |
+| `nullable` | bool | `true` | Allow null values |
+| `default` | mixed | `null` | Default value |
+| `fillable` | bool | `true` | Add to model's `$fillable` array |
+| `hidden` | bool | `false` | Add to model's `$hidden` array (for sensitive data) |
+| `cast` | string\|null | `null` | Laravel cast type (`integer`, `boolean`, `array`, `json`, etc.) |
+
+**Examples:**
+
+```php
+// Simple text field
+SynAuthExtension::registerField('bio', [
+    'type' => 'text',
+    'fillable' => true,
+]);
+
+// Foreign key
+SynAuthExtension::registerField('department_id', [
+    'type' => 'foreignId',
+    'nullable' => true,
+    'fillable' => true,
+    'cast' => 'integer',
+]);
+
+// Boolean flag
+SynAuthExtension::registerField('is_contractor', [
+    'type' => 'boolean',
+    'default' => false,
+    'fillable' => true,
+    'cast' => 'boolean',
+]);
+
+// Hidden sensitive field
+SynAuthExtension::registerField('ssn', [
+    'type' => 'string',
+    'length' => 11,
+    'fillable' => true,
+    'hidden' => true, // Won't appear in JSON/arrays
+]);
+```
+
+---
+
+### 2. Validation Registration
+
+**Method:** `SynAuthExtension::registerValidation(string $formClass, array $rules, array $messages = [])`
+
+**Supported Form Classes:**
+- `\VmEngine\SynAuth\Livewire\Backend\UserForm::class`
+- `\VmEngine\SynAuth\Livewire\Register::class`
+- `\VmEngine\SynAuth\Livewire\Profile\EditProfile::class`
+
+**Examples:**
+
+```php
+use VmEngine\SynAuth\Livewire\Backend\UserForm;
+use VmEngine\SynAuth\Livewire\Register;
+
+// Basic validation
+SynAuthExtension::registerValidation(UserForm::class, [
+    'phone' => 'nullable|string|max:20',
+    'department_id' => 'required|exists:departments,id',
+]);
+
+// With custom messages
+SynAuthExtension::registerValidation(UserForm::class, [
+    'phone' => 'nullable|string|max:20',
+], [
+    'phone.max' => 'Phone number too long!',
+]);
+
+// Use translations
+SynAuthExtension::registerValidation(UserForm::class, [
+    'phone' => 'nullable|string|max:20',
+], [
+    'phone.max' => __('hr::validation.phone_max'),
+]);
+
+// Different rules for different forms
+SynAuthExtension::registerValidation(Register::class, [
+    'phone' => 'required|string|max:20', // Required on registration
+]);
+
+SynAuthExtension::registerValidation(UserForm::class, [
+    'phone' => 'nullable|string|max:20', // Optional in admin form
+]);
+```
+
+---
+
+### 3. Form Hooks
+
+**Method:** `SynAuthExtension::registerFormHook(string $formClass, Closure $callback)`
+
+The callback receives the Livewire component instance and should return HTML.
+
+**Examples:**
+
+```php
+use VmEngine\SynAuth\Livewire\Backend\UserForm;
+
+// Simple inline HTML
+SynAuthExtension::registerFormHook(UserForm::class, function($form) {
+    return '<div class="form-box">
+        <label>Phone</label>
+        <input wire:model="phone" class="form-input" />
+    </div>';
+});
+
+// Using a view
+SynAuthExtension::registerFormHook(UserForm::class, function($form) {
+    return view('hr::fields.user-fields', [
+        'form' => $form,
+        'departments' => \App\Models\Department::all(),
+    ]);
+});
+
+// Conditional rendering
+SynAuthExtension::registerFormHook(UserForm::class, function($form) {
+    // Only show for non-dev users
+    if ($form->user?->isDev()) {
+        return '';
+    }
+
+    return view('hr::fields.user-fields', ['form' => $form]);
+});
+
+// Access component properties
+SynAuthExtension::registerFormHook(UserForm::class, function($form) {
+    $isEditing = $form->isEditMode;
+    $userName = $form->name;
+
+    return view('hr::fields.user-fields', compact('isEditing', 'userName'));
+});
+```
+
+**View Example** (`resources/views/fields/user-fields.blade.php`):
+
+```blade
+<div class="space-y-4">
+    <h3 class="text-lg font-semibold">HR Information</h3>
+
+    {{-- Phone --}}
+    <div class="form-box">
+        <label for="phone">Phone Number</label>
+        <input
+            type="tel"
+            class="form-input @error('phone') has-error @enderror"
+            wire:model="phone"
+            placeholder="Enter phone number"
+        >
+        @error('phone')
+            <p class="form-error-message">{{ $message }}</p>
+        @enderror
+    </div>
+
+    {{-- Department --}}
+    <div class="form-box">
+        <label for="department_id">Department</label>
+        <x-synapse-select
+            wire:model="department_id"
+            :options="$departments->pluck('name', 'id')"
+        />
+        @error('department_id')
+            <p class="form-error-message">{{ $message }}</p>
+        @enderror
+    </div>
+</div>
+```
+
+---
+
+### 4. Event System
+
+**Available Events:**
+
+| Event | When Fired | Data Access | Modifiable |
+|-------|-----------|-------------|------------|
+| `UserCreating` | Before user creation | `$event->data` | ✅ Yes (by reference) |
+| `UserCreated` | After user created | `$event->user` | ❌ No |
+| `UserUpdating` | Before user update | `$event->user`, `$event->data` | ✅ Yes (data only) |
+| `UserUpdated` | After user updated | `$event->user` | ❌ No |
+| `UserDeleting` | Before user deletion | `$event->user` | ❌ No |
+| `UserDeleted` | After user deleted | `$event->user` | ❌ No |
+| `ProfileUpdating` | Before profile update | `$event->user`, `$event->data` | ✅ Yes (data only) |
+| `ProfileUpdated` | After profile updated | `$event->user` | ❌ No |
+
+**Examples:**
+
+```php
+use Illuminate\Support\Facades\Event;
+use VmEngine\SynAuth\Events\UserCreating;
+use VmEngine\SynAuth\Events\UserUpdating;
+use VmEngine\SynAuth\Events\UserCreated;
+
+// Modify data before user creation
+Event::listen(UserCreating::class, function($event) {
+    // Set default department
+    if (!isset($event->data['department_id'])) {
+        $event->data['department_id'] = 1; // Default department
+    }
+
+    // Normalize phone number
+    if (isset($event->data['phone'])) {
+        $event->data['phone'] = preg_replace('/[^0-9]/', '', $event->data['phone']);
+    }
+});
+
+// Modify data before user update
+Event::listen(UserUpdating::class, function($event) {
+    // Auto-uppercase job title
+    if (isset($event->data['job_title'])) {
+        $event->data['job_title'] = strtoupper($event->data['job_title']);
+    }
+});
+
+// Perform actions after user creation
+Event::listen(UserCreated::class, function($event) {
+    // Send welcome email
+    Mail::to($event->user)->send(new WelcomeEmail($event->user));
+
+    // Create default settings
+    UserSettings::create(['user_id' => $event->user->id]);
+
+    // Log to external system
+    Log::channel('audit')->info('User created', [
+        'user_id' => $event->user->id,
+        'email' => $event->user->email,
+    ]);
+});
+
+// Prevent deletion of users with active orders
+Event::listen(UserDeleting::class, function($event) {
+    if ($event->user->orders()->where('status', 'active')->exists()) {
+        throw new \Exception('Cannot delete user with active orders');
+    }
+});
+```
+
+---
+
+### 5. Service Macros
+
+Add custom methods to services using Laravel's Macroable trait.
+
+**Available Services:**
+- `\VmEngine\SynAuth\Services\UserService`
+- `\VmEngine\SynAuth\Services\AuthService`
+- `\VmEngine\SynAuth\Services\RoleService`
+- `\VmEngine\SynAuth\Services\TwoFactorService`
+
+**Examples:**
+
+```php
+use VmEngine\SynAuth\Services\UserService;
+use VmEngine\SynAuth\Models\User;
+
+// Add single method
+UserService::macro('byDepartment', function(int $departmentId) {
+    return User::where('department_id', $departmentId)->get();
+});
+
+// Add multiple methods via mixin
+UserService::mixin(new class {
+    public function byDepartment() {
+        return function(int $departmentId) {
+            return User::where('department_id', $departmentId)->get();
+        };
+    }
+
+    public function byPosition() {
+        return function(int $positionId) {
+            return User::where('position_id', $positionId)->get();
+        };
+    }
+
+    public function activeContractors() {
+        return function() {
+            return User::where('is_contractor', true)
+                ->where('status', User::STATUS_ACTIVE)
+                ->get();
+        };
+    }
+});
+
+// Usage
+$hrService = app(UserService::class);
+$salesTeam = $hrService->byDepartment(5);
+$managers = $hrService->byPosition(10);
+$contractors = $hrService->activeContractors();
+```
+
+---
+
+### 6. Component Overrides
+
+Replace entire Livewire components with custom implementations.
+
+**Method:** `app(ComponentResolver::class)->override(string $original, string $replacement)`
+
+**Examples:**
+
+```php
+use VmEngine\SynAuth\Services\ComponentResolver;
+use VmEngine\SynAuth\Livewire\Backend\UserForm;
+use SynApps\Modules\HR\Livewire\CustomUserForm;
+
+// Override UserForm with custom implementation
+app(ComponentResolver::class)->override(
+    UserForm::class,
+    CustomUserForm::class
+);
+
+// Your CustomUserForm extends the original
+namespace SynApps\Modules\HR\Livewire;
+
+use VmEngine\SynAuth\Livewire\Backend\UserForm as BaseUserForm;
+
+class CustomUserForm extends BaseUserForm
+{
+    // Add custom properties
+    public int $salary = 0;
+    public string $jobTitle = '';
+
+    // Override mount
+    public function mount(?int $userId = null): void
+    {
+        parent::mount($userId);
+
+        // Load custom fields
+        if ($this->user) {
+            $this->salary = $this->user->salary;
+            $this->jobTitle = $this->user->job_title;
+        }
+    }
+
+    // Override save
+    public function save(UserService $userService): void
+    {
+        // Custom validation
+        $this->validate([
+            'salary' => 'required|numeric|min:0',
+            'jobTitle' => 'required|string|max:100',
+        ]);
+
+        // Call parent save
+        parent::save($userService);
+
+        // Save custom fields
+        $this->user->update([
+            'salary' => $this->salary,
+            'job_title' => $this->jobTitle,
+        ]);
+    }
+}
+```
+
+---
+
+### 7. Model Traits (Advanced)
+
+For complex extensions with relationships and custom methods, extend the User model.
+
+**Create Extended User Model:**
+
+```php
+// synapps/modules/hr/src/Models/User.php
+namespace SynApps\Modules\HR\Models;
+
+use VmEngine\SynAuth\Models\User as BaseUser;
+use SynApps\Modules\HR\Traits\HasDepartment;
+
+class User extends BaseUser
+{
+    use HasDepartment;
+
+    // Add custom casts
+    protected function casts(): array
+    {
+        return array_merge(parent::casts(), [
+            'hire_date' => 'datetime',
+            'salary' => 'decimal:2',
+        ]);
+    }
+
+    // Add custom accessors
+    public function getFullNameAttribute(): string
+    {
+        return "{$this->name} ({$this->job_title})";
+    }
+}
+```
+
+**HasDepartment Trait:**
+
+```php
+namespace SynApps\Modules\HR\Traits;
+
+trait HasDepartment
+{
+    public function department()
+    {
+        return $this->belongsTo(\SynApps\Modules\HR\Models\Department::class);
+    }
+
+    public function position()
+    {
+        return $this->belongsTo(\SynApps\Modules\HR\Models\Position::class);
+    }
+}
+```
+
+**Register Extended Model:**
+
+```php
+// In module service provider register() method
+public function register(): void
+{
+    config([
+        'auth.providers.users.model' => \SynApps\Modules\HR\Models\User::class,
+    ]);
+}
+```
 
 ---
 

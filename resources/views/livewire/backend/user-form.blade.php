@@ -115,6 +115,14 @@
                             <p class="form-error-message">{{ $message }}</p>
                         @enderror
                     </div>
+
+                    {{-- Extension Point: User Information Fields --}}
+                    @php
+                        $hooks = \VmEngine\SynAuth\Facades\SynAuthExtension::getFormHooks(\VmEngine\SynAuth\Livewire\Backend\UserForm::class);
+                    @endphp
+                    @foreach($hooks as $hook)
+                        {!! $hook($this) !!}
+                    @endforeach
                 </div>
             </div>
         </div>

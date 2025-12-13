@@ -157,6 +157,14 @@
                         />
                     </div>
 
+                    {{-- Extension Point: Profile Fields --}}
+                    @php
+                        $hooks = \VmEngine\SynAuth\Facades\SynAuthExtension::getFormHooks(\VmEngine\SynAuth\Livewire\Profile\EditProfile::class);
+                    @endphp
+                    @foreach($hooks as $hook)
+                        {!! $hook($this) !!}
+                    @endforeach
+
                     {{-- Submit Button --}}
                     <div class="flex items-center justify-between border-t pt-6">
                         <div>
