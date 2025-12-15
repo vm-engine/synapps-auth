@@ -170,7 +170,7 @@ class SynAuthServiceProvider extends ServiceProvider
         foreach ($modulePaths as $id => $path) {
             $modulePrefix = config(
                 'synapps.modules.'.$id.'.url_prefix',
-                Str::slug($id, '-')
+                ($id == 'home' ? '' : Str::slug($id, '-'))
             );
             $routesPath = rtrim($path, DS).DS.'routes'.DS;
             if (file_exists($routesPath.DS.'web.backend.php')) {
