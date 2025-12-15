@@ -7,6 +7,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2025-12-15
+
+### Added
+- **Extensibility System**: Complete extensibility infrastructure for seamless module integration
+  - Extension Manager with field, validation, form hook, and trait registration
+  - SynAuthExtension facade for clean API access
+  - HasExtensibleFields and LoadsExtensionTraits for User model extension
+  - HasExtensibleProperties for Livewire components (UserForm, Register, EditProfile)
+  - 8 lifecycle events (UserCreating/Created/Updating/Updated/Deleting/Deleted, ProfileUpdating/Updated)
+  - Macroable trait added to all services (UserService, AuthService, RoleService, TwoFactorService)
+  - ComponentResolver for Livewire component overrides
+  - Form hook points in all major views
+  - Comprehensive documentation with API reference and examples
+
+- **Username Authentication**: Configurable username-based authentication system
+  - Three authentication modes: email-only, username-only, or both
+  - Smart credential detection (@ symbol for email/username distinction)
+  - Case-insensitive username storage and matching
+  - Configurable username validation (length, pattern, uniqueness)
+  - Full integration across login, registration, profile, and admin forms
+  - New `synauth:config` artisan command for configuration updates
+  - Dynamic UI adaptation based on configured mode
+  - Username column in backend user list with search and sort support
+
+### Changed
+- **Database Schema**: Added nullable username column with unique index for backward compatibility
+- **User Model**: Added username mutator for automatic lowercase storage
+- **AuthService**: Enhanced with smart credential detection methods (byUsername, findUserByEmailOrUsername)
+- **Installation Command**: Improved synauth:install with better output and config handling
+
+### Fixed
+- **URL Prefix Logic**: Handle empty URL prefix for 'home' module correctly
+- **Code Quality**: Fixed 22 code style issues with Laravel Pint
+- **Documentation**: Removed outdated DOCUMENTATION_UPDATES.md file
+
+### Developer Experience
+- **PHPStan Configuration**: Enhanced static analysis setup
+  - Created auth stub file for Illuminate\Contracts\Auth\Factory interface
+  - Generated comprehensive PHPStan baseline with 136 ignored errors
+  - Updated PHPStan config to reference stub file
+  - All new code passes PHPStan level 5 analysis
+
 ## [1.1.0] - 2025-12-08
 
 ### Added
