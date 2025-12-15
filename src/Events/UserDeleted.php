@@ -11,8 +11,6 @@ use VmEngine\SynAuth\Models\User;
  * UserDeleted Event
  *
  * Fired after a user has been deleted.
- *
- * @package VmEngine\SynAuth\Events
  */
 class UserDeleted
 {
@@ -20,15 +18,11 @@ class UserDeleted
 
     /**
      * The deleted user
-     *
-     * @var User
      */
     public User $user;
 
     /**
      * Create a new event instance.
-     *
-     * @param User $user
      */
     public function __construct(User $user)
     {

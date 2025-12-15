@@ -11,8 +11,6 @@ use VmEngine\SynAuth\Models\User;
  * UserUpdated Event
  *
  * Fired after a user has been updated.
- *
- * @package VmEngine\SynAuth\Events
  */
 class UserUpdated
 {
@@ -20,15 +18,11 @@ class UserUpdated
 
     /**
      * The updated user
-     *
-     * @var User
      */
     public User $user;
 
     /**
      * Create a new event instance.
-     *
-     * @param User $user
      */
     public function __construct(User $user)
     {

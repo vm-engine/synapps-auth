@@ -12,8 +12,6 @@ use Illuminate\Support\Collection;
  *
  * Central registry for managing all synapps-auth extensions.
  * Allows modules to extend the authentication system without modifying core files.
- *
- * @package VmEngine\SynAuth\Services
  */
 class ExtensionManager
 {
@@ -62,9 +60,8 @@ class ExtensionManager
     /**
      * Register a custom field
      *
-     * @param string $name Field name
-     * @param array $config Field configuration
-     * @return void
+     * @param  string  $name  Field name
+     * @param  array  $config  Field configuration
      */
     public function registerField(string $name, array $config): void
     {
@@ -82,13 +79,12 @@ class ExtensionManager
     /**
      * Register a form hook
      *
-     * @param string $formClass Livewire form class name
-     * @param Closure $callback Callback that returns HTML
-     * @return void
+     * @param  string  $formClass  Livewire form class name
+     * @param  Closure  $callback  Callback that returns HTML
      */
     public function registerFormHook(string $formClass, Closure $callback): void
     {
-        if (!isset($this->formHooks[$formClass])) {
+        if (! isset($this->formHooks[$formClass])) {
             $this->formHooks[$formClass] = [];
         }
 
@@ -98,14 +94,13 @@ class ExtensionManager
     /**
      * Register validation rules for a form
      *
-     * @param string $formClass Livewire form class name
-     * @param array $rules Validation rules
-     * @param array $messages Optional custom validation messages
-     * @return void
+     * @param  string  $formClass  Livewire form class name
+     * @param  array  $rules  Validation rules
+     * @param  array  $messages  Optional custom validation messages
      */
     public function registerValidation(string $formClass, array $rules, array $messages = []): void
     {
-        if (!isset($this->validationRules[$formClass])) {
+        if (! isset($this->validationRules[$formClass])) {
             $this->validationRules[$formClass] = [];
         }
 
@@ -115,8 +110,8 @@ class ExtensionManager
         );
 
         // Register validation messages if provided
-        if (!empty($messages)) {
-            if (!isset($this->validationMessages[$formClass])) {
+        if (! empty($messages)) {
+            if (! isset($this->validationMessages[$formClass])) {
                 $this->validationMessages[$formClass] = [];
             }
 
@@ -130,12 +125,11 @@ class ExtensionManager
     /**
      * Register a model trait to be loaded dynamically
      *
-     * @param string $trait Fully qualified trait class name
-     * @return void
+     * @param  string  $trait  Fully qualified trait class name
      */
     public function registerModelTrait(string $trait): void
     {
-        if (!in_array($trait, $this->modelTraits, true)) {
+        if (! in_array($trait, $this->modelTraits, true)) {
             $this->modelTraits[] = $trait;
         }
     }
@@ -143,9 +137,8 @@ class ExtensionManager
     /**
      * Override a Livewire component
      *
-     * @param string $original Original component class
-     * @param string $replacement Replacement component class
-     * @return void
+     * @param  string  $original  Original component class
+     * @param  string  $replacement  Replacement component class
      */
     public function overrideComponent(string $original, string $replacement): void
     {
@@ -154,8 +147,6 @@ class ExtensionManager
 
     /**
      * Get all registered fields
-     *
-     * @return Collection
      */
     public function getFields(): Collection
     {
@@ -164,39 +155,33 @@ class ExtensionManager
 
     /**
      * Get fillable field names
-     *
-     * @return array
      */
     public function getFillableFields(): array
     {
         return $this->getFields()
-            ->filter(fn($config) => $config['fillable'] === true)
+            ->filter(fn ($config) => $config['fillable'] === true)
             ->keys()
             ->toArray();
     }
 
     /**
      * Get field casts configuration
-     *
-     * @return array
      */
     public function getFieldCasts(): array
     {
         return $this->getFields()
-            ->filter(fn($config) => $config['cast'] !== null)
-            ->mapWithKeys(fn($config, $field) => [$field => $config['cast']])
+            ->filter(fn ($config) => $config['cast'] !== null)
+            ->mapWithKeys(fn ($config, $field) => [$field => $config['cast']])
             ->toArray();
     }
 
     /**
      * Get hidden field names
-     *
-     * @return array
      */
     public function getHiddenFields(): array
     {
         return $this->getFields()
-            ->filter(fn($config) => $config['hidden'] === true)
+            ->filter(fn ($config) => $config['hidden'] === true)
             ->keys()
             ->toArray();
     }
@@ -204,8 +189,7 @@ class ExtensionManager
     /**
      * Get form hooks for a specific form class
      *
-     * @param string $formClass Livewire form class name
-     * @return array
+     * @param  string  $formClass  Livewire form class name
      */
     public function getFormHooks(string $formClass): array
     {
@@ -215,8 +199,7 @@ class ExtensionManager
     /**
      * Get validation rules for a specific form class
      *
-     * @param string $formClass Livewire form class name
-     * @return array
+     * @param  string  $formClass  Livewire form class name
      */
     public function getValidationRules(string $formClass): array
     {
@@ -226,8 +209,7 @@ class ExtensionManager
     /**
      * Get validation messages for a specific form class
      *
-     * @param string $formClass Livewire form class name
-     * @return array
+     * @param  string  $formClass  Livewire form class name
      */
     public function getValidationMessages(string $formClass): array
     {
@@ -236,8 +218,6 @@ class ExtensionManager
 
     /**
      * Get all registered model traits
-     *
-     * @return array
      */
     public function getModelTraits(): array
     {
@@ -247,7 +227,7 @@ class ExtensionManager
     /**
      * Get component override for a given class
      *
-     * @param string $original Original component class
+     * @param  string  $original  Original component class
      * @return string|null Replacement class or null if no override
      */
     public function getComponentOverride(string $original): ?string
@@ -258,8 +238,7 @@ class ExtensionManager
     /**
      * Check if a field is registered
      *
-     * @param string $field Field name
-     * @return bool
+     * @param  string  $field  Field name
      */
     public function hasField(string $field): bool
     {

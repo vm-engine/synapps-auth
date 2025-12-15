@@ -11,8 +11,6 @@ use VmEngine\SynAuth\Models\User;
  * ProfileUpdated Event
  *
  * Fired after a user's profile has been updated.
- *
- * @package VmEngine\SynAuth\Events
  */
 class ProfileUpdated
 {
@@ -20,15 +18,11 @@ class ProfileUpdated
 
     /**
      * The user whose profile was updated
-     *
-     * @var User
      */
     public User $user;
 
     /**
      * Create a new event instance.
-     *
-     * @param User $user
      */
     public function __construct(User $user)
     {

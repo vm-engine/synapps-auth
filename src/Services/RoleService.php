@@ -13,6 +13,7 @@ use VmEngine\SynAuth\Models\User;
 class RoleService
 {
     use Macroable;
+
     public function getRoleList(): Collection
     {
         $user = auth()->user();

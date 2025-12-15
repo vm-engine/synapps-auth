@@ -11,15 +11,13 @@ use VmEngine\SynAuth\Facades\SynAuthExtension;
  *
  * Resolves Livewire component classes, allowing modules to override
  * default components with their own implementations.
- *
- * @package VmEngine\SynAuth\Services
  */
 class ComponentResolver
 {
     /**
      * Resolve component class (check for overrides).
      *
-     * @param string $component Original component class
+     * @param  string  $component  Original component class
      * @return string Resolved component class (override or original)
      */
     public function resolve(string $component): string
@@ -30,9 +28,8 @@ class ComponentResolver
     /**
      * Override a component.
      *
-     * @param string $original Original component class
-     * @param string $replacement Replacement component class
-     * @return void
+     * @param  string  $original  Original component class
+     * @param  string  $replacement  Replacement component class
      */
     public function override(string $original, string $replacement): void
     {
@@ -42,8 +39,7 @@ class ComponentResolver
     /**
      * Check if a component has an override.
      *
-     * @param string $component Component class
-     * @return bool
+     * @param  string  $component  Component class
      */
     public function hasOverride(string $component): bool
     {

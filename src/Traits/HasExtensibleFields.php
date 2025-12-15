@@ -11,16 +11,12 @@ use VmEngine\SynAuth\Facades\SynAuthExtension;
  *
  * Automatically merges extension fields into the User model.
  * Handles fillable, hidden, and casts attributes from registered extensions.
- *
- * @package VmEngine\SynAuth\Traits
  */
 trait HasExtensibleFields
 {
     /**
      * Initialize the HasExtensibleFields trait for an instance.
      * This is called automatically by Laravel when the model is instantiated.
-     *
-     * @return void
      */
     protected function initializeHasExtensibleFields(): void
     {
@@ -40,8 +36,6 @@ trait HasExtensibleFields
     /**
      * Get the casts array.
      * Merges parent casts with extension field casts.
-     *
-     * @return array
      */
     protected function casts(): array
     {

@@ -67,6 +67,12 @@ parameters:
 			path: src/Livewire/Backend/RoleEdit.php
 
 		-
+			message: '#^Parameter \#1 \$user of method VmEngine\\SynAuth\\Services\\RoleService\:\:canEdit\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Contracts\\Auth\\Authenticatable\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Livewire/Backend/RoleEdit.php
+
+		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 1
@@ -74,6 +80,12 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$role of method VmEngine\\SynAuth\\Services\\RoleService\:\:delete\(\) expects VmEngine\\SynAuth\\Models\\Role, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Livewire/Backend/RoleList.php
+
+		-
+			message: '#^Parameter \#1 \$user of method VmEngine\\SynAuth\\Services\\RoleService\:\:canManage\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Contracts\\Auth\\Authenticatable\|null given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/Livewire/Backend/RoleList.php
@@ -121,14 +133,104 @@ parameters:
 			path: src/Livewire/Backend/RolePermissions.php
 
 		-
+			message: '#^Parameter \#1 \$user of method VmEngine\\SynAuth\\Services\\RoleService\:\:canEdit\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Contracts\\Auth\\Authenticatable\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Livewire/Backend/RolePermissions.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Auth\\Authenticatable\:\:can\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Livewire/Backend/Settings.php
+
+		-
 			message: '#^Access to an undefined property VmEngine\\SynAuth\\Models\\User\:\:\$roles\.$#'
 			identifier: property.notFound
 			count: 1
 			path: src/Livewire/Backend/UserForm.php
 
 		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Auth\\Authenticatable\:\:can\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Livewire/Backend/UserForm.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Auth\\Authenticatable\:\:highestRole\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Livewire/Backend/UserForm.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Auth\\Authenticatable\:\:loadMissing\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Livewire/Backend/UserForm.php
+
+		-
+			message: '#^Call to an undefined static method Livewire\\Component\:\:__set\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Livewire/Backend/UserForm.php
+
+		-
+			message: '#^Parameter \#1 \$actor of method VmEngine\\SynAuth\\Services\\UserService\:\:canModifyUser\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Contracts\\Auth\\Authenticatable\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Livewire/Backend/UserForm.php
+
+		-
+			message: '#^Parameter \#1 \$user of method VmEngine\\SynAuth\\Services\\UserService\:\:getAvailableRolesForUser\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Contracts\\Auth\\Authenticatable\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Livewire/Backend/UserForm.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Livewire/Backend/UserForm.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/UserList.php
+
+		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
+			count: 1
+			path: src/Livewire/Backend/UserList.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Auth\\Authenticatable\:\:can\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Livewire/Backend/UserList.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Auth\\Authenticatable\:\:highestRole\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Livewire/Backend/UserList.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Auth\\Authenticatable\:\:isDev\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: src/Livewire/Backend/UserList.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Auth\\Authenticatable\:\:load\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Livewire/Backend/UserList.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Auth\\Authenticatable\:\:roles\(\)\.$#'
+			identifier: method.notFound
 			count: 1
 			path: src/Livewire/Backend/UserList.php
 
@@ -147,6 +249,12 @@ parameters:
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isDev\(\)\.$#'
 			identifier: method.notFound
+			count: 2
+			path: src/Livewire/Backend/UserList.php
+
+		-
+			message: '#^Parameter \#1 \$actor of method VmEngine\\SynAuth\\Services\\UserService\:\:canModifyUser\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Contracts\\Auth\\Authenticatable\|null given\.$#'
+			identifier: argument.type
 			count: 2
 			path: src/Livewire/Backend/UserList.php
 
@@ -175,6 +283,30 @@ parameters:
 			path: src/Livewire/Backend/UserList.php
 
 		-
+			message: '#^Parameter \#2 \$actor of method VmEngine\\SynAuth\\Services\\UserService\:\:ban\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Contracts\\Auth\\Authenticatable\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Livewire/Backend/UserList.php
+
+		-
+			message: '#^Parameter \#2 \$actor of method VmEngine\\SynAuth\\Services\\UserService\:\:delete\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Contracts\\Auth\\Authenticatable\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Livewire/Backend/UserList.php
+
+		-
+			message: '#^Parameter \#2 \$actor of method VmEngine\\SynAuth\\Services\\UserService\:\:toggleStatus\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Contracts\\Auth\\Authenticatable\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Livewire/Backend/UserList.php
+
+		-
+			message: '#^Parameter \#2 \$actor of method VmEngine\\SynAuth\\Services\\UserService\:\:unban\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Contracts\\Auth\\Authenticatable\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Livewire/Backend/UserList.php
+
+		-
 			message: '#^Parameter \#2 \$target of method VmEngine\\SynAuth\\Services\\UserService\:\:canModifyUser\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
 			count: 2
@@ -191,6 +323,72 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: src/Livewire/Profile/ActivityLog.php
+
+		-
+			message: '#^Call to an undefined static method Livewire\\Component\:\:__set\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Livewire/Profile/EditProfile.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Livewire/Profile/EditProfile.php
+
+		-
+			message: '#^Call to an undefined static method Livewire\\Component\:\:__set\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Livewire/Register.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Livewire/Register.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$two_factor_enabled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/TwoFactorSettings.php
+
+		-
+			message: '#^Parameter \#1 \$user of method VmEngine\\SynAuth\\Services\\TwoFactorService\:\:canDisable\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Contracts\\Auth\\Authenticatable\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Livewire/TwoFactorSettings.php
+
+		-
+			message: '#^Parameter \#1 \$user of method VmEngine\\SynAuth\\Services\\TwoFactorService\:\:disable\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Contracts\\Auth\\Authenticatable\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Livewire/TwoFactorSettings.php
+
+		-
+			message: '#^Parameter \#1 \$user of method VmEngine\\SynAuth\\Services\\TwoFactorService\:\:enable\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Contracts\\Auth\\Authenticatable\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Livewire/TwoFactorSettings.php
+
+		-
+			message: '#^Parameter \#1 \$user of method VmEngine\\SynAuth\\Services\\TwoFactorService\:\:verifyAndEnable\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Contracts\\Auth\\Authenticatable\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Livewire/TwoFactorSettings.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Livewire/VerifyEmail.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Auth\\Authenticatable\:\:hasVerifiedEmail\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Livewire/VerifyEmail.php
 
 		-
 			message: '#^Access to an undefined property VmEngine\\SynAuth\\Models\\PasswordResetToken\:\:\$created_at\.$#'
@@ -241,12 +439,6 @@ parameters:
 			path: src/Services/AuthService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$blocked_until\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Services/AuthService.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
 			identifier: property.notFound
 			count: 2
@@ -255,25 +447,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 12
-			path: src/Services/AuthService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$password\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Services/AuthService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status_reason\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Services/AuthService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$two_factor_enabled\.$#'
-			identifier: property.notFound
-			count: 1
+			count: 6
 			path: src/Services/AuthService.php
 
 		-
@@ -291,29 +465,11 @@ parameters:
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasVerifiedEmail\(\)\.$#'
 			identifier: method.notFound
-			count: 3
-			path: src/Services/AuthService.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isBanned\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Services/AuthService.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isBlocked\(\)\.$#'
-			identifier: method.notFound
 			count: 2
 			path: src/Services/AuthService.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isDev\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Services/AuthService.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isInactive\(\)\.$#'
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isBlocked\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: src/Services/AuthService.php
@@ -327,7 +483,7 @@ parameters:
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:notify\(\)\.$#'
 			identifier: method.notFound
-			count: 3
+			count: 1
 			path: src/Services/AuthService.php
 
 		-
@@ -373,27 +529,33 @@ parameters:
 			path: src/Services/AuthService.php
 
 		-
+			message: '#^Call to an undefined static method VmEngine\\SynAuth\\Models\\User\:\:byUsername\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 3
+			path: src/Services/AuthService.php
+
+		-
 			message: '#^Call to an undefined static method VmEngine\\SynAuth\\Models\\UserActivity\:\:create\(\)\.$#'
 			identifier: staticMethod.notFound
 			count: 1
 			path: src/Services/AuthService.php
 
 		-
-			message: '#^Parameter \#1 \$user of method VmEngine\\SynAuth\\Services\\AuthService\:\:getAttemptsRemaining\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
+			message: '#^Method VmEngine\\SynAuth\\Services\\AuthService\:\:findUserByCredential\(\) should return VmEngine\\SynAuth\\Models\\User\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 2
 			path: src/Services/AuthService.php
 
 		-
-			message: '#^Parameter \#1 \$user of method VmEngine\\SynAuth\\Services\\AuthService\:\:handleFailedLogin\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
+			message: '#^Method VmEngine\\SynAuth\\Services\\AuthService\:\:findUserByEmailOrUsername\(\) should return VmEngine\\SynAuth\\Models\\User\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
 			count: 1
 			path: src/Services/AuthService.php
 
 		-
 			message: '#^Parameter \#1 \$user of method VmEngine\\SynAuth\\Services\\AuthService\:\:handleSuccessfulLogin\(\) expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: src/Services/AuthService.php
 
 		-
@@ -407,6 +569,12 @@ parameters:
 			identifier: classConstant.unused
 			count: 1
 			path: src/Services/RecaptchaService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Auth\\Authenticatable\:\:highestRole\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Services/RoleService.php
 
 		-
 			message: '#^Method VmEngine\\SynAuth\\Services\\RoleService\:\:getAllRoles\(\) should return Illuminate\\Database\\Eloquent\\Collection but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
@@ -507,5 +675,11 @@ parameters:
 		-
 			message: '#^Method VmEngine\\SynAuth\\Services\\UserService\:\:create\(\) should return VmEngine\\SynAuth\\Models\\User but returns Illuminate\\Database\\Eloquent\\Model\.$#'
 			identifier: return.type
+			count: 1
+			path: src/Services/UserService.php
+
+		-
+			message: '#^Parameter \#1 \$user of class VmEngine\\SynAuth\\Events\\UserCreated constructor expects VmEngine\\SynAuth\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
 			count: 1
 			path: src/Services/UserService.php

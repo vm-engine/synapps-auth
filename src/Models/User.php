@@ -47,11 +47,11 @@ use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
  */
 class User extends Authenticatable implements MustVerifyEmail
 {
+    use HasExtensibleFields;
     use HasFactory;
+    use LoadsExtensionTraits;
     use Notifiable;
     use WithDeleteToken;
-    use HasExtensibleFields;
-    use LoadsExtensionTraits;
 
     /**
      * User status constants.

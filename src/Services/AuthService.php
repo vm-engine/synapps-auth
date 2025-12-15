@@ -18,6 +18,7 @@ use VmEngine\SynAuth\Notifications\SendOtpCode;
 class AuthService
 {
     use Macroable;
+
     /**
      * Attempt to authenticate a user.
      */

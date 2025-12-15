@@ -12,8 +12,6 @@ use VmEngine\SynAuth\Models\User;
  *
  * Fired before a user's profile is updated.
  * Listeners can modify the data array by reference.
- *
- * @package VmEngine\SynAuth\Events
  */
 class ProfileUpdating
 {
@@ -21,23 +19,18 @@ class ProfileUpdating
 
     /**
      * The user whose profile is being updated
-     *
-     * @var User
      */
     public User $user;
 
     /**
      * Profile data array (modifiable by reference)
-     *
-     * @var array
      */
     public array $data;
 
     /**
      * Create a new event instance.
      *
-     * @param User $user
-     * @param array $data Profile data (passed by reference)
+     * @param  array  $data  Profile data (passed by reference)
      */
     public function __construct(User $user, array &$data)
     {

@@ -11,8 +11,6 @@ use VmEngine\SynAuth\Models\User;
  * UserCreated Event
  *
  * Fired after a user has been created.
- *
- * @package VmEngine\SynAuth\Events
  */
 class UserCreated
 {
@@ -20,15 +18,11 @@ class UserCreated
 
     /**
      * The created user
-     *
-     * @var User
      */
     public User $user;
 
     /**
      * Create a new event instance.
-     *
-     * @param User $user
      */
     public function __construct(User $user)
     {

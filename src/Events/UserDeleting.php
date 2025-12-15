@@ -12,8 +12,6 @@ use VmEngine\SynAuth\Models\User;
  *
  * Fired before a user is deleted.
  * Listeners can perform cleanup or prevent deletion.
- *
- * @package VmEngine\SynAuth\Events
  */
 class UserDeleting
 {
@@ -21,15 +19,11 @@ class UserDeleting
 
     /**
      * The user being deleted
-     *
-     * @var User
      */
     public User $user;
 
     /**
      * Create a new event instance.
-     *
-     * @param User $user
      */
     public function __construct(User $user)
     {

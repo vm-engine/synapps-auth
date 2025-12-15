@@ -11,15 +11,11 @@ use VmEngine\SynAuth\Facades\SynAuthExtension;
  *
  * Allows Livewire components to handle dynamic properties from extension fields.
  * Enables modules to add custom fields to forms without modifying core components.
- *
- * @package VmEngine\SynAuth\Traits
  */
 trait HasExtensibleProperties
 {
     /**
      * Storage for extension field data
-     *
-     * @var array
      */
     protected array $extensionData = [];
 
@@ -27,7 +23,7 @@ trait HasExtensibleProperties
      * Get a dynamic property value.
      * Intercepts access to extension fields.
      *
-     * @param string $property
+     * @param  string  $property
      * @return mixed
      */
     public function __get($property)
@@ -45,8 +41,8 @@ trait HasExtensibleProperties
      * Set a dynamic property value.
      * Intercepts assignment to extension fields.
      *
-     * @param string $property
-     * @param mixed $value
+     * @param  string  $property
+     * @param  mixed  $value
      * @return void
      */
     public function __set($property, $value)
@@ -54,6 +50,7 @@ trait HasExtensibleProperties
         // Check if this is an extension field
         if (SynAuthExtension::hasField($property)) {
             $this->extensionData[$property] = $value;
+
             return;
         }
 
@@ -65,8 +62,7 @@ trait HasExtensibleProperties
      * Load extension data from a model.
      * Call this in mount() or when loading a model for editing.
      *
-     * @param mixed $model The User model instance
-     * @return void
+     * @param  mixed  $model  The User model instance
      */
     protected function loadExtensionData($model): void
     {
@@ -82,21 +78,17 @@ trait HasExtensibleProperties
     /**
      * Get extension data for saving.
      * Call this when building the data array for create/update.
-     *
-     * @return array
      */
     protected function getExtensionData(): array
     {
         return collect($this->extensionData)
-            ->filter(fn($value, $key) => SynAuthExtension::hasField($key))
+            ->filter(fn ($value, $key) => SynAuthExtension::hasField($key))
             ->toArray();
     }
 
     /**
      * Clear all extension data.
      * Useful for resetting the form.
-     *
-     * @return void
      */
     protected function clearExtensionData(): void
     {
@@ -105,9 +97,6 @@ trait HasExtensibleProperties
 
     /**
      * Check if an extension field has a value.
-     *
-     * @param string $field
-     * @return bool
      */
     protected function hasExtensionValue(string $field): bool
     {
@@ -117,9 +106,7 @@ trait HasExtensibleProperties
     /**
      * Set an extension field value.
      *
-     * @param string $field
-     * @param mixed $value
-     * @return void
+     * @param  mixed  $value
      */
     protected function setExtensionValue(string $field, $value): void
     {
@@ -131,8 +118,7 @@ trait HasExtensibleProperties
     /**
      * Get an extension field value.
      *
-     * @param string $field
-     * @param mixed $default
+     * @param  mixed  $default
      * @return mixed
      */
     protected function getExtensionValue(string $field, $default = null)

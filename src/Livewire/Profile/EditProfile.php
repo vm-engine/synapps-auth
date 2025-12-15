@@ -17,8 +17,8 @@ use VmEngine\SynAuth\Traits\HasExtensibleProperties;
 #[Title('Edit Profile')]
 class EditProfile extends Component
 {
-    use WithFileUploads;
     use HasExtensibleProperties;
+    use WithFileUploads;
 
     public string $name = '';
 
@@ -75,7 +75,7 @@ class EditProfile extends Component
             $rules['username'] = [
                 'required',
                 'string',
-                new \VmEngine\SynAuth\Rules\UsernameRule(),
+                new \VmEngine\SynAuth\Rules\UsernameRule,
                 'unique:users,username,'.$user->id,
             ];
         }

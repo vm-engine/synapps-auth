@@ -97,7 +97,7 @@ class SynAuthServiceProvider extends ServiceProvider
 
         // Register Extension Manager (singleton)
         $this->app->singleton('synauth.extension', function () {
-            return new ExtensionManager();
+            return new ExtensionManager;
         });
 
         // Register Component Resolver (singleton)

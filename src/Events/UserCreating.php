@@ -11,8 +11,6 @@ use Illuminate\Foundation\Events\Dispatchable;
  *
  * Fired before a user is created.
  * Listeners can modify the data array by reference.
- *
- * @package VmEngine\SynAuth\Events
  */
 class UserCreating
 {
@@ -20,15 +18,13 @@ class UserCreating
 
     /**
      * User data array (modifiable by reference)
-     *
-     * @var array
      */
     public array $data;
 
     /**
      * Create a new event instance.
      *
-     * @param array $data User data (passed by reference)
+     * @param  array  $data  User data (passed by reference)
      */
     public function __construct(array &$data)
     {
