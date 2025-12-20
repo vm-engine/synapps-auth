@@ -54,6 +54,15 @@
                             input.dispatchEvent(new Event('input'));
                         }
                     }
+
+                    // Listen for reset event from Livewire
+                    document.addEventListener('livewire:init', () => {
+                        Livewire.on('reset-recaptcha-{{ $page }}', () => {
+                            if (typeof grecaptcha !== 'undefined') {
+                                grecaptcha.reset();
+                            }
+                        });
+                    });
                 </script>
             @endpush
         @endonce
@@ -71,9 +80,8 @@
             @push('scripts')
                 <script src="https://www.google.com/recaptcha/api.js?render={{ $siteKey }}"></script>
                 <script>
-                    document.addEventListener('DOMContentLoaded', function() {
+                    function executeRecaptcha_{{ $page }}() {
                         grecaptcha.ready(function() {
-                            // Generate token on page load
                             grecaptcha.execute('{{ $siteKey }}', {
                                     action: '{{ $action }}'
                                 })
@@ -84,6 +92,18 @@
                                         input.dispatchEvent(new Event('input'));
                                     }
                                 });
+                        });
+                    }
+
+                    document.addEventListener('DOMContentLoaded', function() {
+                        // Generate token on page load
+                        executeRecaptcha_{{ $page }}();
+                    });
+
+                    // Listen for reset event from Livewire
+                    document.addEventListener('livewire:init', () => {
+                        Livewire.on('reset-recaptcha-{{ $page }}', () => {
+                            executeRecaptcha_{{ $page }}();
                         });
                     });
                 </script>

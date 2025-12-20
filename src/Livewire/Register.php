@@ -86,7 +86,8 @@ class Register extends Component
         $rules = array_merge($rules, $extensionRules);
 
         // Add reCAPTCHA validation if enabled
-        if ($recaptchaService->isEnabledForPage('register')) {
+        $isRecaptchaEnabled = $recaptchaService->isEnabledForPage('register');
+        if ($isRecaptchaEnabled) {
             $rules['recaptchaToken'] = [
                 'required',
                 new RecaptchaRule($recaptchaService, 'register'),
@@ -96,9 +97,18 @@ class Register extends Component
         // Get extension validation messages
         $messages = SynAuthExtension::getValidationMessages(static::class);
 
-        $this->validate($rules, $messages);
+        try {
+            $this->validate($rules, $messages);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // Reset reCAPTCHA widget on validation failure
+            if ($isRecaptchaEnabled) {
+                $this->dispatch('reset-recaptcha-register');
+            }
 
-        // Reset reCAPTCHA token after validation
+            throw $e;
+        }
+
+        // Reset reCAPTCHA token after successful validation
         $this->recaptchaToken = '';
 
         $this->errorMessage = null;
@@ -135,8 +145,11 @@ class Register extends Component
             return;
         }
 
-        // Handle errors
+        // Handle errors - reset reCAPTCHA on registration failure
         $this->errorMessage = $result['message'];
+        if ($isRecaptchaEnabled) {
+            $this->dispatch('reset-recaptcha-register');
+        }
     }
 
     /**

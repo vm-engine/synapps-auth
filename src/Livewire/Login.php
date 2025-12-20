@@ -57,16 +57,26 @@ class Login extends Component
         ];
 
         // Add reCAPTCHA validation if enabled
-        if ($recaptchaService->isEnabledForPage('login')) {
+        $isRecaptchaEnabled = $recaptchaService->isEnabledForPage('login');
+        if ($isRecaptchaEnabled) {
             $rules['recaptchaToken'] = [
                 'required',
                 new RecaptchaRule($recaptchaService, 'login'),
             ];
         }
 
-        $this->validate($rules);
+        try {
+            $this->validate($rules);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // Reset reCAPTCHA widget on validation failure
+            if ($isRecaptchaEnabled) {
+                $this->dispatch('reset-recaptcha-login');
+            }
 
-        // Reset reCAPTCHA token after validation
+            throw $e;
+        }
+
+        // Reset reCAPTCHA token after successful validation
         $this->recaptchaToken = '';
 
         $this->errorMessage = null;
@@ -97,15 +107,18 @@ class Login extends Component
             return;
         }
 
-        // Handle errors
+        // Handle errors - reset reCAPTCHA on login failure
         $this->errorMessage = $result['message'];
 
         if (isset($result['attempts_remaining'])) {
             $this->attemptsRemaining = $result['attempts_remaining'];
         }
 
-        // Clear password on failed login
+        // Clear password and reset reCAPTCHA on failed login
         $this->password = '';
+        if ($isRecaptchaEnabled) {
+            $this->dispatch('reset-recaptcha-login');
+        }
     }
 
     /**
