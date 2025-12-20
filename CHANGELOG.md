@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.2] - 2025-12-20
+
+### Fixed
+- **reCAPTCHA Integration**: Complete fix for reCAPTCHA token synchronization issues
+  - Switched to Livewire component API (`component.set()`) for reliable token updates
+  - Properly handles single-use nature of reCAPTCHA tokens (each verification consumes the token)
+  - Ensures fresh token generation after validation/submission failures
+  - Fixed token sync issues that caused verification to always fail on retry attempts
+  - Added event-driven reset mechanism for both v2 (checkbox) and v3 (invisible) reCAPTCHA
+  - Removed `wire:ignore` from hidden input fields while keeping it on widget containers
+  - Added fallback checks for Livewire availability before token updates
+
 ## [1.1.1] - 2025-12-15
 
 ### Added
