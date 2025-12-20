@@ -108,9 +108,6 @@ class Register extends Component
             throw $e;
         }
 
-        // Reset reCAPTCHA token after successful validation
-        $this->recaptchaToken = '';
-
         $this->errorMessage = null;
 
         $data = [
@@ -147,6 +144,7 @@ class Register extends Component
 
         // Handle errors - reset reCAPTCHA on registration failure
         $this->errorMessage = $result['message'];
+        $this->recaptchaToken = '';
         if ($isRecaptchaEnabled) {
             $this->dispatch('reset-recaptcha-register');
         }

@@ -76,9 +76,6 @@ class Login extends Component
             throw $e;
         }
 
-        // Reset reCAPTCHA token after successful validation
-        $this->recaptchaToken = '';
-
         $this->errorMessage = null;
         $this->attemptsRemaining = null;
 
@@ -116,6 +113,7 @@ class Login extends Component
 
         // Clear password and reset reCAPTCHA on failed login
         $this->password = '';
+        $this->recaptchaToken = '';
         if ($isRecaptchaEnabled) {
             $this->dispatch('reset-recaptcha-login');
         }

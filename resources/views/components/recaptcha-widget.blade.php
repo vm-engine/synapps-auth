@@ -24,7 +24,6 @@
                 name="recaptcha_token"
                 type="hidden"
                 wire:model="recaptchaToken"
-                wire:ignore
             />
             @error('recaptchaToken')
                 <p class="form-error-message">{{ $message }}</p>
@@ -42,8 +41,10 @@
                     function onRecaptchaSuccess_{{ $page }}(token) {
                         const input = document.getElementById('recaptcha-token-{{ $page }}');
                         if (input) {
+                            // Set the value using Livewire's wire:model
                             input.value = token;
-                            input.dispatchEvent(new Event('input'));
+                            // Trigger Livewire sync
+                            input.dispatchEvent(new Event('input', { bubbles: true }));
                         }
                     }
 
@@ -51,7 +52,7 @@
                         const input = document.getElementById('recaptcha-token-{{ $page }}');
                         if (input) {
                             input.value = '';
-                            input.dispatchEvent(new Event('input'));
+                            input.dispatchEvent(new Event('input', { bubbles: true }));
                         }
                     }
 
@@ -73,7 +74,6 @@
             name="recaptcha_token"
             type="hidden"
             wire:model="recaptchaToken"
-            wire:ignore
         />
 
         @once
@@ -88,8 +88,10 @@
                                 .then(function(token) {
                                     const input = document.getElementById('recaptcha-token-{{ $page }}');
                                     if (input) {
+                                        // Set the value using Livewire's wire:model
                                         input.value = token;
-                                        input.dispatchEvent(new Event('input'));
+                                        // Trigger Livewire sync
+                                        input.dispatchEvent(new Event('input', { bubbles: true }));
                                     }
                                 });
                         });
