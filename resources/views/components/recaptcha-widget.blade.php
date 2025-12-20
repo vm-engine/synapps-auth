@@ -38,22 +38,30 @@
                     defer
                 ></script>
                 <script>
-                    function onRecaptchaSuccess_{{ $page }}(token) {
+                    function setRecaptchaToken_{{ $page }}(token) {
+                        if (typeof Livewire === 'undefined') {
+                            console.warn('Livewire not ready');
+                            return;
+                        }
+
                         const input = document.getElementById('recaptcha-token-{{ $page }}');
-                        if (input) {
-                            // Set the value using Livewire's wire:model
-                            input.value = token;
-                            // Trigger Livewire sync
-                            input.dispatchEvent(new Event('input', { bubbles: true }));
+                        if (!input) return;
+
+                        const wireId = input.closest('[wire\\:id]')?.getAttribute('wire:id');
+                        if (!wireId) return;
+
+                        const component = Livewire.find(wireId);
+                        if (component) {
+                            component.set('recaptchaToken', token, false); // false = don't commit immediately
                         }
                     }
 
+                    function onRecaptchaSuccess_{{ $page }}(token) {
+                        setRecaptchaToken_{{ $page }}(token);
+                    }
+
                     function onRecaptchaExpired_{{ $page }}() {
-                        const input = document.getElementById('recaptcha-token-{{ $page }}');
-                        if (input) {
-                            input.value = '';
-                            input.dispatchEvent(new Event('input', { bubbles: true }));
-                        }
+                        setRecaptchaToken_{{ $page }}('');
                     }
 
                     // Listen for reset event from Livewire
@@ -80,19 +88,31 @@
             @push('scripts')
                 <script src="https://www.google.com/recaptcha/api.js?render={{ $siteKey }}"></script>
                 <script>
+                    function setRecaptchaToken_{{ $page }}(token) {
+                        if (typeof Livewire === 'undefined') {
+                            console.warn('Livewire not ready');
+                            return;
+                        }
+
+                        const input = document.getElementById('recaptcha-token-{{ $page }}');
+                        if (!input) return;
+
+                        const wireId = input.closest('[wire\\:id]')?.getAttribute('wire:id');
+                        if (!wireId) return;
+
+                        const component = Livewire.find(wireId);
+                        if (component) {
+                            component.set('recaptchaToken', token, false); // false = don't commit immediately
+                        }
+                    }
+
                     function executeRecaptcha_{{ $page }}() {
                         grecaptcha.ready(function() {
                             grecaptcha.execute('{{ $siteKey }}', {
                                     action: '{{ $action }}'
                                 })
                                 .then(function(token) {
-                                    const input = document.getElementById('recaptcha-token-{{ $page }}');
-                                    if (input) {
-                                        // Set the value using Livewire's wire:model
-                                        input.value = token;
-                                        // Trigger Livewire sync
-                                        input.dispatchEvent(new Event('input', { bubbles: true }));
-                                    }
+                                    setRecaptchaToken_{{ $page }}(token);
                                 });
                         });
                     }

@@ -68,8 +68,9 @@ class Login extends Component
         try {
             $this->validate($rules);
         } catch (\Illuminate\Validation\ValidationException $e) {
-            // Reset reCAPTCHA widget on validation failure
+            // Reset reCAPTCHA widget on validation failure (token was consumed by validation)
             if ($isRecaptchaEnabled) {
+                $this->recaptchaToken = '';
                 $this->dispatch('reset-recaptcha-login');
             }
 
@@ -96,22 +97,28 @@ class Login extends Component
             return;
         }
 
-        // Handle 2FA requirement
+        // Handle 2FA requirement - reset reCAPTCHA as token was consumed
         if (isset($result['requires_2fa']) && $result['requires_2fa']) {
             $this->requires2FA = true;
             $this->pendingUserId = $result['user_id'];
 
+            // Reset reCAPTCHA since we're staying on page
+            if ($isRecaptchaEnabled) {
+                $this->recaptchaToken = '';
+                $this->dispatch('reset-recaptcha-login');
+            }
+
             return;
         }
 
-        // Handle errors - reset reCAPTCHA on login failure
+        // Handle errors - reCAPTCHA token was consumed during validation, need new one
         $this->errorMessage = $result['message'];
 
         if (isset($result['attempts_remaining'])) {
             $this->attemptsRemaining = $result['attempts_remaining'];
         }
 
-        // Clear password and reset reCAPTCHA on failed login
+        // Clear password and reset reCAPTCHA (token was consumed)
         $this->password = '';
         $this->recaptchaToken = '';
         if ($isRecaptchaEnabled) {

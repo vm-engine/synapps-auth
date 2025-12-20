@@ -100,8 +100,9 @@ class Register extends Component
         try {
             $this->validate($rules, $messages);
         } catch (\Illuminate\Validation\ValidationException $e) {
-            // Reset reCAPTCHA widget on validation failure
+            // Reset reCAPTCHA widget on validation failure (token was consumed by validation)
             if ($isRecaptchaEnabled) {
+                $this->recaptchaToken = '';
                 $this->dispatch('reset-recaptcha-register');
             }
 
@@ -142,7 +143,7 @@ class Register extends Component
             return;
         }
 
-        // Handle errors - reset reCAPTCHA on registration failure
+        // Handle errors - reCAPTCHA token was consumed during validation, need new one
         $this->errorMessage = $result['message'];
         $this->recaptchaToken = '';
         if ($isRecaptchaEnabled) {
