@@ -76,7 +76,7 @@ class UserForm extends Component
 
         // Password is required for new users, optional for editing
         $rules['roles'] = [
-        'required',
+            'required',
             'array',
             'min:1',
             function ($attribute, $value, $fail) {
