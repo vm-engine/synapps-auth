@@ -244,6 +244,6 @@ class ActivityLogViewer extends Component
 
         return view('synauth::livewire.backend.activity-log-viewer', [
             'breadcrumbs' => $breadcrumbs,
-        ]);
+        ])->title(__('synauth::activity.title'));
     }
 }

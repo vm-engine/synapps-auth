@@ -521,7 +521,7 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function generateDefaultAvatar(): string
     {
-        $name = urlencode($this->name);
+        $name = urlencode($this->name ?? $this->username ?? 'User');
         $background = 'f0f0f0'; // Light gray background
         $color = '333333'; // Dark gray text
         $size = 200;
@@ -534,12 +534,13 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function getInitialsAttribute(): string
     {
-        $words = explode(' ', $this->name);
+        $name = $this->name ?? $this->username ?? 'U';
+        $words = explode(' ', $name);
 
         if (count($words) >= 2) {
             return strtoupper(substr($words[0], 0, 1).substr($words[1], 0, 1));
         }
 
-        return strtoupper(substr($this->name, 0, 2));
+        return strtoupper(substr($name, 0, 2));
     }
 }

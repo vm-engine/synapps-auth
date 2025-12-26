@@ -7,13 +7,11 @@ namespace VmEngine\SynAuth\Livewire\Profile;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\TwoFactorService;
 use VmEngine\SynAuth\Services\UserService;
 
-#[Title('Security Settings')]
 class Security extends Component
 {
     // Password Change
@@ -224,6 +222,7 @@ class Security extends Component
      */
     public function render(): View
     {
-        return view('synauth::livewire.profile.security');
+        return view('synauth::livewire.profile.security')
+            ->title(__('synauth::profile.security'));
     }
 }

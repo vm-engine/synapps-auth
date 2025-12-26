@@ -7,7 +7,6 @@ namespace VmEngine\SynAuth\Livewire;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use VmEngine\SynAuth\Facades\SynAuthExtension;
 use VmEngine\SynAuth\Rules\RecaptchaRule;
@@ -16,7 +15,6 @@ use VmEngine\SynAuth\Services\RecaptchaService;
 use VmEngine\SynAuth\Traits\HasExtensibleProperties;
 
 #[Layout('synauth::layouts.guest')]
-#[Title('Register')]
 class Register extends Component
 {
     use HasExtensibleProperties;
@@ -157,9 +155,11 @@ class Register extends Component
     public function render(): View
     {
         if (view()->exists('synapps::components.layout.register')) {
-            return view('synapps::components.layout.register');
+            return view('synapps::components.layout.register')
+                ->title(__('synauth::auth.register.title'));
         }
 
-        return view('synauth::livewire.register');
+        return view('synauth::livewire.register')
+            ->title(__('synauth::auth.register.title'));
     }
 }

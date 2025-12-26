@@ -227,6 +227,6 @@ class BlockedLoginsList extends Component
         return view('synauth::livewire.backend.blocked-logins-list', [
             'statusOptions' => $statusOptions,
             'breadcrumbs' => $breadcrumbs,
-        ]);
+        ])->title(__('synauth::blocked_logins.title'));
     }
 }

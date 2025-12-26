@@ -6,12 +6,10 @@ namespace VmEngine\SynAuth\Livewire;
 
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use VmEngine\SynAuth\Services\AuthService;
 
 #[Layout('synauth::layouts.guest')]
-#[Title('Verify Email')]
 class VerifyEmail extends Component
 {
     public string $email = '';
@@ -71,6 +69,7 @@ class VerifyEmail extends Component
      */
     public function render(): View
     {
-        return view('synauth::livewire.verify-email');
+        return view('synauth::livewire.verify-email')
+            ->title(__('synauth::auth.verify_email.title'));
     }
 }

@@ -81,7 +81,7 @@
                                         </a>
                                     </div>
                                 </th>
-                                @if(in_array(config('synapps.auth.login_credential', 'email'), ['username', 'both']))
+                                @if (in_array(config('synapps.auth.login_credential', 'email'), ['username', 'both']))
                                     <th class="sortable">
                                         <div>
                                             <p>{{ __('synauth::users.username') }}</p>
@@ -145,7 +145,7 @@
                                     <td>
                                         <p class="text-sm">{{ $user->email }}</p>
                                     </td>
-                                    @if(in_array(config('synapps.auth.login_credential', 'email'), ['username', 'both']))
+                                    @if (in_array(config('synapps.auth.login_credential', 'email'), ['username', 'both']))
                                         <td>
                                             <p class="text-sm">{{ $user->username ?? '-' }}</p>
                                         </td>
@@ -178,8 +178,9 @@
                                                 <x-synapse-toggler
                                                     title="{{ __('synauth::users.toggle_status') }}"
                                                     wire:key="user-toggler-{{ $user->id }}"
+                                                    :id="'user-status-toggler-' . $user->id"
                                                     :inline="true"
-                                                    :checked="$user->isActive() ? 'true' : 'false'"
+                                                    :checked="$user->isActive()"
                                                     @change="$wire.toggleStatus({{ $user->id }})"
                                                     activeColor="green"
                                                 />

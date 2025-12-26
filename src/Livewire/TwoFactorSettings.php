@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire;
 
 use Illuminate\Contracts\View\View;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use VmEngine\SynAuth\Services\TwoFactorService;
 
-#[Title('Two-Factor Authentication')]
 class TwoFactorSettings extends Component
 {
     public bool $twoFactorEnabled = false;
@@ -151,6 +149,7 @@ class TwoFactorSettings extends Component
      */
     public function render(): View
     {
-        return view('synauth::livewire.two-factor-settings');
+        return view('synauth::livewire.two-factor-settings')
+            ->title(__('synauth::auth.2fa.title'));
     }
 }

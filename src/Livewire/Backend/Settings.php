@@ -107,6 +107,6 @@ class Settings extends Component
 
         return view('synauth::livewire.backend.settings', [
             'breadcrumbs' => $breadcrumbs,
-        ]);
+        ])->title(__('auth::menu.be.settings'));
     }
 }

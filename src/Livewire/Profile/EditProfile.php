@@ -6,7 +6,6 @@ namespace VmEngine\SynAuth\Livewire\Profile;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use VmEngine\SynAuth\Facades\SynAuthExtension;
@@ -14,7 +13,6 @@ use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\UserService;
 use VmEngine\SynAuth\Traits\HasExtensibleProperties;
 
-#[Title('Edit Profile')]
 class EditProfile extends Component
 {
     use HasExtensibleProperties;
@@ -253,6 +251,7 @@ class EditProfile extends Component
      */
     public function render(): View
     {
-        return view('synauth::livewire.profile.edit-profile');
+        return view('synauth::livewire.profile.edit-profile')
+            ->title(__('synauth::profile.edit_profile'));
     }
 }

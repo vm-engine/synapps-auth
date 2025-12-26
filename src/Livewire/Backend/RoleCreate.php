@@ -124,6 +124,6 @@ class RoleCreate extends Component
             'availableParentRoles' => $availableParentRoles,
             'roleOptions' => $roleOptions,
             'breadcrumbs' => $breadcrumbs,
-        ]);
+        ])->title(__('auth::roles.create_title'));
     }
 }

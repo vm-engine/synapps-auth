@@ -137,6 +137,6 @@ class RolePermissions extends Component
     {
         return view('synauth::livewire.backend.role-permissions', [
             'userCount' => $this->role->users()->count(),
-        ]);
+        ])->title(__('synauth::roles.permissions_title', ['name' => $this->role->name]));
     }
 }

@@ -76,7 +76,7 @@ class UserForm extends Component
 
         // Password is required for new users, optional for editing
         $rules['roles'] = [
-            'required',
+        'required',
             'array',
             'min:1',
             function ($attribute, $value, $fail) {
@@ -98,14 +98,14 @@ class UserForm extends Component
                     ->symbols(),
             ];
         } else {
-            $rules['password'] = [
-                'nullable',
-                'confirmed',
-                Password::min(8)
-                    ->mixedCase()
-                    ->numbers()
-                    ->symbols(),
-            ];
+            // $rules['password'] = [
+            //     'nullable',
+            //     'confirmed',
+            //     Password::min(8)
+            //         ->mixedCase()
+            //         ->numbers()
+            //         ->symbols(),
+            // ];
         }
 
         return $rules;
@@ -266,6 +266,6 @@ class UserForm extends Component
             'statusOptions' => $statusOptions,
             'breadcrumbs' => $breadcrumbs,
             'isDevUser' => $this->user?->isDev() ?? false,
-        ]);
+        ])->title($this->isEditMode ? __('synauth::users.edit_user') : __('synauth::users.create_user'));
     }
 }

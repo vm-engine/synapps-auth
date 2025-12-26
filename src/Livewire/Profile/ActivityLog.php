@@ -6,14 +6,12 @@ namespace VmEngine\SynAuth\Livewire\Profile;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
 
-#[Title('Activity Log')]
 class ActivityLog extends Component
 {
     use WithPagination;
@@ -122,6 +120,6 @@ class ActivityLog extends Component
         return view('synauth::livewire.profile.activity-log', [
             'activities' => $this->activities,
             'actionTypes' => $this->actionTypes,
-        ]);
+        ])->title(__('synauth::profile.activity_log'));
     }
 }

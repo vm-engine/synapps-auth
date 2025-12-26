@@ -156,6 +156,6 @@ class RoleEdit extends Component
             'isDevRole' => $this->role->level === 0,
             'userCount' => $this->role->users()->count(),
             'breadcrumbs' => $breadcrumbs,
-        ]);
+        ])->title(__('auth::roles.edit_title'));
     }
 }
