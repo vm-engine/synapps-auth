@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.3] - 2025-12-26
+
+### Added
+- **Internationalized Page Titles**: All Livewire components now use translation keys for page titles
+  - Implemented `->title()` method on all 18 Livewire components (Livewire 3.x best practice)
+  - Guest auth components use `synauth::auth.*` translation keys
+  - Profile components use `synauth::profile.*` translation keys
+  - Backend components already used translation keys (no change needed)
+  - Full internationalization support for multi-language applications
+- **Audit Traits**: Added HasCreator and HasUpdater traits for automatic creator/updater tracking
+
+### Changed
+- Replaced `#[Title()]` attributes with `->title()` method chain for consistency
+- Removed unused `use Livewire\Attributes\Title;` imports from all components
+
 ## [1.1.2] - 2025-12-20
 
 ### Fixed
