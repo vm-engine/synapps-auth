@@ -39,7 +39,7 @@ class UserFactory extends Factory
             'username' => fake()->unique()->userName(),
             'avatar' => null, // Will use default avatar based on name
             'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
+            'password' => $this->hashedPassword(),
             'remember_token' => Str::random(10),
             'two_factor_enabled' => false,
             'two_factor_secret' => null,
@@ -48,6 +48,16 @@ class UserFactory extends Factory
             'failed_login_attempts' => 0,
             'last_failed_login_at' => null,
         ];
+    }
+
+    /**
+     * Get the hashed password for the factory.
+     *
+     * @return string
+     */
+    protected function hashedPassword(): string
+    {
+        return static::$password ??= bcrypt('password');
     }
 
     /**
