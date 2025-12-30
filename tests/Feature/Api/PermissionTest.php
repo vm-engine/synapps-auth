@@ -1,0 +1,319 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
+use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Models\RolePermission;
+use VmEngine\SynAuth\Models\User;
+
+uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+beforeEach(function () {
+    // Create roles with different permission levels
+    $this->adminRole = Role::factory()->admin()->create();
+    $this->userRole = Role::factory()->user()->create();
+
+    // Admin user with full permissions
+    $this->adminUser = User::factory()->create([
+        'email' => 'admin@example.com',
+        'password' => Hash::make('password123'),
+        'two_factor_enabled' => false,
+    ]);
+    $this->adminUser->roles()->attach($this->adminRole);
+
+    // Create permission for admin
+    RolePermission::factory()
+        ->forRole($this->adminRole)
+        ->forModule('blog', 'posts')
+        ->fullCrud()
+        ->create();
+
+    // Regular user with limited permissions
+    $this->regularUser = User::factory()->create([
+        'email' => 'user@example.com',
+        'password' => Hash::make('password123'),
+        'two_factor_enabled' => false,
+    ]);
+    $this->regularUser->roles()->attach($this->userRole);
+
+    // User only has read permission
+    RolePermission::factory()
+        ->forRole($this->userRole)
+        ->forModule('blog', 'posts')
+        ->create([
+            'can_create' => false,
+            'can_read' => true,
+            'can_update' => false,
+            'can_delete' => false,
+        ]);
+
+    // Dev user (bypasses all permissions)
+    $this->devRole = Role::factory()->dev()->create();
+    $this->devUser = User::factory()->withTwoFactor()->create([
+        'email' => 'dev@example.com',
+        'password' => Hash::make('password123'),
+    ]);
+    $this->devUser->roles()->attach($this->devRole);
+
+    // Create test routes
+    Route::middleware(['api', 'auth:sanctum', 'api.auth', 'api.permission:blog.posts.create'])
+        ->post('/test/api/posts/create', fn () => response()->json(['success' => true]));
+
+    Route::middleware(['api', 'auth:sanctum', 'api.auth', 'api.permission:blog.posts.read'])
+        ->get('/test/api/posts', fn () => response()->json(['success' => true]));
+
+    Route::middleware(['api', 'auth:sanctum', 'api.auth', 'api.permission:blog.posts.update|blog.posts.delete'])
+        ->put('/test/api/posts/1', fn () => response()->json(['success' => true]));
+});
+
+// =====================================================
+// Permission Middleware Tests
+// =====================================================
+
+test('admin user can access endpoint with required permission', function () {
+    $loginResponse = $this->postJson('/api/v1/auth/login', [
+        'credential' => 'admin@example.com',
+        'password' => 'password123',
+        'device_name' => 'Test Device',
+    ]);
+
+    $accessToken = $loginResponse->json('data.access_token');
+
+    $response = $this->postJson('/test/api/posts/create', [], [
+        'Authorization' => 'Bearer '.$accessToken,
+    ]);
+
+    $response->assertSuccessful();
+});
+
+test('user without permission gets 403', function () {
+    $loginResponse = $this->postJson('/api/v1/auth/login', [
+        'credential' => 'user@example.com',
+        'password' => 'password123',
+        'device_name' => 'Test Device',
+    ]);
+
+    $accessToken = $loginResponse->json('data.access_token');
+
+    // User only has read permission, try to create
+    $response = $this->postJson('/test/api/posts/create', [], [
+        'Authorization' => 'Bearer '.$accessToken,
+    ]);
+
+    $response->assertForbidden()
+        ->assertJson([
+            'success' => false,
+            'error' => 'permission_denied',
+        ]);
+});
+
+test('user with read permission can access read endpoint', function () {
+    $loginResponse = $this->postJson('/api/v1/auth/login', [
+        'credential' => 'user@example.com',
+        'password' => 'password123',
+        'device_name' => 'Test Device',
+    ]);
+
+    $accessToken = $loginResponse->json('data.access_token');
+
+    $response = $this->getJson('/test/api/posts', [
+        'Authorization' => 'Bearer '.$accessToken,
+    ]);
+
+    $response->assertSuccessful();
+});
+
+test('dev user bypasses all permission checks', function () {
+    // Dev user login requires 2FA
+    \Illuminate\Support\Facades\Notification::fake();
+
+    $loginResponse = $this->postJson('/api/v1/auth/login', [
+        'credential' => 'dev@example.com',
+        'password' => 'password123',
+        'device_name' => 'Test Device',
+    ]);
+
+    // Get temp token and OTP
+    $tempToken = $loginResponse->json('data.temp_token');
+    $session = \VmEngine\SynAuth\Models\Api2faSession::where('user_id', $this->devUser->id)->first();
+    $otpCode = $session->otp_code;
+
+    // Verify 2FA
+    $verifyResponse = $this->postJson('/api/v1/auth/verify-2fa', [
+        'temp_token' => $tempToken,
+        'otp_code' => $otpCode,
+    ]);
+
+    $accessToken = $verifyResponse->json('data.access_token');
+
+    // Dev user should access any endpoint regardless of permissions
+    $response = $this->postJson('/test/api/posts/create', [], [
+        'Authorization' => 'Bearer '.$accessToken,
+    ]);
+
+    $response->assertSuccessful();
+});
+
+// =====================================================
+// Multiple Permissions (OR Logic) Tests
+// =====================================================
+
+test('user with update permission can access endpoint requiring update OR delete', function () {
+    // Give user update permission
+    RolePermission::where('role_id', $this->userRole->id)
+        ->where('module_slug', 'blog')
+        ->where('feature_slug', 'posts')
+        ->update(['can_update' => true]);
+
+    $loginResponse = $this->postJson('/api/v1/auth/login', [
+        'credential' => 'user@example.com',
+        'password' => 'password123',
+        'device_name' => 'Test Device',
+    ]);
+
+    $accessToken = $loginResponse->json('data.access_token');
+
+    // Endpoint requires update OR delete (pipe-separated)
+    $response = $this->putJson('/test/api/posts/1', [], [
+        'Authorization' => 'Bearer '.$accessToken,
+    ]);
+
+    $response->assertSuccessful();
+});
+
+test('user with delete permission can access endpoint requiring update OR delete', function () {
+    // Give user delete permission
+    RolePermission::where('role_id', $this->userRole->id)
+        ->where('module_slug', 'blog')
+        ->where('feature_slug', 'posts')
+        ->update(['can_delete' => true]);
+
+    $loginResponse = $this->postJson('/api/v1/auth/login', [
+        'credential' => 'user@example.com',
+        'password' => 'password123',
+        'device_name' => 'Test Device',
+    ]);
+
+    $accessToken = $loginResponse->json('data.access_token');
+
+    $response = $this->putJson('/test/api/posts/1', [], [
+        'Authorization' => 'Bearer '.$accessToken,
+    ]);
+
+    $response->assertSuccessful();
+});
+
+test('user with neither permission cannot access endpoint requiring update OR delete', function () {
+    $loginResponse = $this->postJson('/api/v1/auth/login', [
+        'credential' => 'user@example.com',
+        'password' => 'password123',
+        'device_name' => 'Test Device',
+    ]);
+
+    $accessToken = $loginResponse->json('data.access_token');
+
+    // User has only read permission, not update or delete
+    $response = $this->putJson('/test/api/posts/1', [], [
+        'Authorization' => 'Bearer '.$accessToken,
+    ]);
+
+    $response->assertForbidden();
+});
+
+// =====================================================
+// Role Middleware Tests
+// =====================================================
+
+test('role middleware allows users with correct role', function () {
+    Route::middleware(['api', 'auth:sanctum', 'api.auth', 'api.role:admin'])
+        ->get('/test/api/admin-only', fn () => response()->json(['success' => true]));
+
+    $loginResponse = $this->postJson('/api/v1/auth/login', [
+        'credential' => 'admin@example.com',
+        'password' => 'password123',
+        'device_name' => 'Test Device',
+    ]);
+
+    $accessToken = $loginResponse->json('data.access_token');
+
+    $response = $this->getJson('/test/api/admin-only', [
+        'Authorization' => 'Bearer '.$accessToken,
+    ]);
+
+    $response->assertSuccessful();
+});
+
+test('role middleware denies users without correct role', function () {
+    Route::middleware(['api', 'auth:sanctum', 'api.auth', 'api.role:admin'])
+        ->get('/test/api/admin-only-2', fn () => response()->json(['success' => true]));
+
+    $loginResponse = $this->postJson('/api/v1/auth/login', [
+        'credential' => 'user@example.com',
+        'password' => 'password123',
+        'device_name' => 'Test Device',
+    ]);
+
+    $accessToken = $loginResponse->json('data.access_token');
+
+    $response = $this->getJson('/test/api/admin-only-2', [
+        'Authorization' => 'Bearer '.$accessToken,
+    ]);
+
+    $response->assertForbidden();
+});
+
+test('role middleware supports OR logic with pipes', function () {
+    Route::middleware(['api', 'auth:sanctum', 'api.auth', 'api.role:admin|editor'])
+        ->get('/test/api/admin-or-editor', fn () => response()->json(['success' => true]));
+
+    // Create editor role and user
+    $editorRole = Role::factory()->create(['slug' => 'editor', 'level' => 8]);
+    $editorUser = User::factory()->create([
+        'email' => 'editor@example.com',
+        'password' => Hash::make('password123'),
+    ]);
+    $editorUser->roles()->attach($editorRole);
+
+    $loginResponse = $this->postJson('/api/v1/auth/login', [
+        'credential' => 'editor@example.com',
+        'password' => 'password123',
+        'device_name' => 'Test Device',
+    ]);
+
+    $accessToken = $loginResponse->json('data.access_token');
+
+    $response = $this->getJson('/test/api/admin-or-editor', [
+        'Authorization' => 'Bearer '.$accessToken,
+    ]);
+
+    $response->assertSuccessful();
+});
+
+// =====================================================
+// Permission Inheritance Tests
+// =====================================================
+
+test('user permissions inherit from role', function () {
+    expect($this->adminUser->can('blog.posts.create'))->toBeTrue();
+    expect($this->adminUser->can('blog.posts.read'))->toBeTrue();
+    expect($this->adminUser->can('blog.posts.update'))->toBeTrue();
+    expect($this->adminUser->can('blog.posts.delete'))->toBeTrue();
+});
+
+test('user without permission returns false', function () {
+    expect($this->regularUser->can('blog.posts.create'))->toBeFalse();
+    expect($this->regularUser->can('blog.posts.update'))->toBeFalse();
+    expect($this->regularUser->can('blog.posts.delete'))->toBeFalse();
+
+    expect($this->regularUser->can('blog.posts.read'))->toBeTrue();
+});
+
+test('dev user has all permissions', function () {
+    expect($this->devUser->can('blog.posts.create'))->toBeTrue();
+    expect($this->devUser->can('blog.posts.read'))->toBeTrue();
+    expect($this->devUser->can('blog.posts.update'))->toBeTrue();
+    expect($this->devUser->can('blog.posts.delete'))->toBeTrue();
+    expect($this->devUser->can('any.random.permission'))->toBeTrue();
+});

@@ -1,0 +1,151 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VmEngine\SynAuth\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use VmEngine\SynAuth\Database\Factories\ApiDeviceFactory;
+
+class ApiDevice extends Model
+{
+    use HasFactory;
+
+    /**
+     * The table associated with the model.
+     */
+    protected $table = 'api_devices';
+
+    /**
+     * The attributes that are mass assignable.
+     */
+    protected $fillable = [
+        'user_id',
+        'device_id',
+        'device_name',
+        'device_type',
+        'platform',
+        'os_version',
+        'app_version',
+        'ip_address',
+        'user_agent',
+        'last_active_at',
+        'is_trusted',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     */
+    protected function casts(): array
+    {
+        return [
+            'last_active_at' => 'datetime',
+            'is_trusted' => 'boolean',
+            'created_at' => 'datetime',
+            'updated_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * Get the user that owns the device.
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Get all tokens associated with this device.
+     */
+    public function tokens(): HasMany
+    {
+        return $this->hasMany(ApiToken::class, 'device_id', 'device_id');
+    }
+
+    /**
+     * Revoke all tokens for this device.
+     */
+    public function revokeAllTokens(): void
+    {
+        $this->tokens()->delete();
+    }
+
+    /**
+     * Update the last active timestamp.
+     */
+    public function updateLastActive(): void
+    {
+        $this->forceFill(['last_active_at' => now()])->save();
+    }
+
+    /**
+     * Find or create a device for a user.
+     */
+    public static function findOrCreateDevice(User $user, array $deviceInfo): self
+    {
+        $deviceId = $deviceInfo['device_id'] ?? null;
+
+        if ($deviceId) {
+            $device = static::where('device_id', $deviceId)
+                ->where('user_id', $user->id)
+                ->first();
+
+            if ($device) {
+                // Update existing device info
+                $device->update([
+                    'device_name' => $deviceInfo['device_name'] ?? $device->device_name,
+                    'device_type' => $deviceInfo['device_type'] ?? $device->device_type,
+                    'platform' => $deviceInfo['platform'] ?? $device->platform,
+                    'os_version' => $deviceInfo['os_version'] ?? $device->os_version,
+                    'app_version' => $deviceInfo['app_version'] ?? $device->app_version,
+                    'ip_address' => request()->ip(),
+                    'user_agent' => request()->userAgent(),
+                    'last_active_at' => now(),
+                ]);
+
+                return $device;
+            }
+        }
+
+        // Create new device
+        return static::create([
+            'user_id' => $user->id,
+            'device_id' => $deviceId ?? static::generateDeviceId(),
+            'device_name' => $deviceInfo['device_name'] ?? 'Unknown Device',
+            'device_type' => $deviceInfo['device_type'] ?? null,
+            'platform' => $deviceInfo['platform'] ?? null,
+            'os_version' => $deviceInfo['os_version'] ?? null,
+            'app_version' => $deviceInfo['app_version'] ?? null,
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+            'last_active_at' => now(),
+        ]);
+    }
+
+    /**
+     * Generate a unique device ID.
+     */
+    protected static function generateDeviceId(): string
+    {
+        return \Illuminate\Support\Str::random(64);
+    }
+
+    /**
+     * Scope a query to only include inactive devices.
+     */
+    public function scopeInactive($query, int $days = 30)
+    {
+        return $query->where('last_active_at', '<=', now()->subDays($days));
+    }
+
+    /**
+     * Create a new factory instance for the model.
+     */
+    protected static function newFactory()
+    {
+        return ApiDeviceFactory::new();
+    }
+}

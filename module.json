@@ -20,7 +20,9 @@
             "dev": {}
         },
         "composer": {
-            "main": {},
+            "main": {
+                "laravel/sanctum": "^4.0"
+            },
             "dev": {}
         }
     },

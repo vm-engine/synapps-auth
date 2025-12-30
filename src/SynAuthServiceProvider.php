@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth;
 
 use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Components\RecaptchaWidget;
+use VmEngine\SynAuth\Console\Commands\CleanExpiredTokensCommand;
 use VmEngine\SynAuth\Console\Commands\SynAuthDevUser;
 use VmEngine\SynAuth\Console\Commands\SynAuthInstall;
 use VmEngine\SynAuth\Http\Middleware\Authenticate;
@@ -72,6 +76,9 @@ class SynAuthServiceProvider extends ServiceProvider
 
         // Register Blade directives
         $this->registerBladeDirectives();
+
+        // Configure rate limiting
+        $this->configureRateLimiting();
     }
 
     /**
@@ -79,10 +86,14 @@ class SynAuthServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Merge package config
+        $this->mergeConfigFrom(__DIR__.'/../config/synapps-auth.php', 'synapps.auth');
+
         // Register commands
         $this->commands([
             SynAuthInstall::class,
             SynAuthDevUser::class,
+            CleanExpiredTokensCommand::class,
         ]);
 
         // Override auth user model
@@ -145,7 +156,7 @@ class SynAuthServiceProvider extends ServiceProvider
     {
         $router = $this->app->make(Router::class);
 
-        // Register the custom authenticate middleware
+        // Register web authentication middleware
         $router->aliasMiddleware('synauth:auth', Authenticate::class);
 
         // Override Laravel's default auth middleware if configured
@@ -154,6 +165,12 @@ class SynAuthServiceProvider extends ServiceProvider
         }
         $router->aliasMiddleware('can-access', Permission::class);
         $router->aliasMiddleware('has-role', HasRole::class);
+
+        // Register API middleware
+        $router->aliasMiddleware('api.auth', \VmEngine\SynAuth\Http\Middleware\Api\Authenticate::class);
+        $router->aliasMiddleware('api.permission', \VmEngine\SynAuth\Http\Middleware\Api\CheckPermission::class);
+        $router->aliasMiddleware('api.role', \VmEngine\SynAuth\Http\Middleware\Api\CheckRole::class);
+        $router->aliasMiddleware('api.token.expiry', \VmEngine\SynAuth\Http\Middleware\Api\CheckTokenExpiry::class);
     }
 
     protected function registerRoutes()
@@ -179,6 +196,15 @@ class SynAuthServiceProvider extends ServiceProvider
                     ->prefix($backendPrefix.'/'.$modulePrefix)
                     ->group($routesPath.'web.backend.php');
 
+            }
+        }
+
+        // Register API routes if enabled
+        if (config('synapps.auth.api.enabled', true)) {
+            $apiRoutesPath = __DIR__.'/../routes/api.php';
+            if (file_exists($apiRoutesPath)) {
+                Route::middleware('api')
+                    ->group($apiRoutesPath);
             }
         }
     }
@@ -292,6 +318,40 @@ class SynAuthServiceProvider extends ServiceProvider
     {
         RedirectIfAuthenticated::redirectUsing(function () {
             return backend_route(config('synapps.auth.routes.after_login'));
+        });
+    }
+
+    /**
+     * Configure rate limiting for API endpoints.
+     */
+    protected function configureRateLimiting(): void
+    {
+        // API Login rate limiting
+        RateLimiter::for('api-login', function (Request $request) {
+            $loginAttempts = config('synapps.auth.api.rate_limiting.login_attempts', 5);
+            $decayMinutes = config('synapps.auth.api.rate_limiting.login_decay_minutes', 1);
+
+            return Limit::perMinutes($decayMinutes, $loginAttempts)
+                ->by($request->input('credential').'|'.$request->ip())
+                ->response(fn () => response()->json([
+                    'success' => false,
+                    'message' => 'Too many login attempts. Please try again later.',
+                    'error' => 'rate_limit_exceeded',
+                ], 429));
+        });
+
+        // General API requests rate limiting
+        RateLimiter::for('api', function (Request $request) {
+            $apiRequests = config('synapps.auth.api.rate_limiting.api_requests', 60);
+            $decayMinutes = config('synapps.auth.api.rate_limiting.api_decay_minutes', 1);
+
+            return Limit::perMinutes($decayMinutes, $apiRequests)
+                ->by($request->user()?->id ?: $request->ip())
+                ->response(fn () => response()->json([
+                    'success' => false,
+                    'message' => 'Too many requests. Please slow down.',
+                    'error' => 'rate_limit_exceeded',
+                ], 429));
         });
     }
 }

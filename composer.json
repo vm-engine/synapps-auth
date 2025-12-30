@@ -25,6 +25,7 @@
     "require": {
         "php": "^8.2",
         "laravel/framework": "^12.0",
+        "laravel/sanctum": "^4.0",
         "livewire/livewire": "^3.0",
         "vm-engine/synapse": "@dev"
     },
@@ -71,8 +72,8 @@
     "prefer-stable": true,
     "repositories": {
         "vm-engine/synapse": {
-            "type": "path",
-            "url": "../synapse/"
+            "type": "vcs",
+            "url": "https://repo.4visionmedia.com:4000/vm-engine/synapse"
         }
     }
 }

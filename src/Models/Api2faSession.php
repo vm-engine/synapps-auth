@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VmEngine\SynAuth\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use VmEngine\SynAuth\Database\Factories\Api2faSessionFactory;
+
+class Api2faSession extends Model
+{
+    use HasFactory;
+
+    /**
+     * The table associated with the model.
+     */
+    protected $table = 'api_2fa_sessions';
+
+    /**
+     * Indicates if the model should be timestamped.
+     */
+    public $timestamps = false;
+
+    /**
+     * The attributes that are mass assignable.
+     */
+    protected $fillable = [
+        'user_id',
+        'temp_token',
+        'otp_code',
+        'otp_expires_at',
+        'ip_address',
+        'user_agent',
+        'device_name',
+        'created_at',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     */
+    protected function casts(): array
+    {
+        return [
+            'otp_expires_at' => 'datetime',
+            'created_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * Get the user associated with this 2FA session.
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Check if the OTP has expired.
+     */
+    public function isExpired(): bool
+    {
+        return $this->otp_expires_at->isPast();
+    }
+
+    /**
+     * Verify the OTP code using timing-safe comparison.
+     */
+    public function verifyOtp(string $code): bool
+    {
+        // Timing-safe string comparison
+        return hash_equals($this->otp_code, $code);
+    }
+
+    /**
+     * Find session by hashed temporary token.
+     */
+    public static function findByTempToken(string $tempToken): ?self
+    {
+        $hashedToken = hash('sha256', $tempToken);
+
+        return static::where('temp_token', $hashedToken)->first();
+    }
+
+    /**
+     * Create a new 2FA session with hashed temp token.
+     */
+    public static function createSession(User $user, string $tempToken, string $otpCode, array $deviceInfo): self
+    {
+        $hashedToken = hash('sha256', $tempToken);
+        $otpExpiry = config('synapps.auth.api.tokens.temp_token_lifetime', 10);
+
+        return static::create([
+            'user_id' => $user->id,
+            'temp_token' => $hashedToken,
+            'otp_code' => $otpCode,
+            'otp_expires_at' => now()->addMinutes($otpExpiry),
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+            'device_name' => $deviceInfo['device_name'] ?? null,
+            'created_at' => now(),
+        ]);
+    }
+
+    /**
+     * Delete expired sessions.
+     */
+    public static function deleteExpired(): int
+    {
+        return static::where('otp_expires_at', '<=', now())->delete();
+    }
+
+    /**
+     * Create a new factory instance for the model.
+     */
+    protected static function newFactory()
+    {
+        return Api2faSessionFactory::new();
+    }
+}

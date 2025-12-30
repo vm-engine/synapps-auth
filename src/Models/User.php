@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\HasApiTokens;
 use VmEngine\Synapse\Traits\WithDeleteToken;
 use VmEngine\SynAuth\Traits\HasExtensibleFields;
 use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
@@ -47,6 +48,7 @@ use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
  */
 class User extends Authenticatable implements MustVerifyEmail
 {
+    use HasApiTokens;
     use HasExtensibleFields;
     use HasFactory;
     use LoadsExtensionTraits;
@@ -542,5 +544,46 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         return strtoupper(substr($name, 0, 2));
+    }
+
+    /**
+     * Get the API tokens for the user.
+     */
+    public function apiTokens(): HasMany
+    {
+        return $this->hasMany(ApiToken::class, 'tokenable_id')
+            ->where('tokenable_type', self::class);
+    }
+
+    /**
+     * Get the API 2FA sessions for the user.
+     */
+    public function api2faSessions(): HasMany
+    {
+        return $this->hasMany(Api2faSession::class);
+    }
+
+    /**
+     * Get the API devices for the user.
+     */
+    public function apiDevices(): HasMany
+    {
+        return $this->hasMany(ApiDevice::class);
+    }
+
+    /**
+     * Revoke all API tokens for the user.
+     */
+    public function revokeAllApiTokens(): void
+    {
+        $this->apiTokens()->delete();
+    }
+
+    /**
+     * Revoke API tokens by device ID.
+     */
+    public function revokeApiTokensByDevice(string $deviceId): void
+    {
+        $this->apiTokens()->where('device_id', $deviceId)->delete();
     }
 }
