@@ -658,7 +658,7 @@ class AuthService
     /**
      * Record successful login attempt.
      */
-    protected function recordSuccessfulAttempt(string $email, int $userId): void
+    public function recordSuccessfulAttempt(string $email, int $userId): void
     {
         LoginAttempt::create([
             'email' => $email,
@@ -673,7 +673,7 @@ class AuthService
     /**
      * Record failed login attempt.
      */
-    protected function recordFailedAttempt(string $email, string $reason, ?int $userId = null): void
+    public function recordFailedAttempt(string $email, string $reason, ?int $userId = null): void
     {
         LoginAttempt::create([
             'email' => $email,

@@ -289,7 +289,7 @@ test('token scopes work correctly', function () {
     ApiToken::factory()->temporary()->forUser($this->user)->count(1)->create();
 
     expect(ApiToken::access()->count())->toBe(3);
-    expect(ApiToken::refresh()->count())->toBe(2);
+    expect(ApiToken::refreshTokens()->count())->toBe(2);
     expect(ApiToken::temporary()->count())->toBe(1);
     expect(ApiToken::valid()->count())->toBe(6);
 });

@@ -172,7 +172,7 @@ test('refresh scope filters refresh tokens', function () {
     ApiToken::factory()->access()->forUser($user)->count(5)->create();
     ApiToken::factory()->refresh()->forUser($user)->count(3)->create();
 
-    expect(ApiToken::refresh()->count())->toBe(3);
+    expect(ApiToken::refreshTokens()->count())->toBe(3);
 });
 
 test('temporary scope filters temporary tokens', function () {

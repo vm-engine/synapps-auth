@@ -32,10 +32,10 @@ test('users can request password reset link', function () {
     Notification::fake();
 
     Livewire::test(ForgotPassword::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->call('sendResetLink')
         ->assertHasNoErrors()
-        ->assertSet('successMessage', 'If an account exists with that email, you will receive a password reset link shortly.');
+        ->assertSet('successMessage', 'If an account exists with that credential, you will receive a password reset link shortly.');
 
     // Assert notification was sent
     Notification::assertSentTo($this->user, ResetPasswordNotification::class);
@@ -50,10 +50,10 @@ test('password reset request with non-existent email returns success message for
     Notification::fake();
 
     Livewire::test(ForgotPassword::class)
-        ->set('email', 'nonexistent@example.com')
+        ->set('credential', 'nonexistent@example.com')
         ->call('sendResetLink')
         ->assertHasNoErrors()
-        ->assertSet('successMessage', 'If an account exists with that email, you will receive a password reset link shortly.');
+        ->assertSet('successMessage', 'If an account exists with that credential, you will receive a password reset link shortly.');
 
     // Assert no notification was sent
     Notification::assertNothingSent();
@@ -61,16 +61,16 @@ test('password reset request with non-existent email returns success message for
 
 test('password reset request validates email format', function () {
     Livewire::test(ForgotPassword::class)
-        ->set('email', 'invalid-email')
+        ->set('credential', 'invalid-email')
         ->call('sendResetLink')
-        ->assertHasErrors(['email']);
+        ->assertHasErrors(['credential']);
 });
 
 test('password reset request requires email', function () {
     Livewire::test(ForgotPassword::class)
-        ->set('email', '')
+        ->set('credential', '')
         ->call('sendResetLink')
-        ->assertHasErrors(['email']);
+        ->assertHasErrors(['credential']);
 });
 
 test('reset password page can be rendered with valid token', function () {
@@ -248,7 +248,7 @@ test('old reset tokens are deleted when requesting new one', function () {
 
     // Request new token
     Livewire::test(ForgotPassword::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->call('sendResetLink')
         ->assertHasNoErrors();
 

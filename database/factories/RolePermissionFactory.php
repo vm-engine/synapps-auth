@@ -106,10 +106,10 @@ class RolePermissionFactory extends Factory
     /**
      * Set specific role.
      */
-    public function forRole(int $roleId): static
+    public function forRole(int|Role $roleId): static
     {
         return $this->state(fn (array $attributes) => [
-            'role_id' => $roleId,
+            'role_id' => $roleId instanceof Role ? $roleId->id : $roleId,
         ]);
     }
 

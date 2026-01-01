@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Components\RecaptchaWidget;
 use VmEngine\SynAuth\Console\Commands\CleanExpiredTokensCommand;
@@ -39,6 +40,7 @@ use VmEngine\SynAuth\Livewire\Register;
 use VmEngine\SynAuth\Livewire\ResetPassword;
 use VmEngine\SynAuth\Livewire\TwoFactorSettings;
 use VmEngine\SynAuth\Livewire\VerifyEmail;
+use VmEngine\SynAuth\Models\ApiToken;
 use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Services\ComponentResolver;
 use VmEngine\SynAuth\Services\ExtensionManager;
@@ -79,6 +81,8 @@ class SynAuthServiceProvider extends ServiceProvider
 
         // Configure rate limiting
         $this->configureRateLimiting();
+
+        Sanctum::usePersonalAccessTokenModel(ApiToken::class);
     }
 
     /**
@@ -204,6 +208,7 @@ class SynAuthServiceProvider extends ServiceProvider
             $apiRoutesPath = __DIR__.'/../routes/api.php';
             if (file_exists($apiRoutesPath)) {
                 Route::middleware('api')
+                    ->prefix('api')
                     ->group($apiRoutesPath);
             }
         }

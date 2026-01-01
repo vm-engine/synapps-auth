@@ -7,6 +7,7 @@ namespace VmEngine\SynAuth\Http\Middleware\Api;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Log;
 
 class Authenticate
 {
@@ -16,6 +17,7 @@ class Authenticate
     public function handle(Request $request, Closure $next)
     {
         // Check if user is authenticated via Sanctum
+        Log::debug('Authenticate middleware', ['check' => Auth::guard('sanctum')->check()]);
         if (! Auth::guard('sanctum')->check()) {
             return response()->json([
                 'success' => false,

@@ -51,7 +51,7 @@ test('user can list their devices', function () {
         'device_id' => 'device-android',
     ]);
 
-    $response = $this->getJson('/api/v1/devices', [
+    $response = $this->getJson('/api/v1/auth/devices', [
         'Authorization' => 'Bearer '.$this->accessToken,
     ]);
 
@@ -92,9 +92,13 @@ test('devices list is sorted by last active', function () {
         'last_active_at' => now(),
     ]);
 
-    $response = $this->getJson('/api/v1/devices', [
+    dd($device1, $device2, $device3);
+
+    $response = $this->getJson('/api/v1/auth/devices', [
         'Authorization' => 'Bearer '.$this->accessToken,
     ]);
+
+    dd($response);
 
     $devices = $response->json('data.devices');
 
@@ -119,7 +123,7 @@ test('user can revoke a specific device', function () {
     $deviceToken = $loginResponse->json('data.access_token');
 
     // Revoke the device
-    $response = $this->deleteJson("/api/v1/devices/{$deviceId}", [], [
+    $response = $this->deleteJson("/api/v1/auth/devices/{$deviceId}", [], [
         'Authorization' => 'Bearer '.$this->accessToken,
     ]);
 
@@ -151,7 +155,7 @@ test('revoking device removes all its tokens', function () {
     expect($tokensCount)->toBeGreaterThan(0);
 
     // Revoke device
-    $this->deleteJson("/api/v1/devices/{$deviceId}", [], [
+    $this->deleteJson("/api/v1/auth/devices/{$deviceId}", [], [
         'Authorization' => 'Bearer '.$this->accessToken,
     ]);
 
@@ -168,7 +172,7 @@ test('user cannot revoke another user\'s device', function () {
         'device_id' => 'other-user-device',
     ]);
 
-    $response = $this->deleteJson('/api/v1/devices/other-user-device', [], [
+    $response = $this->deleteJson('/api/v1/auth/devices/other-user-device', [], [
         'Authorization' => 'Bearer '.$this->accessToken,
     ]);
 
@@ -179,7 +183,7 @@ test('user cannot revoke another user\'s device', function () {
 });
 
 test('revoking non-existent device returns 404', function () {
-    $response = $this->deleteJson('/api/v1/devices/non-existent-device', [], [
+    $response = $this->deleteJson('/api/v1/auth/devices/non-existent-device', [], [
         'Authorization' => 'Bearer '.$this->accessToken,
     ]);
 
@@ -297,7 +301,7 @@ test('different users cannot see each other\'s devices', function () {
 
     ApiDevice::factory()->forUser($otherUser)->count(3)->create();
 
-    $response = $this->getJson('/api/v1/devices', [
+    $response = $this->getJson('/api/v1/auth/devices', [
         'Authorization' => 'Bearer '.$this->accessToken,
     ]);
 
