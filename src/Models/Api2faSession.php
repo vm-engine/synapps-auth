@@ -19,6 +19,11 @@ class Api2faSession extends Model
     protected $table = 'api_2fa_sessions';
 
     /**
+     * Disable automatic timestamps (we manually manage created_at).
+     */
+    public $timestamps = false;
+
+    /**
      * The attributes that are mass assignable.
      */
     protected $fillable = [
@@ -29,6 +34,8 @@ class Api2faSession extends Model
         'ip_address',
         'user_agent',
         'device_name',
+        'device_id',
+        'created_at',
     ];
 
     /**
@@ -38,6 +45,7 @@ class Api2faSession extends Model
     {
         return [
             'otp_expires_at' => 'datetime',
+            'created_at' => 'datetime',
         ];
     }
 

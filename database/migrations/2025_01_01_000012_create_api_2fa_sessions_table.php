@@ -23,7 +23,7 @@ return new class extends Migration
             $table->text('user_agent')->nullable(); // Client user agent
             $table->string('device_name')->nullable(); // Device name from client
             $table->string('device_id')->nullable(); // Device identifier (UUID)
-            $table->timestamps(); // Created and updated timestamps
+            $table->timestamp('created_at')->nullable(); // Session creation time
 
             // Indexes for performance
             $table->index('temp_token');
