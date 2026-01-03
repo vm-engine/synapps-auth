@@ -23,7 +23,7 @@ class Security extends Component
 
     public bool $passwordOtpSent = false;
 
-    // Two-Factor Authentication
+    // Two-Factor Authentication (Email OTP)
     public bool $twoFactorEnabled = false;
 
     public bool $twoFactorRequired = false;
@@ -32,6 +32,28 @@ class Security extends Component
 
     public bool $twoFactorOtpSent = false;
 
+    // TOTP Authenticator Setup Flow
+    public string $totpSetupStep = '';
+
+    public string $totpSecret = '';
+
+    public string $totpQrCode = '';
+
+    public string $totpVerificationCode = '';
+
+    public array $totpBackupCodes = [];
+
+    // TOTP Management
+    public bool $totpEnabled = false;
+
+    public int $availableBackupCodes = 0;
+
+    public string $totpDisableCode = '';
+
+    public string $regenerateBackupCodesCode = '';
+
+    public bool $showBackupCodesModal = false;
+
     public function mount(): void
     {
         /** @var User $user */
@@ -39,6 +61,8 @@ class Security extends Component
 
         $this->twoFactorEnabled = $user->two_factor_enabled;
         $this->twoFactorRequired = $user->isDev();
+        $this->totpEnabled = $user->totp_enabled;
+        $this->availableBackupCodes = $user->getAvailableBackupCodesCount();
     }
 
     // ============================================
@@ -215,6 +239,196 @@ class Security extends Component
         } catch (\Exception $e) {
             $this->addError('twoFactorOtp', __('synauth::profile.2fa.disable_failed'));
         }
+    }
+
+    // ============================================
+    // TOTP AUTHENTICATOR METHODS
+    // ============================================
+
+    /**
+     * Start TOTP setup - Generate secret and QR code.
+     */
+    public function startTotpSetup(TwoFactorService $twoFactorService): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        try {
+            $result = $twoFactorService->generateTotpSecret($user);
+
+            $this->totpSecret = $result['secret'];
+            $this->totpQrCode = $result['qr_code'];
+            $this->totpSetupStep = 'qr';
+
+            $this->dispatch('open-modal-totp-setup');
+        } catch (\Exception $e) {
+            session()->flash('error', __('synauth::profile.totp.setup_failed'));
+        }
+    }
+
+    /**
+     * Proceed to verification step.
+     */
+    public function proceedToVerifyTotp(): void
+    {
+        $this->totpSetupStep = 'verify';
+    }
+
+    /**
+     * Complete TOTP setup - Verify code and activate.
+     */
+    public function completeTotpSetup(TwoFactorService $twoFactorService): void
+    {
+        $this->validate([
+            'totpVerificationCode' => ['required', 'digits:6'],
+        ]);
+
+        /** @var User $user */
+        $user = Auth::user();
+
+        try {
+            $result = $twoFactorService->verifyAndActivateTotp($user, $this->totpVerificationCode);
+
+            if ($result['success']) {
+                $this->totpBackupCodes = $result['backup_codes'];
+                $this->totpSetupStep = 'complete';
+                $this->totpEnabled = true;
+                $this->availableBackupCodes = count($this->totpBackupCodes);
+            } else {
+                $this->addError('totpVerificationCode', $result['message'] ?? __('synauth::profile.totp.invalid_code'));
+            }
+        } catch (\Exception $e) {
+            $this->addError('totpVerificationCode', __('synauth::profile.totp.activation_failed'));
+        }
+    }
+
+    /**
+     * Finish TOTP setup - Close modal and reset.
+     */
+    public function finishTotpSetup(): void
+    {
+        $this->reset([
+            'totpSetupStep',
+            'totpSecret',
+            'totpQrCode',
+            'totpVerificationCode',
+            'totpBackupCodes',
+        ]);
+
+        $this->dispatch('close-modal-totp-setup');
+
+        session()->flash('success', __('synauth::profile.totp.setup_success'));
+    }
+
+    /**
+     * Cancel TOTP setup modal.
+     */
+    public function cancelTotpSetup(): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        // If TOTP setup was initiated but not completed, clear the secret
+        if ($this->totpSetupStep === 'qr' || $this->totpSetupStep === 'verify') {
+            $user->update(['totp_secret' => null]);
+        }
+
+        $this->reset([
+            'totpSetupStep',
+            'totpSecret',
+            'totpQrCode',
+            'totpVerificationCode',
+            'totpBackupCodes',
+        ]);
+
+        $this->dispatch('close-modal-totp-setup');
+    }
+
+    /**
+     * Show disable TOTP modal.
+     */
+    public function showDisableTotpModal(): void
+    {
+        $this->reset(['totpDisableCode']);
+        $this->dispatch('open-modal-disable-totp');
+    }
+
+    /**
+     * Disable TOTP authentication.
+     */
+    public function disableTotp(TwoFactorService $twoFactorService): void
+    {
+        $this->validate([
+            'totpDisableCode' => ['required', 'string', 'min:6'],
+        ]);
+
+        /** @var User $user */
+        $user = Auth::user();
+
+        try {
+            $result = $twoFactorService->disableTotp($user, $this->totpDisableCode);
+
+            if ($result['success']) {
+                session()->flash('success', __('synauth::profile.totp.disable_success'));
+
+                $this->dispatch('close-modal-disable-totp');
+                $this->totpEnabled = false;
+                $this->availableBackupCodes = 0;
+                $this->reset(['totpDisableCode']);
+            } else {
+                $this->addError('totpDisableCode', $result['message'] ?? __('synauth::profile.totp.invalid_code'));
+            }
+        } catch (\Exception $e) {
+            $this->addError('totpDisableCode', __('synauth::profile.totp.disable_failed'));
+        }
+    }
+
+    /**
+     * Show regenerate backup codes modal.
+     */
+    public function showRegenerateBackupCodesModal(): void
+    {
+        $this->reset(['regenerateBackupCodesCode', 'totpBackupCodes', 'showBackupCodesModal']);
+        $this->dispatch('open-modal-regenerate-backup-codes');
+    }
+
+    /**
+     * Regenerate backup codes.
+     */
+    public function regenerateBackupCodes(TwoFactorService $twoFactorService): void
+    {
+        $this->validate([
+            'regenerateBackupCodesCode' => ['required', 'string', 'min:6'],
+        ]);
+
+        /** @var User $user */
+        $user = Auth::user();
+
+        try {
+            $result = $twoFactorService->regenerateBackupCodes($user, $this->regenerateBackupCodesCode);
+
+            if ($result['success']) {
+                $this->totpBackupCodes = $result['backup_codes'];
+                $this->showBackupCodesModal = true;
+                $this->availableBackupCodes = count($this->totpBackupCodes);
+                $this->reset(['regenerateBackupCodesCode']);
+
+                session()->flash('success', __('synauth::profile.totp.backup_codes_regenerated'));
+            } else {
+                $this->addError('regenerateBackupCodesCode', $result['message'] ?? __('synauth::profile.totp.invalid_code'));
+            }
+        } catch (\Exception $e) {
+            $this->addError('regenerateBackupCodesCode', __('synauth::profile.totp.regenerate_failed'));
+        }
+    }
+
+    /**
+     * Close backup codes modal after viewing.
+     */
+    public function closeBackupCodesModal(): void
+    {
+        $this->reset(['totpBackupCodes', 'showBackupCodesModal']);
+        $this->dispatch('close-modal-regenerate-backup-codes');
     }
 
     /**

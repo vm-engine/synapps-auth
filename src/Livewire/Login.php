@@ -26,6 +26,10 @@ class Login extends Component
 
     public string $twoFactorCode = '';
 
+    public string $twoFactorMethod = '';
+
+    public bool $showBackupCodeInput = false;
+
     public ?string $errorMessage = null;
 
     public ?int $attemptsRemaining = null;
@@ -99,6 +103,7 @@ class Login extends Component
         if (isset($result['requires_2fa']) && $result['requires_2fa']) {
             $this->requires2FA = true;
             $this->pendingUserId = $result['user_id'];
+            $this->twoFactorMethod = $result['two_factor_method'] ?? 'email';
 
             // Reset reCAPTCHA since we're staying on page
             if ($isRecaptchaEnabled) {
@@ -129,8 +134,9 @@ class Login extends Component
      */
     public function verify2FA(AuthService $authService): void
     {
+        // Validate based on input type (6 digits for TOTP/Email OTP, or backup code format)
         $this->validate([
-            'twoFactorCode' => ['required', 'string', 'size:6'],
+            'twoFactorCode' => ['required', 'string', 'min:6'],
         ]);
 
         $this->errorMessage = null;
@@ -149,12 +155,19 @@ class Login extends Component
     }
 
     /**
-     * Resend OTP code.
+     * Resend OTP code (only for email OTP, not TOTP).
      */
     public function resendOtp(AuthService $authService): void
     {
         $this->errorMessage = null;
         $this->resendMessage = null;
+
+        // Only allow resend for email OTP
+        if ($this->twoFactorMethod === 'totp') {
+            $this->errorMessage = 'Cannot resend code for authenticator app. Please enter the code from your app.';
+
+            return;
+        }
 
         if (! $this->pendingUserId) {
             $this->errorMessage = 'Session expired. Please log in again.';
@@ -172,6 +185,16 @@ class Login extends Component
     }
 
     /**
+     * Toggle backup code input.
+     */
+    public function toggleBackupCodeInput(): void
+    {
+        $this->showBackupCodeInput = ! $this->showBackupCodeInput;
+        $this->twoFactorCode = '';
+        $this->errorMessage = null;
+    }
+
+    /**
      * Cancel 2FA and go back to login.
      */
     public function cancel2FA(): void
@@ -179,6 +202,8 @@ class Login extends Component
         $this->requires2FA = false;
         $this->pendingUserId = null;
         $this->twoFactorCode = '';
+        $this->twoFactorMethod = '';
+        $this->showBackupCodeInput = false;
         $this->errorMessage = null;
         $this->resendMessage = null;
         $this->password = '';

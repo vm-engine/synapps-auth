@@ -4,7 +4,15 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Services;
 
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Support\Traits\Macroable;
+use PragmaRX\Google2FA\Google2FA;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Notifications\SendOtpCode;
 
@@ -12,7 +20,10 @@ class TwoFactorService
 {
     use Macroable;
 
-    public function __construct(protected AuthService $authService) {}
+    public function __construct(
+        protected AuthService $authService,
+        protected Google2FA $google2fa
+    ) {}
 
     /**
      * Enable two-factor authentication for user.
@@ -126,7 +137,7 @@ class TwoFactorService
     public function disable(User $user, string $password): array
     {
         // Dev role users cannot disable 2FA if required by config
-        if ($user->isDev() && config('synapps.auth.security.require_otp_for_dev', true)) {
+        if ($user->isDev() && config('synapps.auth.security.require_2fa_for_dev', true)) {
             return [
                 'success' => false,
                 'message' => 'Two-factor authentication is required for administrator accounts and cannot be disabled.',
@@ -192,7 +203,7 @@ class TwoFactorService
     public function canDisable(User $user): bool
     {
         // Dev role users cannot disable if required by config
-        if ($user->isDev() && config('synapps.auth.security.require_otp_for_dev', true)) {
+        if ($user->isDev() && config('synapps.auth.security.require_2fa_for_dev', true)) {
             return false;
         }
 
@@ -275,5 +286,353 @@ class TwoFactorService
         ]);
 
         return true;
+    }
+
+    /**
+     * Generate TOTP secret and QR code for user.
+     */
+    public function generateTotpSecret(User $user): array
+    {
+        // Check if TOTP feature is enabled in config
+        if (! config('synapps.auth.two_factor.totp.enabled', true)) {
+            return [
+                'success' => false,
+                'message' => 'TOTP authentication is not enabled on this system.',
+                'error' => 'totp_disabled',
+            ];
+        }
+
+        // Generate secret using Google2FA
+        $secret = $this->google2fa->generateSecretKey();
+
+        // Store encrypted secret (not enabled until verified)
+        $user->update([
+            'totp_secret' => Crypt::encryptString($secret),
+            'totp_enabled' => false,
+        ]);
+
+        // Get issuer from config
+        $issuer = config('synapps.auth.two_factor.totp.issuer', config('app.name'));
+
+        // Generate QR code URL
+        $qrCodeUrl = $this->google2fa->getQRCodeUrl($issuer, $user->email, $secret);
+
+        // Generate QR code as SVG
+        $renderer = new ImageRenderer(
+            new RendererStyle(400),
+            new SvgImageBackEnd
+        );
+        $writer = new Writer($renderer);
+        $qrCodeSvg = $writer->writeString($qrCodeUrl);
+
+        // Log activity
+        $this->authService->logActivity(
+            $user->id,
+            'totp_setup_initiated',
+            'TOTP authenticator setup initiated',
+            '2fa'
+        );
+
+        return [
+            'success' => true,
+            'secret' => $secret,
+            'qr_code' => $qrCodeSvg,
+            'issuer' => $issuer,
+            'account' => $user->email,
+        ];
+    }
+
+    /**
+     * Verify TOTP code and activate TOTP for user.
+     */
+    public function verifyAndActivateTotp(User $user, string $code): array
+    {
+        // Check if TOTP secret exists
+        if (empty($user->totp_secret)) {
+            return [
+                'success' => false,
+                'message' => 'No TOTP setup found. Please start setup again.',
+                'error' => 'no_totp_secret',
+            ];
+        }
+
+        // Decrypt secret
+        try {
+            $secret = Crypt::decryptString($user->totp_secret);
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Invalid TOTP secret. Please restart setup.',
+                'error' => 'invalid_secret',
+            ];
+        }
+
+        // Verify code with time window
+        $window = config('synapps.auth.two_factor.totp.window', 1);
+        if (! $this->google2fa->verifyKey($secret, $code, $window)) {
+            return [
+                'success' => false,
+                'message' => 'Invalid verification code. Please try again.',
+                'error' => 'invalid_totp_code',
+            ];
+        }
+
+        // Generate backup codes
+        $backupCodes = $this->generateBackupCodes();
+
+        // Hash backup codes for storage
+        $hashedBackupCodes = array_map(fn ($code) => Hash::make($code), $backupCodes);
+
+        // Activate TOTP
+        $user->update([
+            'totp_enabled' => true,
+            'totp_activated_at' => now(),
+            'totp_backup_codes' => $hashedBackupCodes,
+            'totp_backup_codes_used' => [],
+        ]);
+
+        // Log activity
+        $this->authService->logActivity(
+            $user->id,
+            'totp_enabled',
+            'TOTP authenticator enabled successfully',
+            '2fa'
+        );
+
+        return [
+            'success' => true,
+            'message' => 'TOTP authentication enabled successfully.',
+            'backup_codes' => $backupCodes, // Return unhashed for user to save
+        ];
+    }
+
+    /**
+     * Verify user's 2FA code (TOTP, Email OTP, or backup code).
+     * This is the unified verification method used during login.
+     */
+    public function verifyUserTwoFactor(User $user, string $code): bool
+    {
+        // Trim whitespace from code
+        $code = trim($code);
+
+        // Priority 1: TOTP (if enabled)
+        if ($user->hasTotpEnabled()) {
+            // Check if code is a backup code (contains hyphen)
+            if (str_contains($code, '-')) {
+                return $this->verifyBackupCode($user, $code);
+            }
+
+            // Try TOTP verification
+            try {
+                $secret = Crypt::decryptString($user->totp_secret);
+                $window = config('synapps.auth.two_factor.totp.window', 1);
+
+                if ($this->google2fa->verifyKey($secret, $code, $window)) {
+                    return true;
+                }
+            } catch (\Exception $e) {
+                // Decryption failed, fall through to backup codes
+            }
+
+            // Fallback to backup codes
+            return $this->verifyBackupCode($user, $code);
+        }
+
+        // Priority 2: Email OTP (check if OTP is set, not just if 2FA is enabled)
+        // This handles both: users with 2FA enabled AND dev users who are required to use 2FA
+        if (! empty($user->two_factor_secret) && $user->two_factor_verified_at) {
+
+            // Check if OTP has expired
+            if ($user->two_factor_verified_at->isPast()) {
+                \Log::debug('2FA Verification Failed: OTP expired', [
+                    'user_id' => $user->id,
+                    'expiry' => $user->two_factor_verified_at,
+                    'now' => now(),
+                ]);
+
+                return false;
+            }
+
+            // Verify code (trim database value as well to be safe)
+            $storedCode = trim($user->two_factor_secret);
+            \Log::debug('2FA Verification Attempt', [
+                'user_id' => $user->id,
+                'stored_code' => $storedCode,
+                'input_code' => $code,
+                'match' => $storedCode === $code,
+                'stored_length' => strlen($storedCode),
+                'input_length' => strlen($code),
+            ]);
+
+            if ($storedCode === $code) {
+                $user->clearOtp();
+
+                return true;
+            }
+
+            // Check backup codes for email OTP users who have them
+            if ($user->totp_backup_codes) {
+                return $this->verifyBackupCode($user, $code);
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Verify backup code.
+     */
+    protected function verifyBackupCode(User $user, string $code): bool
+    {
+        // Check if user has backup codes
+        if (! $user->totp_backup_codes) {
+            return false;
+        }
+
+        $usedIndices = $user->totp_backup_codes_used ?? [];
+
+        // Check each backup code
+        foreach ($user->totp_backup_codes as $index => $hashedCode) {
+            // Skip if already used
+            if (in_array($index, $usedIndices)) {
+                continue;
+            }
+
+            // Verify code
+            if (Hash::check($code, $hashedCode)) {
+                // Mark as used
+                $usedIndices[] = $index;
+                $user->update(['totp_backup_codes_used' => $usedIndices]);
+
+                // Log activity
+                $this->authService->logActivity(
+                    $user->id,
+                    'backup_code_used',
+                    'Backup code used for authentication',
+                    '2fa'
+                );
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Disable TOTP authentication.
+     */
+    public function disableTotp(User $user, string $verificationCode): array
+    {
+        // Dev users cannot disable TOTP if required by config
+        if ($user->isDev() && config('synapps.auth.security.require_2fa_for_dev', true)) {
+            return [
+                'success' => false,
+                'message' => 'Dev users cannot disable two-factor authentication as it is mandatory for security.',
+                'error' => '2fa_required_for_dev',
+            ];
+        }
+
+        // Check if TOTP is enabled
+        if (! $user->totp_enabled) {
+            return [
+                'success' => false,
+                'message' => 'TOTP authentication is not enabled.',
+                'error' => 'totp_not_enabled',
+            ];
+        }
+
+        // Verify code
+        if (! $this->verifyUserTwoFactor($user, $verificationCode)) {
+            return [
+                'success' => false,
+                'message' => 'Invalid verification code. Please try again.',
+                'error' => 'invalid_verification',
+            ];
+        }
+
+        // Disable TOTP
+        $user->disableTotp();
+
+        // Log activity
+        $this->authService->logActivity(
+            $user->id,
+            'totp_disabled',
+            'TOTP authenticator disabled',
+            '2fa'
+        );
+
+        return [
+            'success' => true,
+            'message' => 'TOTP authentication has been disabled successfully.',
+        ];
+    }
+
+    /**
+     * Regenerate backup codes.
+     */
+    public function regenerateBackupCodes(User $user, string $verificationCode): array
+    {
+        // Check if TOTP is enabled
+        if (! $user->totp_enabled) {
+            return [
+                'success' => false,
+                'message' => 'TOTP must be enabled to regenerate backup codes.',
+                'error' => 'totp_not_enabled',
+            ];
+        }
+
+        // Verify code
+        if (! $this->verifyUserTwoFactor($user, $verificationCode)) {
+            return [
+                'success' => false,
+                'message' => 'Invalid verification code. Please try again.',
+                'error' => 'invalid_verification',
+            ];
+        }
+
+        // Generate new backup codes
+        $backupCodes = $this->generateBackupCodes();
+
+        // Hash and store
+        $hashedBackupCodes = array_map(fn ($code) => Hash::make($code), $backupCodes);
+
+        $user->update([
+            'totp_backup_codes' => $hashedBackupCodes,
+            'totp_backup_codes_used' => [], // Reset used codes
+        ]);
+
+        // Log activity
+        $this->authService->logActivity(
+            $user->id,
+            'backup_codes_regenerated',
+            'Backup codes regenerated',
+            '2fa'
+        );
+
+        return [
+            'success' => true,
+            'message' => 'Backup codes have been regenerated successfully.',
+            'backup_codes' => $backupCodes, // Return unhashed for user to save
+        ];
+    }
+
+    /**
+     * Generate backup codes.
+     */
+    protected function generateBackupCodes(): array
+    {
+        $count = config('synapps.auth.two_factor.totp.backup_codes_count', 8);
+        $length = config('synapps.auth.two_factor.totp.backup_code_length', 8);
+
+        $codes = [];
+        for ($i = 0; $i < $count; $i++) {
+            $halfLength = (int) ($length / 2);
+            $part1 = strtoupper(Str::random($halfLength));
+            $part2 = strtoupper(Str::random($halfLength));
+            $codes[] = "{$part1}-{$part2}";
+        }
+
+        return $codes;
     }
 }

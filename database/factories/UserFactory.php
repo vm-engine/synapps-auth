@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use VmEngine\SynAuth\Models\User;
 
@@ -52,8 +51,6 @@ class UserFactory extends Factory
 
     /**
      * Get the hashed password for the factory.
-     *
-     * @return string
      */
     protected function hashedPassword(): string
     {

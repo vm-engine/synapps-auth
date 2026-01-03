@@ -31,6 +31,11 @@ use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
  * @property string|null $two_factor_secret
  * @property bool $two_factor_enabled
  * @property \Illuminate\Support\Carbon|null $two_factor_verified_at
+ * @property string|null $totp_secret
+ * @property bool $totp_enabled
+ * @property \Illuminate\Support\Carbon|null $totp_activated_at
+ * @property array|null $totp_backup_codes
+ * @property array|null $totp_backup_codes_used
  * @property \Illuminate\Support\Carbon|null $blocked_until
  * @property int $failed_login_attempts
  * @property \Illuminate\Support\Carbon|null $last_failed_login_at
@@ -89,6 +94,11 @@ class User extends Authenticatable implements MustVerifyEmail
         'two_factor_secret',
         'two_factor_enabled',
         'two_factor_verified_at',
+        'totp_secret',
+        'totp_enabled',
+        'totp_activated_at',
+        'totp_backup_codes',
+        'totp_backup_codes_used',
         'blocked_until',
         'failed_login_attempts',
         'last_failed_login_at',
@@ -107,6 +117,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'password',
         'remember_token',
         'two_factor_secret',
+        'totp_secret',
+        'totp_backup_codes',
         'email_change_token',
     ];
 
@@ -133,6 +145,10 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_change_requested_at' => 'datetime',
             'two_factor_enabled' => 'boolean',
             'two_factor_verified_at' => 'datetime',
+            'totp_enabled' => 'boolean',
+            'totp_activated_at' => 'datetime',
+            'totp_backup_codes' => 'array',
+            'totp_backup_codes_used' => 'array',
             'blocked_until' => 'datetime',
             'failed_login_attempts' => 'integer',
             'last_failed_login_at' => 'datetime',
@@ -585,5 +601,75 @@ class User extends Authenticatable implements MustVerifyEmail
     public function revokeApiTokensByDevice(string $deviceId): void
     {
         $this->apiTokens()->where('device_id', $deviceId)->delete();
+    }
+
+    /**
+     * Check if TOTP is enabled for this user.
+     */
+    public function hasTotpEnabled(): bool
+    {
+        return $this->totp_enabled && ! empty($this->totp_secret);
+    }
+
+    /**
+     * Check if email OTP is enabled for this user.
+     */
+    public function hasEmailOtpEnabled(): bool
+    {
+        return $this->two_factor_enabled;
+    }
+
+    /**
+     * Check if ANY 2FA method is enabled.
+     */
+    public function has2FAEnabled(): bool
+    {
+        return $this->hasTotpEnabled() || $this->hasEmailOtpEnabled();
+    }
+
+    /**
+     * Get the active 2FA method for this user.
+     *
+     * @return string 'totp', 'email', or 'none'
+     */
+    public function get2FAMethod(): string
+    {
+        if ($this->hasTotpEnabled()) {
+            return 'totp';
+        }
+
+        if ($this->hasEmailOtpEnabled()) {
+            return 'email';
+        }
+
+        return 'none';
+    }
+
+    /**
+     * Get the number of available (unused) backup codes.
+     */
+    public function getAvailableBackupCodesCount(): int
+    {
+        if (! $this->totp_backup_codes) {
+            return 0;
+        }
+
+        $usedCodes = $this->totp_backup_codes_used ?? [];
+
+        return count($this->totp_backup_codes) - count($usedCodes);
+    }
+
+    /**
+     * Disable TOTP and clear all related data.
+     */
+    public function disableTotp(): void
+    {
+        $this->update([
+            'totp_secret' => null,
+            'totp_enabled' => false,
+            'totp_activated_at' => null,
+            'totp_backup_codes' => null,
+            'totp_backup_codes_used' => null,
+        ]);
     }
 }

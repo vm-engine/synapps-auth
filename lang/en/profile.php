@@ -166,6 +166,71 @@ return [
         'cancel' => 'Cancel',
     ],
 
+    // TOTP Authenticator
+    'totp' => [
+        'heading' => 'Authenticator App (TOTP)',
+        'description' => 'Use an authenticator app like Google Authenticator, Authy, or Microsoft Authenticator for stronger two-factor authentication.',
+        'status' => 'Status',
+        'enabled' => 'Enabled',
+        'disabled' => 'Disabled',
+        'required' => 'Required',
+        'backup_codes_available' => ':count backup code available|:count backup codes available',
+
+        // Setup Flow
+        'setup' => 'Set Up Authenticator',
+        'setup_title' => 'Set Up Authenticator App',
+        'setup_description' => 'Scan the QR code below with your authenticator app, or enter the secret key manually.',
+        'manual_entry' => 'Manual Entry Secret Key:',
+        'next' => 'Next',
+        'cancel' => 'Cancel',
+
+        // Verification Step
+        'verify_title' => 'Verify Authenticator Code',
+        'verify_description' => 'Enter the 6-digit code from your authenticator app to complete setup.',
+        'code' => 'Verification Code',
+        'code_placeholder' => '000000',
+        'verify' => 'Verify and Activate',
+        'verifying' => 'Verifying...',
+        'invalid_code' => 'Invalid verification code. Please try again.',
+        'activation_failed' => 'Failed to activate TOTP. Please try again.',
+
+        // Backup Codes
+        'backup_codes_title' => 'Your Backup Codes',
+        'backup_codes_description' => 'Save these backup codes in a safe place. Each code can only be used once.',
+        'backup_codes_warning' => 'Important: These codes will only be shown once. Save them now!',
+        'done' => 'Done',
+
+        // Manage TOTP
+        'disable' => 'Disable Authenticator',
+        'disable_title' => 'Disable Authenticator App',
+        'disable_description' => 'Disabling authenticator will remove TOTP protection from your account.',
+        'disable_warning' => 'Warning: This will make your account less secure.',
+        'disable_confirm' => 'Disable TOTP',
+        'disabling' => 'Disabling...',
+        'disable_success' => 'Authenticator app disabled successfully.',
+        'disable_failed' => 'Failed to disable TOTP. Please try again.',
+
+        // Backup Codes Management
+        'regenerate_codes' => 'Regenerate Backup Codes',
+        'regenerate_codes_title' => 'Regenerate Backup Codes',
+        'regenerate_codes_description' => 'Generate new backup codes. This will invalidate all previous backup codes.',
+        'new_backup_codes_title' => 'Your New Backup Codes',
+        'new_backup_codes_description' => 'Your new backup codes are ready. Save them in a safe place.',
+        'regenerate' => 'Generate New Codes',
+        'regenerating' => 'Generating...',
+        'backup_codes_regenerated' => 'Backup codes regenerated successfully.',
+        'regenerate_failed' => 'Failed to regenerate backup codes. Please try again.',
+
+        // Verification Fields
+        'verification_code' => 'Verification Code',
+        'verification_code_placeholder' => 'Enter code or backup code',
+        'verification_code_help' => 'Enter the 6-digit code from your app, or use a backup code (format: XXXX-XXXX)',
+
+        // Success Messages
+        'setup_success' => 'Authenticator app set up successfully!',
+        'setup_failed' => 'Failed to set up authenticator app.',
+    ],
+
     // Activity Log Page
     'activity' => [
         'heading' => 'My Activity Log',

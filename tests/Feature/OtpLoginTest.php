@@ -15,8 +15,8 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->authService = app(AuthService::class);
 
-    // Enable OTP for dev users
-    Config::set('synapps.auth.security.require_otp_for_dev', true);
+    // Enable 2FA for dev users
+    Config::set('synapps.auth.security.require_2fa_for_dev', true);
     Config::set('synapps.auth.security.otp_expiry_minutes', 10);
 });
 

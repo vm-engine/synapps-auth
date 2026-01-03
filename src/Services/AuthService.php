@@ -101,31 +101,44 @@ class AuthService
         }
 
         // Check if 2FA is required (dev role OR user has 2FA enabled)
-        $requireOtp = config('synapps.auth.security.require_otp_for_dev', true) && $user->isDev();
-        $require2FA = $user->two_factor_enabled || $requireOtp;
+        $require2faForDev = config('synapps.auth.security.require_2fa_for_dev', true) && $user->isDev();
+        $require2FA = $user->has2FAEnabled() || $require2faForDev;
 
         if ($require2FA) {
-            // Generate 6-digit OTP code
-            $otpCode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-            $otpExpiry = config('synapps.auth.security.otp_expiry_minutes', 10);
+            $twoFactorMethod = $user->get2FAMethod();
 
-            // Store OTP and expiry time
-            $user->update([
-                'two_factor_secret' => $otpCode,
-                'two_factor_verified_at' => now()->addMinutes($otpExpiry),
-            ]);
+            // For email OTP or no method (dev user without 2FA), generate and send code
+            if ($twoFactorMethod === 'email' || $twoFactorMethod === 'none') {
+                // Generate 6-digit OTP code
+                $otpCode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+                $otpExpiry = config('synapps.auth.two_factor.email_otp.expiry_minutes', 10);
 
-            // Send OTP via email
-            $user->notify(new SendOtpCode($otpCode, $otpExpiry));
+                // Store OTP and expiry time
+                $user->update([
+                    'two_factor_secret' => $otpCode,
+                    'two_factor_verified_at' => now()->addMinutes($otpExpiry),
+                ]);
 
-            // Log activity
-            $this->logActivity($user->id, '2fa_code_sent', 'Two-factor authentication code sent via email');
+                // Send OTP via email
+                $user->notify(new SendOtpCode($otpCode, $otpExpiry));
+
+                // Log activity
+                $this->logActivity($user->id, '2fa_code_sent', 'Email OTP sent for authentication');
+
+                $message = 'Two-factor authentication required. A verification code has been sent to your email.';
+            } else {
+                // TOTP - no code to send
+                $this->logActivity($user->id, '2fa_totp_required', 'TOTP required for authentication');
+
+                $message = 'Two-factor authentication required. Enter the code from your authenticator app.';
+            }
 
             return [
                 'success' => false,
                 'requires_2fa' => true,
                 'user_id' => $user->id,
-                'message' => 'Two-factor authentication required. A verification code has been sent to your email.',
+                'two_factor_method' => $twoFactorMethod,
+                'message' => $message,
             ];
         }
 
@@ -191,32 +204,10 @@ class AuthService
             ];
         }
 
-        // Check if user has no OTP code stored
-        if (empty($user->two_factor_secret)) {
-            return [
-                'success' => false,
-                'message' => 'No verification code found. Please request a new code.',
-                'error' => 'no_2fa_code',
-            ];
-        }
+        // Use TwoFactorService for unified verification (supports TOTP, Email OTP, and backup codes)
+        $twoFactorService = app(TwoFactorService::class);
 
-        // Check if OTP has expired (stored in two_factor_verified_at)
-        if ($user->two_factor_verified_at && $user->two_factor_verified_at->isPast()) {
-            // Clear expired OTP
-            $user->update([
-                'two_factor_secret' => null,
-                'two_factor_verified_at' => null,
-            ]);
-
-            return [
-                'success' => false,
-                'message' => 'Verification code has expired. Please log in again to receive a new code.',
-                'error' => '2fa_code_expired',
-            ];
-        }
-
-        // Verify the 2FA code
-        if ($user->two_factor_secret !== $code) {
+        if (! $twoFactorService->verifyUserTwoFactor($user, $code)) {
             $this->recordFailedAttempt($user->email, 'invalid_2fa_code', $user->id);
 
             return [
@@ -225,12 +216,6 @@ class AuthService
                 'error' => 'invalid_2fa_code',
             ];
         }
-
-        // Clear OTP after successful verification
-        $user->update([
-            'two_factor_secret' => null,
-            'two_factor_verified_at' => null,
-        ]);
 
         // Complete login
         $this->handleSuccessfulLogin($user, $user->email, $remember);

@@ -163,8 +163,15 @@
                         </div>
 
                         <div>
-                            @if ($twoFactorEnabled || is_dev())
-                                @if (!$twoFactorRequired)
+                            @if ($twoFactorEnabled)
+                                {{-- 2FA is enabled --}}
+                                @if ($twoFactorRequired)
+                                    {{-- Dev users cannot disable 2FA --}}
+                                    <p class="text-sm italic text-gray-500">
+                                        {{ __('synauth::profile.2fa.disable_dev_warning') }}
+                                    </p>
+                                @else
+                                    {{-- Regular users can disable 2FA --}}
                                     <button
                                         class="btn danger"
                                         type="button"
@@ -172,17 +179,76 @@
                                     >
                                         {{ __('synauth::profile.2fa.disable') }}
                                     </button>
-                                @else
-                                    <p class="text-sm italic text-gray-500">
-                                        {{ __('synauth::profile.2fa.disable_dev_warning') }}</p>
                                 @endif
                             @else
+                                {{-- 2FA is not enabled - show enable button --}}
                                 <button
                                     class="btn primary"
                                     type="button"
                                     wire:click="showEnable2faModal"
                                 >
                                     {{ __('synauth::profile.2fa.enable') }}
+                                </button>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        @if (config('synapps.auth.features.totp'))
+            {{-- TOTP Authenticator Section --}}
+            <div class="card mt-6">
+                <div class="card-body">
+                    <h2 class="mb-2 text-xl font-semibold">{{ __('synauth::profile.totp.heading') }}</h2>
+                    <p class="mb-6 text-sm text-gray-600">{{ __('synauth::profile.totp.description') }}</p>
+
+                    <div class="flex items-center justify-between rounded-lg bg-gray-50 p-4">
+                        <div>
+                            <p class="font-medium text-gray-900">{{ __('synauth::profile.totp.status') }}</p>
+                            <div class="mt-1 flex items-center gap-2">
+                                @if ($totpEnabled)
+                                    <span
+                                        class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800"
+                                    >
+                                        {{ __('synauth::profile.totp.enabled') }}
+                                    </span>
+                                    <span class="text-sm text-gray-600">
+                                        {{ __('synauth::profile.totp.backup_codes_available', ['count' => $availableBackupCodes]) }}
+                                    </span>
+                                @else
+                                    <span
+                                        class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-800"
+                                    >
+                                        {{ __('synauth::profile.totp.disabled') }}
+                                    </span>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2">
+                            @if ($totpEnabled)
+                                <button
+                                    class="btn secondary"
+                                    type="button"
+                                    wire:click="showRegenerateBackupCodesModal"
+                                >
+                                    {{ __('synauth::profile.totp.regenerate_codes') }}
+                                </button>
+                                <button
+                                    class="btn danger"
+                                    type="button"
+                                    wire:click="showDisableTotpModal"
+                                >
+                                    {{ __('synauth::profile.totp.disable') }}
+                                </button>
+                            @else
+                                <button
+                                    class="btn primary"
+                                    type="button"
+                                    wire:click="startTotpSetup"
+                                >
+                                    {{ __('synauth::profile.totp.setup') }}
                                 </button>
                             @endif
                         </div>
@@ -362,6 +428,257 @@
                     </button>
                 </div>
             </form>
+        </div>
+    </x-synapse-modal>
+
+    {{-- TOTP Setup Modal (3-step) --}}
+    <x-synapse-modal
+        name="totp-setup"
+        size="lg"
+    >
+        <div class="p-6">
+            @if ($totpSetupStep === 'qr')
+                {{-- Step 1: QR Code --}}
+                <h3 class="mb-2 text-lg font-semibold">{{ __('synauth::profile.totp.setup_title') }}</h3>
+                <p class="mb-6 text-sm text-gray-600">{{ __('synauth::profile.totp.setup_description') }}</p>
+
+                <div class="mb-6 text-center">
+                    <div class="mx-auto inline-block rounded-lg bg-white p-4">{!! $totpQrCode !!}</div>
+                </div>
+
+                <div class="mb-6 rounded-lg bg-gray-50 p-4">
+                    <p class="mb-2 text-sm font-medium text-gray-700">{{ __('synauth::profile.totp.manual_entry') }}</p>
+                    <code class="block break-all text-sm text-gray-900">{{ $totpSecret }}</code>
+                </div>
+
+                <div class="flex justify-end gap-3">
+                    <button
+                        class="btn secondary"
+                        type="button"
+                        @click="$dispatch('close-modal-totp-setup')"
+                        wire:click="cancelTotpSetup"
+                    >
+                        {{ __('synauth::profile.totp.cancel') }}
+                    </button>
+                    <button
+                        class="btn primary"
+                        type="button"
+                        wire:click="proceedToVerifyTotp"
+                    >
+                        {{ __('synauth::profile.totp.next') }}
+                    </button>
+                </div>
+            @elseif ($totpSetupStep === 'verify')
+                {{-- Step 2: Verify Code --}}
+                <h3 class="mb-2 text-lg font-semibold">{{ __('synauth::profile.totp.verify_title') }}</h3>
+                <p class="mb-6 text-sm text-gray-600">{{ __('synauth::profile.totp.verify_description') }}</p>
+
+                <form wire:submit="completeTotpSetup">
+                    <div class="form-box required mb-6">
+                        <label for="totpVerificationCode">{{ __('synauth::profile.totp.code') }}</label>
+                        <input
+                            class="form-input @error('totpVerificationCode') has-error @enderror"
+                            id="totpVerificationCode"
+                            type="text"
+                            wire:model="totpVerificationCode"
+                            placeholder="{{ __('synauth::profile.totp.code_placeholder') }}"
+                            maxlength="6"
+                            autofocus
+                            required
+                        />
+                        @error('totpVerificationCode')
+                            <p class="form-error-message">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="flex justify-end gap-3">
+                        <button
+                            class="btn secondary"
+                            type="button"
+                            @click="$dispatch('close-modal-totp-setup')"
+                            wire:click="cancelTotpSetup"
+                        >
+                            {{ __('synauth::profile.totp.cancel') }}
+                        </button>
+                        <button
+                            class="btn primary"
+                            type="submit"
+                            wire:loading.attr="disabled"
+                        >
+                            <span
+                                wire:loading.remove
+                                wire:target="completeTotpSetup"
+                            >
+                                {{ __('synauth::profile.totp.verify') }}
+                            </span>
+                            <span
+                                wire:loading
+                                wire:target="completeTotpSetup"
+                            >
+                                {{ __('synauth::profile.totp.verifying') }}
+                            </span>
+                        </button>
+                    </div>
+                </form>
+            @elseif ($totpSetupStep === 'complete')
+                {{-- Step 3: Backup Codes --}}
+                <h3 class="mb-2 text-lg font-semibold">{{ __('synauth::profile.totp.backup_codes_title') }}</h3>
+                <p class="mb-2 text-sm text-gray-600">{{ __('synauth::profile.totp.backup_codes_description') }}</p>
+                <p class="mb-6 text-sm font-semibold text-yellow-600">{{ __('synauth::profile.totp.backup_codes_warning') }}</p>
+
+                <div class="mb-6 grid grid-cols-2 gap-2 rounded-lg bg-gray-50 p-4">
+                    @foreach ($totpBackupCodes as $code)
+                        <code class="block text-sm font-mono text-gray-900">{{ $code }}</code>
+                    @endforeach
+                </div>
+
+                <div class="flex justify-end">
+                    <button
+                        class="btn primary"
+                        type="button"
+                        @click="$dispatch('close-modal-totp-setup')"
+                        wire:click="finishTotpSetup"
+                    >
+                        {{ __('synauth::profile.totp.done') }}
+                    </button>
+                </div>
+            @endif
+        </div>
+    </x-synapse-modal>
+
+    {{-- Disable TOTP Modal --}}
+    <x-synapse-modal name="disable-totp">
+        <div class="p-6">
+            <h3 class="mb-2 text-lg font-semibold">{{ __('synauth::profile.totp.disable_title') }}</h3>
+            <p class="mb-2 text-sm text-gray-600">{{ __('synauth::profile.totp.disable_description') }}</p>
+            <p class="mb-6 text-sm font-semibold text-yellow-600">{{ __('synauth::profile.totp.disable_warning') }}</p>
+
+            <form wire:submit="disableTotp">
+                <div class="form-box required mb-6">
+                    <label for="totpDisableCode">{{ __('synauth::profile.totp.verification_code') }}</label>
+                    <input
+                        class="form-input @error('totpDisableCode') has-error @enderror"
+                        id="totpDisableCode"
+                        type="text"
+                        wire:model="totpDisableCode"
+                        placeholder="{{ __('synauth::profile.totp.verification_code_placeholder') }}"
+                        required
+                    />
+                    <p class="mt-1 text-sm text-gray-500">{{ __('synauth::profile.totp.verification_code_help') }}</p>
+                    @error('totpDisableCode')
+                        <p class="form-error-message">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="flex justify-end gap-3">
+                    <button
+                        class="btn secondary"
+                        type="button"
+                        @click="$dispatch('close-modal-disable-totp')"
+                    >
+                        {{ __('synauth::profile.totp.cancel') }}
+                    </button>
+                    <button
+                        class="btn danger"
+                        type="submit"
+                        wire:loading.attr="disabled"
+                    >
+                        <span
+                            wire:loading.remove
+                            wire:target="disableTotp"
+                        >
+                            {{ __('synauth::profile.totp.disable_confirm') }}
+                        </span>
+                        <span
+                            wire:loading
+                            wire:target="disableTotp"
+                        >
+                            {{ __('synauth::profile.totp.disabling') }}
+                        </span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </x-synapse-modal>
+
+    {{-- Regenerate Backup Codes Modal --}}
+    <x-synapse-modal name="regenerate-backup-codes">
+        <div class="p-6">
+            @if ($showBackupCodesModal)
+                {{-- Show new backup codes --}}
+                <h3 class="mb-2 text-lg font-semibold">{{ __('synauth::profile.totp.new_backup_codes_title') }}</h3>
+                <p class="mb-2 text-sm text-gray-600">{{ __('synauth::profile.totp.new_backup_codes_description') }}</p>
+                <p class="mb-6 text-sm font-semibold text-yellow-600">
+                    {{ __('synauth::profile.totp.backup_codes_warning') }}
+                </p>
+
+                <div class="mb-6 grid grid-cols-2 gap-2 rounded-lg bg-gray-50 p-4">
+                    @foreach ($totpBackupCodes as $code)
+                        <code class="block text-sm font-mono text-gray-900">{{ $code }}</code>
+                    @endforeach
+                </div>
+
+                <div class="flex justify-end">
+                    <button
+                        class="btn primary"
+                        type="button"
+                        @click="$dispatch('close-modal-regenerate-backup-codes')"
+                        wire:click="closeBackupCodesModal"
+                    >
+                        {{ __('synauth::profile.totp.done') }}
+                    </button>
+                </div>
+            @else
+                {{-- Request verification code --}}
+                <h3 class="mb-2 text-lg font-semibold">{{ __('synauth::profile.totp.regenerate_codes_title') }}</h3>
+                <p class="mb-6 text-sm text-gray-600">{{ __('synauth::profile.totp.regenerate_codes_description') }}</p>
+
+                <form wire:submit="regenerateBackupCodes">
+                    <div class="form-box required mb-6">
+                        <label for="regenerateBackupCodesCode">{{ __('synauth::profile.totp.verification_code') }}</label>
+                        <input
+                            class="form-input @error('regenerateBackupCodesCode') has-error @enderror"
+                            id="regenerateBackupCodesCode"
+                            type="text"
+                            wire:model="regenerateBackupCodesCode"
+                            placeholder="{{ __('synauth::profile.totp.verification_code_placeholder') }}"
+                            required
+                        />
+                        <p class="mt-1 text-sm text-gray-500">{{ __('synauth::profile.totp.verification_code_help') }}</p>
+                        @error('regenerateBackupCodesCode')
+                            <p class="form-error-message">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="flex justify-end gap-3">
+                        <button
+                            class="btn secondary"
+                            type="button"
+                            @click="$dispatch('close-modal-regenerate-backup-codes')"
+                        >
+                            {{ __('synauth::profile.totp.cancel') }}
+                        </button>
+                        <button
+                            class="btn primary"
+                            type="submit"
+                            wire:loading.attr="disabled"
+                        >
+                            <span
+                                wire:loading.remove
+                                wire:target="regenerateBackupCodes"
+                            >
+                                {{ __('synauth::profile.totp.regenerate') }}
+                            </span>
+                            <span
+                                wire:loading
+                                wire:target="regenerateBackupCodes"
+                            >
+                                {{ __('synauth::profile.totp.regenerating') }}
+                            </span>
+                        </button>
+                    </div>
+                </form>
+            @endif
         </div>
     </x-synapse-modal>
 </div>

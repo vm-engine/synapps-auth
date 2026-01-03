@@ -166,7 +166,13 @@
                             {{ __('synauth::auth.2fa.title') }}
                         </h2>
                         <p class="text-sm">
-                            {{ __('synauth::auth.2fa.subtitle') }}
+                            @if ($showBackupCodeInput)
+                                {{ __('synauth::auth.2fa.backup_code_description') }}
+                            @elseif ($twoFactorMethod === 'totp')
+                                {{ __('synauth::auth.2fa.totp_description') }}
+                            @else
+                                {{ __('synauth::auth.2fa.email_description') }}
+                            @endif
                         </p>
                     </div>
 
@@ -189,19 +195,29 @@
                         @endif
 
                         <div class="form-box required">
-                            <label for="twoFactorCode">{{ __('synauth::auth.2fa.code') }}</label>
+                            <label for="twoFactorCode">
+                                @if ($showBackupCodeInput)
+                                    {{ __('synauth::auth.2fa.backup_code') }}
+                                @else
+                                    {{ __('synauth::auth.2fa.code') }}
+                                @endif
+                            </label>
                             <input
                                 class="form-input @error('twoFactorCode') has-error @enderror text-center text-2xl font-bold tracking-widest"
                                 id="twoFactorCode"
                                 name="twoFactorCode"
                                 type="text"
                                 wire:model="twoFactorCode"
-                                inputmode="numeric"
-                                pattern="[0-9]{6}"
-                                maxlength="6"
+                                @if ($showBackupCodeInput)
+                                    placeholder="{{ __('synauth::auth.2fa.backup_code_placeholder') }}"
+                                @else
+                                    inputmode="numeric"
+                                    pattern="[0-9]{6}"
+                                    maxlength="6"
+                                    placeholder="{{ __('synauth::auth.2fa.code_placeholder') }}"
+                                @endif
                                 required
                                 autofocus
-                                placeholder="{{ __('synauth::auth.2fa.code_placeholder') }}"
                             />
                             @error('twoFactorCode')
                                 <p class="form-error-message">{{ $message }}</p>
@@ -228,28 +244,71 @@
                             </button>
                         </div>
 
-                        <div class="mt-4 text-center">
-                            <button
-                                class="text-primary text-sm hover:underline"
-                                type="button"
-                                wire:click="resendOtp"
-                                wire:loading.attr="disabled"
-                            >
-                                <span
-                                    wire:loading.remove
-                                    wire:target="resendOtp"
-                                >
-                                    <span class="fa-solid fa-envelope mr-1"></span>
-                                    {{ __('synauth::auth.2fa.resend_code') }}
-                                </span>
-                                <span
-                                    wire:loading
-                                    wire:target="resendOtp"
-                                >
-                                    <span class="fa-solid fa-spinner fa-spin mr-1"></span>
-                                    {{ __('synauth::auth.2fa.sending') }}
-                                </span>
-                            </button>
+                        <div class="mt-4 space-y-2 text-center">
+                            {{-- Toggle backup code input (show for TOTP users) --}}
+                            @if ($twoFactorMethod === 'totp')
+                                <div>
+                                    <button
+                                        class="text-primary text-sm hover:underline"
+                                        type="button"
+                                        wire:click="toggleBackupCodeInput"
+                                    >
+                                        @if ($showBackupCodeInput)
+                                            <span class="fa-solid fa-mobile-screen mr-1"></span>
+                                            {{ __('synauth::auth.2fa.use_app_code') }}
+                                        @else
+                                            <span class="fa-solid fa-key mr-1"></span>
+                                            {{ __('synauth::auth.2fa.use_backup_code') }}
+                                        @endif
+                                    </button>
+                                </div>
+                            @endif
+
+                            {{-- Resend OTP (only for email OTP) --}}
+                            @if ($twoFactorMethod === 'email' && !$showBackupCodeInput)
+                                <div>
+                                    <button
+                                        class="text-primary text-sm hover:underline"
+                                        type="button"
+                                        wire:click="resendOtp"
+                                        wire:loading.attr="disabled"
+                                    >
+                                        <span
+                                            wire:loading.remove
+                                            wire:target="resendOtp"
+                                        >
+                                            <span class="fa-solid fa-envelope mr-1"></span>
+                                            {{ __('synauth::auth.2fa.resend_code') }}
+                                        </span>
+                                        <span
+                                            wire:loading
+                                            wire:target="resendOtp"
+                                        >
+                                            <span class="fa-solid fa-spinner fa-spin mr-1"></span>
+                                            {{ __('synauth::auth.2fa.sending') }}
+                                        </span>
+                                    </button>
+                                </div>
+                            @endif
+
+                            {{-- Backup code toggle for email OTP users --}}
+                            @if ($twoFactorMethod === 'email')
+                                <div>
+                                    <button
+                                        class="text-primary text-sm hover:underline"
+                                        type="button"
+                                        wire:click="toggleBackupCodeInput"
+                                    >
+                                        @if ($showBackupCodeInput)
+                                            <span class="fa-solid fa-envelope mr-1"></span>
+                                            {{ __('synauth::auth.2fa.use_email_code') }}
+                                        @else
+                                            <span class="fa-solid fa-key mr-1"></span>
+                                            {{ __('synauth::auth.2fa.use_backup_code') }}
+                                        @endif
+                                    </button>
+                                </div>
+                            @endif
                         </div>
                     </form>
                 </div>

@@ -165,9 +165,9 @@ class SynAuthConfig extends Command
             validate: fn ($value) => is_numeric($value) && $value > 0 ? null : 'Must be a positive number',
         );
 
-        $config['security']['require_otp_for_dev'] = confirm(
-            label: 'Require OTP for dev role users?',
-            default: $config['security']['require_otp_for_dev'] ?? true,
+        $config['security']['require_2fa_for_dev'] = confirm(
+            label: 'Require 2FA for dev role users?',
+            default: $config['security']['require_2fa_for_dev'] ?? true,
             hint: 'Dev users will always need 2FA for security'
         );
 
@@ -251,7 +251,7 @@ class SynAuthConfig extends Command
             'security' => [
                 'max_login_attempts' => 5,
                 'block_duration_minutes' => 30,
-                'require_otp_for_dev' => true,
+                'require_2fa_for_dev' => true,
                 'otp_expiry_minutes' => 10,
             ],
             'session' => [

@@ -30,7 +30,9 @@
       "Bash(./vendor/bin/synmod-make:*)",
       "Bash(composer update:*)",
       "Bash(composer require:*)",
-      "Skill(commit-and-push)"
+      "Skill(commit-and-push)",
+      "Bash(xargs basename:*)",
+      "Bash(grep:*)"
     ]
   },
   "enableAllProjectMcpServers": true,

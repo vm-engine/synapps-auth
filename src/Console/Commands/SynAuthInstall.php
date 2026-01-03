@@ -48,6 +48,10 @@ class SynAuthInstall extends Command
             File::makeDirectory($configPath, 0755, true);
         }
 
+        $devUserCount = User::whereHas('roles', function ($query) {
+            $query->where('slug', 'dev');
+        })->count();
+
         // Gather configuration
         $this->components->info('Configuration');
         $this->newLine();
@@ -79,6 +83,34 @@ class SynAuthInstall extends Command
             label: 'Enable Two-Factor Authentication?',
             default: true,
         );
+
+        // Email OTP configuration
+        $emailOtp = $twoFactor ? confirm(
+            label: 'Enable Email OTP (code sent via email)?',
+            default: true,
+            hint: 'Users receive verification codes via email'
+        ) : false;
+
+        // TOTP Authenticator configuration
+        $totp = $twoFactor ? confirm(
+            label: 'Enable Authenticator App (TOTP)?',
+            default: true,
+            hint: 'Users can use Google Authenticator, Authy, Microsoft Authenticator, etc.'
+        ) : false;
+
+        // TOTP Issuer Name
+        $totpIssuer = $totp ? text(
+            label: 'TOTP Issuer Name',
+            default: config('app.name', 'My App'),
+            hint: 'Shown in authenticator apps next to the account'
+        ) : config('app.name', 'My App');
+
+        // Backup Codes Count
+        $backupCodesCount = $totp ? (int) text(
+            label: 'Number of backup codes to generate',
+            default: '8',
+            validate: fn ($value) => is_numeric($value) && $value > 0 ? null : 'Must be a positive number',
+        ) : 8;
 
         $rememberMe = confirm(
             label: 'Enable remember me?',
@@ -203,36 +235,43 @@ class SynAuthInstall extends Command
             required: false,
         );
 
-        $this->newLine();
-        $this->components->info('Dev User Setup');
-        $this->newLine();
+        $devName = null;
+        $devEmail = null;
+        $devUsername = null;
+        $devPassword = null;
 
-        $devName = text(
-            label: 'Dev user name',
-            default: 'Developer',
-            required: true,
-        );
+        if ($devUserCount === 0) {
+            $this->newLine();
+            $this->components->info('Dev User Setup');
+            $this->newLine();
 
-        $devEmail = text(
-            label: 'Dev user email',
-            required: true,
-            validate: fn ($value) => filter_var($value, FILTER_VALIDATE_EMAIL) ? null : 'Invalid email address',
-        );
+            $devName = text(
+                label: 'Dev user name',
+                default: 'Developer',
+                required: true,
+            );
 
-        $devUsername = text(
-            label: 'Dev user username',
-            default: 'vmdev',
-            required: true,
-            validate: fn ($value) => preg_match('/^[a-zA-Z0-9_-]+$/', $value) && strlen($value) >= 3
-                ? null
-                : 'Username must be at least 3 characters and contain only letters, numbers, underscores, and dashes',
-        );
+            $devEmail = text(
+                label: 'Dev user email',
+                required: true,
+                validate: fn ($value) => filter_var($value, FILTER_VALIDATE_EMAIL) ? null : 'Invalid email address',
+            );
 
-        $devPassword = password(
-            label: 'Dev user password',
-            required: true,
-            validate: fn ($value) => strlen($value) >= 8 ? null : 'Password must be at least 8 characters',
-        );
+            $devUsername = text(
+                label: 'Dev user username',
+                default: 'vmdev',
+                required: true,
+                validate: fn ($value) => preg_match('/^[a-zA-Z0-9_-]+$/', $value) && strlen($value) >= 3
+                    ? null
+                    : 'Username must be at least 3 characters and contain only letters, numbers, underscores, and dashes',
+            );
+
+            $devPassword = password(
+                label: 'Dev user password',
+                required: true,
+                validate: fn ($value) => strlen($value) >= 8 ? null : 'Password must be at least 8 characters',
+            );
+        }
 
         // Run migrations
         $this->newLine();
@@ -250,25 +289,27 @@ class SynAuthInstall extends Command
             '--force' => true,
         ]);
 
-        // Create dev user
-        $this->components->info('Creating dev user...');
+        if ($devUserCount === 0 && $devEmail !== null) {
+            // Create dev user
+            $this->components->info('Creating dev user...');
 
-        /** @var \VmEngine\SynAuth\Models\User $devUser */
-        $devUser = User::create([
-            'name' => $devName,
-            'email' => $devEmail,
-            'username' => $devUsername,
-            'password' => $devPassword,
-        ]);
-        $devUser->email_verified_at = now();
-        $devUser->save();
+            /** @var \VmEngine\SynAuth\Models\User $newDevUser */
+            $newDevUser = User::create([
+                'name' => $devName,
+                'email' => $devEmail,
+                'username' => $devUsername,
+                'password' => $devPassword,
+            ]);
+            $newDevUser->email_verified_at = now();
+            $newDevUser->save();
 
-        // Assign dev role
-        /** @var \VmEngine\SynAuth\Models\Role|null $devRole */
-        $devRole = Role::where('slug', 'dev')->first();
-        if ($devRole) {
-            $devUser->roles()->attach($devRole->id);
-            $this->components->info('Dev role assigned to user.');
+            // Assign dev role
+            /** @var \VmEngine\SynAuth\Models\Role|null $devRole */
+            $devRole = Role::where('slug', 'dev')->first();
+            if ($devRole) {
+                $newDevUser->roles()->attach($devRole->id);
+                $this->components->info('Dev role assigned to user.');
+            }
         }
 
         // Create auth config
@@ -281,14 +322,28 @@ class SynAuthInstall extends Command
                 'email_verification' => $emailVerification,
                 'auto_login_after_registration' => $autoLogin,
                 'two_factor' => $twoFactor,
+                'email_otp' => $emailOtp,
+                'totp' => $totp,
                 'remember_me' => $rememberMe,
                 'password_reset' => $passwordReset,
+            ],
+            'two_factor' => [
+                'email_otp' => [
+                    'enabled' => $emailOtp,
+                    'expiry_minutes' => $otpExpiry,
+                ],
+                'totp' => [
+                    'enabled' => $totp,
+                    'issuer' => $totpIssuer,
+                    'window' => 1,
+                    'backup_codes_count' => $backupCodesCount,
+                    'backup_code_length' => 8,
+                ],
             ],
             'security' => [
                 'max_login_attempts' => $loginAttempts,
                 'block_duration_minutes' => $blockDuration,
-                'require_otp_for_dev' => $devOtp,
-                'otp_expiry_minutes' => $otpExpiry,
+                'require_2fa_for_dev' => $devOtp,
             ],
             'session' => [
                 'lifetime' => $sessionLifetime,
@@ -317,7 +372,9 @@ class SynAuthInstall extends Command
 
         $this->components->info('Next steps:');
         $this->line('  • Run: php artisan synapse:discover');
-        $this->line('  • Dev user: '.$devEmail);
+        if ($devUserCount === 0 && $devEmail !== null) {
+            $this->line('  • Dev user: '.$devEmail);
+        }
         $this->newLine();
 
         return 0;

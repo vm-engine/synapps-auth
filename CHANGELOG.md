@@ -7,6 +7,108 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-01-03
+
+### Added
+- **TOTP Authenticator Support**: Complete implementation of Time-based One-Time Password (TOTP) authentication
+  - Support for authenticator apps (Google Authenticator, Authy, Microsoft Authenticator, etc.)
+  - QR code generation for easy setup (SVG format, 400x400px)
+  - Manual entry option with secret key display
+  - 8 backup codes automatically generated on TOTP activation (XXXX-XXXX format)
+  - Backup code regeneration with verification
+  - TOTP takes priority over email OTP when both are enabled
+  - Time window tolerance (±30s) for clock drift
+  - Encrypted TOTP secret storage using Laravel Crypt
+  - Hashed backup codes using bcrypt
+  - One-time use enforcement for backup codes
+  - Dev users can use TOTP (encouraged but not mandatory)
+  - Comprehensive test suite with 12 passing tests (53 assertions)
+
+- **TOTP Database Schema**: New migration for TOTP fields
+  - `totp_secret` (encrypted TOTP secret key)
+  - `totp_enabled` (activation status, indexed)
+  - `totp_activated_at` (activation timestamp)
+  - `totp_backup_codes` (hashed backup codes array)
+  - `totp_backup_codes_used` (used backup code indices)
+
+- **TOTP Configuration**: New two-factor authentication configuration structure
+  - `features.email_otp` - Enable/disable email OTP
+  - `features.totp` - Enable/disable TOTP authenticator
+  - `two_factor.email_otp.enabled` - Email OTP enabled flag
+  - `two_factor.email_otp.expiry_minutes` - OTP expiry time (default: 10)
+  - `two_factor.totp.enabled` - TOTP enabled flag
+  - `two_factor.totp.issuer` - TOTP issuer name (shown in authenticator apps)
+  - `two_factor.totp.window` - Time window tolerance (default: 1 = ±30s)
+  - `two_factor.totp.backup_codes_count` - Number of backup codes (default: 8)
+  - `two_factor.totp.backup_code_length` - Backup code length (default: 8)
+
+- **TOTP UI Components**: Complete setup and management interface
+  - Security page TOTP section with setup flow
+  - 3-step setup modal: QR code → Verification → Backup codes
+  - Backup codes displayed in grid format with save warning
+  - Disable TOTP modal with verification
+  - Regenerate backup codes modal
+  - Login page toggle between authenticator code and backup code
+  - Status badges (Required, Enabled, Disabled)
+  - Available backup codes count display
+
+- **TOTP Services**: Enhanced TwoFactorService with TOTP methods
+  - `generateTotpSecret()` - Generate TOTP secret and QR code
+  - `verifyAndActivateTotp()` - Activate TOTP with code verification
+  - `verifyUserTwoFactor()` - Unified verification (TOTP → Email OTP → Backup codes)
+  - `verifyBackupCode()` - Verify and mark backup code as used
+  - `disableTotp()` - Disable TOTP with verification
+  - `regenerateBackupCodes()` - Generate new backup codes
+  - `generateBackupCodes()` - Internal backup code generator
+
+- **User Model TOTP Methods**: New helper methods for TOTP management
+  - `hasTotpEnabled()` - Check if TOTP is active
+  - `hasEmailOtpEnabled()` - Check if email OTP is active
+  - `has2FAEnabled()` - Check if ANY 2FA is active
+  - `get2FAMethod()` - Returns 'totp', 'email', or 'none'
+  - `getAvailableBackupCodesCount()` - Count unused backup codes
+  - `disableTotp()` - Clear all TOTP data
+
+- **Dependencies**: New composer dependencies for TOTP functionality
+  - `pragmarx/google2fa: ^8.0` - TOTP generation and verification
+  - `bacon/bacon-qr-code: ^2.0` - QR code generation
+
+- **Translations**: Complete internationalization for TOTP features
+  - `lang/en/profile.php` - TOTP setup, status, and management translations
+  - `lang/en/auth.php` - 2FA verification page translations
+
+### Changed
+- **Configuration Key Rename**: Standardized 2FA configuration naming
+  - Renamed `require_otp_for_dev` to `require_2fa_for_dev` (10+ files updated)
+  - Updated services, commands, tests, and documentation
+  - Old key name was OTP-specific, new name covers all 2FA methods
+
+- **Email OTP Verification Logic**: Fixed verification for dev users
+  - Changed from checking `hasEmailOtpEnabled()` to checking if OTP exists
+  - Dev users required to use 2FA can now verify email OTP codes
+  - Added code trimming for better validation
+  - Added debug logging for verification attempts
+
+- **Security Page UI**: Improved 2FA button visibility logic
+  - Fixed blade view logic so dev users can see "Enable 2FA" button
+  - Proper handling of required vs optional 2FA scenarios
+  - Clear status indicators for all user types
+
+### Fixed
+- **PHPStan Errors**: Fixed variable type confusion in SynAuthInstall command
+  - Renamed `$devUser` (count) to `$devUserCount` to avoid type conflicts
+  - Added null initialization for dev user variables
+  - Fixed strict comparison errors
+  - Improved type safety throughout installation process
+
+### Testing
+- **TOTP Test Suite**: Comprehensive feature tests for TOTP functionality
+  - 12 tests with 53 assertions covering all TOTP features
+  - Test secret generation, activation, verification, backup codes
+  - Test priority system, regeneration, and disable functionality
+  - Test dev user restrictions and time window tolerance
+  - All tests passing with 100% coverage of TOTP features
+
 ## [1.1.3] - 2025-12-26
 
 ### Added

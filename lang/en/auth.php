@@ -78,14 +78,22 @@ return [
     '2fa' => [
         'title' => 'Two-Factor Authentication',
         'subtitle' => 'Enter the 6-digit verification code sent to your email',
+        'email_description' => 'Enter the 6-digit verification code sent to your email',
+        'totp_description' => 'Enter the 6-digit code from your authenticator app',
+        'backup_code_description' => 'Enter one of your backup codes',
         'code' => 'Verification Code',
         'code_placeholder' => '000000',
+        'backup_code' => 'Backup Code',
+        'backup_code_placeholder' => 'XXXX-XXXX',
         'cancel' => 'Cancel',
         'verify' => 'Verify',
         'verifying' => 'Verifying...',
         'error_title' => 'Verification Error',
         'resend_code' => 'Resend Verification Code',
         'sending' => 'Sending...',
+        'use_backup_code' => 'Use a backup code',
+        'use_app_code' => 'Use authenticator app',
+        'use_email_code' => 'Use email code',
     ],
 
     'password_reset' => [

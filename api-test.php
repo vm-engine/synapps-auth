@@ -23,7 +23,7 @@ $API_BASE_URL = 'http://localhost:8000/api/v1'; // Change to your API URL
 $EMAIL = 'test@example.com';
 $PASSWORD = 'password123';
 $DEVICE_NAME = 'Test Device';
-$DEVICE_ID = 'test-device-' . time();
+$DEVICE_ID = 'test-device-'.time();
 
 // Colors for terminal output
 $COLORS = [
@@ -87,37 +87,37 @@ function makeRequest($method, $url, $data = null, $headers = [])
 function printSection($title)
 {
     global $COLORS;
-    echo "\n" . $COLORS['cyan'] . str_repeat('=', 60) . $COLORS['reset'] . "\n";
-    echo $COLORS['cyan'] . $title . $COLORS['reset'] . "\n";
-    echo $COLORS['cyan'] . str_repeat('=', 60) . $COLORS['reset'] . "\n\n";
+    echo "\n".$COLORS['cyan'].str_repeat('=', 60).$COLORS['reset']."\n";
+    echo $COLORS['cyan'].$title.$COLORS['reset']."\n";
+    echo $COLORS['cyan'].str_repeat('=', 60).$COLORS['reset']."\n\n";
 }
 
 function printSuccess($message)
 {
     global $COLORS;
-    echo $COLORS['green'] . '✓ ' . $message . $COLORS['reset'] . "\n";
+    echo $COLORS['green'].'✓ '.$message.$COLORS['reset']."\n";
 }
 
 function printError($message)
 {
     global $COLORS;
-    echo $COLORS['red'] . '✗ ' . $message . $COLORS['reset'] . "\n";
+    echo $COLORS['red'].'✗ '.$message.$COLORS['reset']."\n";
 }
 
 function printInfo($message)
 {
     global $COLORS;
-    echo $COLORS['yellow'] . 'ℹ ' . $message . $COLORS['reset'] . "\n";
+    echo $COLORS['yellow'].'ℹ '.$message.$COLORS['reset']."\n";
 }
 
 function printData($label, $data)
 {
     global $COLORS;
-    echo $COLORS['blue'] . $label . ': ' . $COLORS['reset'];
+    echo $COLORS['blue'].$label.': '.$COLORS['reset'];
     if (is_array($data) || is_object($data)) {
-        echo json_encode($data, JSON_PRETTY_PRINT) . "\n";
+        echo json_encode($data, JSON_PRETTY_PRINT)."\n";
     } else {
-        echo $data . "\n";
+        echo $data."\n";
     }
 }
 
@@ -146,7 +146,7 @@ $loginResponse = makeRequest('POST', "{$API_BASE_URL}/auth/login", [
     'device_type' => 'browser',
 ]);
 
-if (!$loginResponse['success']) {
+if (! $loginResponse['success']) {
     printError("Login failed with HTTP {$loginResponse['http_code']}");
     printData('Error', $loginResponse['data'] ?? $loginResponse['error']);
     exit(1);
@@ -167,8 +167,8 @@ if (isset($loginData['data']['requires_2fa']) && $loginData['data']['requires_2f
         'otp_code' => $otpCode,
     ]);
 
-    if (!$verify2faResponse['success']) {
-        printError("2FA verification failed");
+    if (! $verify2faResponse['success']) {
+        printError('2FA verification failed');
         printData('Error', $verify2faResponse['data']);
         exit(1);
     }
@@ -177,8 +177,8 @@ if (isset($loginData['data']['requires_2fa']) && $loginData['data']['requires_2f
     printSuccess('2FA verified successfully');
 }
 
-if (!isset($loginData['data']['access_token'])) {
-    printError("No access token received");
+if (! isset($loginData['data']['access_token'])) {
+    printError('No access token received');
     printData('Response', $loginData);
     exit(1);
 }
@@ -187,10 +187,10 @@ $accessToken = $loginData['data']['access_token'];
 $refreshToken = $loginData['data']['refresh_token'];
 
 printSuccess('Login successful');
-printData('Access Token', substr($accessToken, 0, 20) . '...');
-printData('Refresh Token', substr($refreshToken, 0, 20) . '...');
+printData('Access Token', substr($accessToken, 0, 20).'...');
+printData('Refresh Token', substr($refreshToken, 0, 20).'...');
 printData('Token Type', $loginData['data']['token_type']);
-printData('Expires In', $loginData['data']['expires_in'] . ' seconds');
+printData('Expires In', $loginData['data']['expires_in'].' seconds');
 
 // ========================================
 // 2. Get Current User
@@ -222,7 +222,7 @@ $devicesResponse = makeRequest('GET', "{$API_BASE_URL}/devices", null, [
 
 if ($devicesResponse['success']) {
     $devices = $devicesResponse['data']['data']['devices'];
-    printSuccess('Devices retrieved: ' . count($devices) . ' device(s)');
+    printSuccess('Devices retrieved: '.count($devices).' device(s)');
 
     foreach ($devices as $device) {
         echo "\n";
@@ -251,8 +251,8 @@ if ($refreshResponse['success']) {
     $newRefreshToken = $refreshResponse['data']['data']['refresh_token'];
 
     printSuccess('Token refreshed successfully');
-    printData('New Access Token', substr($newAccessToken, 0, 20) . '...');
-    printData('New Refresh Token', substr($newRefreshToken, 0, 20) . '...');
+    printData('New Access Token', substr($newAccessToken, 0, 20).'...');
+    printData('New Refresh Token', substr($newRefreshToken, 0, 20).'...');
 
     // Update tokens
     $accessToken = $newAccessToken;
@@ -284,7 +284,7 @@ if ($meResponse2['success']) {
 
 printSection('6. Logout');
 
-echo "Do you want to logout? (y/n): ";
+echo 'Do you want to logout? (y/n): ';
 $logout = trim(fgets(STDIN));
 
 if (strtolower($logout) === 'y') {
@@ -301,8 +301,8 @@ if (strtolower($logout) === 'y') {
             "Authorization: Bearer {$accessToken}",
         ]);
 
-        if (!$testAfterLogout['success']) {
-            printSuccess('Token correctly invalidated (HTTP ' . $testAfterLogout['http_code'] . ')');
+        if (! $testAfterLogout['success']) {
+            printSuccess('Token correctly invalidated (HTTP '.$testAfterLogout['http_code'].')');
         } else {
             printError('Token still works after logout (unexpected)');
         }
@@ -321,7 +321,7 @@ if (strtolower($logout) === 'y') {
 printSection('Testing Complete');
 printSuccess('All API endpoints tested');
 
-echo "\n" . $COLORS['cyan'] . "Next Steps:" . $COLORS['reset'] . "\n";
+echo "\n".$COLORS['cyan'].'Next Steps:'.$COLORS['reset']."\n";
 echo "- Test with 2FA enabled user\n";
 echo "- Test rate limiting (make multiple rapid requests)\n";
 echo "- Test permission-protected endpoints\n";

@@ -202,7 +202,7 @@ The installation command automatically creates `synapps/config/auth.json` with y
     "security": {
         "max_login_attempts": 5,
         "block_duration_minutes": 30,
-        "require_otp_for_dev": true,
+        "require_2fa_for_dev": true,
         "otp_expiry_minutes": 10
     },
     "session": {

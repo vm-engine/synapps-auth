@@ -101,7 +101,7 @@ class ApiAuthService
         }
 
         // Check if 2FA is required (dev role OR user has 2FA enabled)
-        $requireOtp = config('synapps.auth.security.require_otp_for_dev', true) && $user->isDev();
+        $requireOtp = config('synapps.auth.security.require_2fa_for_dev', true) && $user->isDev();
         $require2FA = $user->two_factor_enabled || $requireOtp;
 
         if ($require2FA) {
