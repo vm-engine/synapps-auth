@@ -102,10 +102,10 @@ class ResetPassword extends Component
     {
         if (view()->exists('synapps::components.layout.reset-password')) {
             return view('synapps::components.layout.reset-password')
-                ->title(__('synauth::auth.password_reset.reset_title'));
+                ->title(page_title(__('synauth::auth.password_reset.reset_title')));
         }
 
         return view('synauth::livewire.reset-password')
-            ->title(__('synauth::auth.password_reset.reset_title'));
+            ->title(page_title(__('synauth::auth.password_reset.reset_title')));
     }
 }

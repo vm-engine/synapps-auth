@@ -20,52 +20,48 @@ use VmEngine\SynAuth\Http\Controllers\Api\DeviceController;
 */
 
 // API v1 routes
-Route::prefix('v1')->group(function () {
+Route::group([], function () {
 
     // Public authentication routes (no auth required)
-    Route::prefix('auth')->group(function () {
-        // Login (initial authentication)
-        Route::post('/login', [AuthController::class, 'login'])
-            ->name('api.auth.login')
-            ->middleware('throttle:api-login');
+    // Login (initial authentication)
+    Route::post('/login', [AuthController::class, 'login'])
+        ->name('login')
+        ->middleware('throttle:api-login');
 
-        // Verify 2FA code
-        Route::post('/verify-2fa', [AuthController::class, 'verify2FA'])
-            ->name('api.auth.verify-2fa');
+    // Verify 2FA code
+    Route::post('/verify-2fa', [AuthController::class, 'verify2FA'])
+        ->name('verify-2fa');
 
-        // Refresh access token
-        Route::post('/refresh', [AuthController::class, 'refresh'])
-            ->name('api.auth.refresh');
-    });
+    // Refresh access token
+    Route::post('/refresh', [AuthController::class, 'refresh'])
+        ->name('refresh');
 
     // Protected routes (require authentication)
     Route::middleware(['auth:sanctum', 'api.auth', 'api.token.expiry', 'throttle:api'])
         ->group(function () {
 
             // Authentication management routes
-            Route::prefix('auth')->group(function () {
-                // Logout (revoke current or specific device tokens)
-                Route::post('/logout', [AuthController::class, 'logout'])
-                    ->name('api.auth.logout');
+            // Logout (revoke current or specific device tokens)
+            Route::post('/logout', [AuthController::class, 'logout'])
+                ->name('logout');
 
-                // Revoke all tokens
-                Route::post('/revoke-all', [AuthController::class, 'revokeAll'])
-                    ->name('api.auth.revoke-all');
+            // Revoke all tokens
+            Route::post('/revoke-all', [AuthController::class, 'revokeAll'])
+                ->name('revoke-all');
 
-                // Get current user
-                Route::get('/me', [AuthController::class, 'me'])
-                    ->name('api.auth.me');
-            });
+            // Get current user
+            Route::get('/me', [AuthController::class, 'me'])
+                ->name('me');
 
             // Device management routes
             Route::prefix('devices')->group(function () {
                 // List all user devices
                 Route::get('/', [DeviceController::class, 'index'])
-                    ->name('api.devices.index');
+                    ->name('devices.index');
 
                 // Revoke specific device
                 Route::delete('/{deviceId}', [DeviceController::class, 'revoke'])
-                    ->name('api.devices.revoke');
+                    ->name('devices.revoke');
             });
         });
 });

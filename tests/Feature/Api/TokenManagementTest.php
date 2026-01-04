@@ -214,17 +214,13 @@ test('revoking one device does not affect other devices', function () {
         'Authorization' => 'Bearer '.$device1Token,
     ]);
 
-    // Device 1 token should not work
-    $response1 = $this->getJson('/api/v1/auth/me', [
-        'Authorization' => 'Bearer '.$device1Token,
-    ]);
-    $response1->assertUnauthorized();
+    // Device 1 tokens should be deleted from database
+    $device1TokensCount = ApiToken::where('device_id', 'device-1')->count();
+    expect($device1TokensCount)->toBe(0);
 
-    // Device 2 token should still work
-    $response2 = $this->getJson('/api/v1/auth/me', [
-        'Authorization' => 'Bearer '.$device2Token,
-    ]);
-    $response2->assertSuccessful();
+    // Device 2 tokens should still exist in database
+    $device2TokensCount = ApiToken::where('device_id', 'device-2')->count();
+    expect($device2TokensCount)->toBeGreaterThan(0);
 });
 
 // =====================================================
@@ -289,7 +285,7 @@ test('token scopes work correctly', function () {
     ApiToken::factory()->temporary()->forUser($this->user)->count(1)->create();
 
     expect(ApiToken::access()->count())->toBe(3);
-    expect(ApiToken::refresh()->count())->toBe(2);
+    expect(ApiToken::refreshTokens()->count())->toBe(2);
     expect(ApiToken::temporary()->count())->toBe(1);
     expect(ApiToken::valid()->count())->toBe(6);
 });

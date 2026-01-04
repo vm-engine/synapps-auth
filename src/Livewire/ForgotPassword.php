@@ -74,10 +74,10 @@ class ForgotPassword extends Component
     {
         if (view()->exists('synapps::components.layout.forgot-password')) {
             return view('synapps::components.layout.forgot-password')
-                ->title(__('synauth::auth.password_reset.request_title'));
+                ->title(page_title(__('synauth::auth.password_reset.request_title')));
         }
 
         return view('synauth::livewire.forgot-password')
-            ->title(__('synauth::auth.password_reset.request_title'));
+            ->title(page_title(__('synauth::auth.password_reset.request_title')));
     }
 }

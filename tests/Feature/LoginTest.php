@@ -39,7 +39,7 @@ test('login page can be rendered', function () {
 
 test('users can authenticate with correct credentials', function () {
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'password123')
         ->call('login')
         ->assertHasNoErrors()
@@ -51,7 +51,7 @@ test('users can authenticate with correct credentials', function () {
 
 test('users cannot authenticate with incorrect password', function () {
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'wrong-password')
         ->call('login')
         ->assertHasNoErrors()
@@ -62,7 +62,7 @@ test('users cannot authenticate with incorrect password', function () {
 
 test('users cannot authenticate with non-existent email', function () {
     Livewire::test(Login::class)
-        ->set('email', 'nonexistent@example.com')
+        ->set('credential', 'nonexistent@example.com')
         ->set('password', 'password123')
         ->call('login')
         ->assertHasNoErrors()
@@ -73,15 +73,15 @@ test('users cannot authenticate with non-existent email', function () {
 
 test('email is required for login', function () {
     Livewire::test(Login::class)
-        ->set('email', '')
+        ->set('credential', '')
         ->set('password', 'password123')
         ->call('login')
-        ->assertHasErrors(['email' => 'required']);
+        ->assertHasErrors(['credential' => 'required']);
 });
 
 test('password is required for login', function () {
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', '')
         ->call('login')
         ->assertHasErrors(['password' => 'required']);
@@ -89,15 +89,15 @@ test('password is required for login', function () {
 
 test('email must be valid email format', function () {
     Livewire::test(Login::class)
-        ->set('email', 'not-an-email')
+        ->set('credential', 'not-an-email')
         ->set('password', 'password123')
         ->call('login')
-        ->assertHasErrors(['email' => 'email']);
+        ->assertHasErrors(['credential' => 'email']);
 });
 
 test('successful login records login attempt', function () {
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'password123')
         ->call('login');
 
@@ -110,7 +110,7 @@ test('successful login records login attempt', function () {
 
 test('failed login records login attempt', function () {
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'wrong-password')
         ->call('login');
 
@@ -123,7 +123,7 @@ test('failed login records login attempt', function () {
 
 test('successful login logs user activity', function () {
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'password123')
         ->call('login');
 
@@ -137,7 +137,7 @@ test('successful login logs user activity', function () {
 
 test('failed login increments failed attempts counter', function () {
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'wrong-password')
         ->call('login');
 
@@ -150,7 +150,7 @@ test('successful login resets failed attempts counter', function () {
     $this->user->update(['failed_login_attempts' => 3]);
 
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'password123')
         ->call('login');
 
@@ -165,7 +165,7 @@ test('account is blocked after max failed attempts', function () {
     // Make 3 failed attempts
     for ($i = 0; $i < 3; $i++) {
         Livewire::test(Login::class)
-            ->set('email', 'test@example.com')
+            ->set('credential', 'test@example.com')
             ->set('password', 'wrong-password')
             ->call('login');
     }
@@ -180,7 +180,7 @@ test('blocked user cannot login', function () {
     $this->user->block(30);
 
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'password123')
         ->call('login')
         ->assertSet('errorMessage', 'Your account has been temporarily blocked due to too many failed login attempts. Please try again later.');
@@ -190,7 +190,7 @@ test('blocked user cannot login', function () {
 
 test('remember me functionality works', function () {
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'password123')
         ->set('remember', true)
         ->call('login')
@@ -209,7 +209,7 @@ test('2fa is required when enabled', function () {
     $this->user->update(['two_factor_enabled' => true, 'two_factor_secret' => '123456']);
 
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'password123')
         ->call('login')
         ->assertSet('requires2FA', true)
@@ -223,7 +223,7 @@ test('2fa verification with correct code authenticates user', function () {
 
     // First call to login triggers 2FA
     $component = Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'password123')
         ->call('login');
 
@@ -248,7 +248,7 @@ test('2fa verification with incorrect code fails', function () {
     ]);
 
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'password123')
         ->call('login')
         ->set('twoFactorCode', '999999')
@@ -262,7 +262,7 @@ test('2fa can be cancelled', function () {
     $this->user->update(['two_factor_enabled' => true, 'two_factor_secret' => '123456']);
 
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'password123')
         ->call('login')
         ->call('cancel2FA')
@@ -285,7 +285,7 @@ test('attempts remaining is displayed after failed login', function () {
     config(['synapps.auth.security.max_login_attempts' => 5]);
 
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'wrong-password')
         ->call('login')
         ->assertSet('attemptsRemaining', 4);
@@ -293,7 +293,7 @@ test('attempts remaining is displayed after failed login', function () {
 
 test('password is cleared after failed login', function () {
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'wrong-password')
         ->call('login')
         ->assertSet('password', '');
@@ -307,7 +307,7 @@ test('banned user cannot login', function () {
     ]);
 
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'password123')
         ->call('login')
         ->assertSet('errorMessage', 'Your account has been banned. Reason: Violated terms of service Please contact support for assistance.');
@@ -324,7 +324,7 @@ test('banned user login is checked before password verification', function () {
 
     // Try to login with wrong password - should still get banned message
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'wrong-password')
         ->call('login')
         ->assertSet('errorMessage', 'Your account has been banned. Reason: Security violation Please contact support for assistance.');
@@ -341,7 +341,7 @@ test('banned user login records failed attempt with correct reason', function ()
     ]);
 
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'password123')
         ->call('login');
 
@@ -358,7 +358,7 @@ test('inactive user cannot login', function () {
     $this->user->update(['status' => User::STATUS_INACTIVE]);
 
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'password123')
         ->call('login')
         ->assertSet('errorMessage', 'Your account is currently inactive. Please contact support for assistance.');
@@ -370,7 +370,7 @@ test('inactive user login records failed attempt with correct reason', function 
     $this->user->update(['status' => User::STATUS_INACTIVE]);
 
     Livewire::test(Login::class)
-        ->set('email', 'test@example.com')
+        ->set('credential', 'test@example.com')
         ->set('password', 'password123')
         ->call('login');
 

@@ -233,10 +233,10 @@ class Login extends Component
     {
         if (view()->exists('synapps::components.layout.login')) {
             return view('synapps::components.layout.login')
-                ->title(__('synauth::auth.login.title'));
+                ->title(page_title(__('synauth::auth.login.title')));
         }
 
         return view('synauth::livewire.login')
-            ->title(__('synauth::auth.login.title'));
+            ->title(page_title(__('synauth::auth.login.title')));
     }
 }

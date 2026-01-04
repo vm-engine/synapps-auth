@@ -31,6 +31,8 @@ class ApiToken extends PersonalAccessToken
      * The attributes that are mass assignable.
      */
     protected $fillable = [
+        'tokenable_type',
+        'tokenable_id',
         'name',
         'token',
         'type',
@@ -129,7 +131,7 @@ class ApiToken extends PersonalAccessToken
     /**
      * Scope a query to only include refresh tokens.
      */
-    public function scopeRefresh($query)
+    public function scopeRefreshTokens($query)
     {
         return $query->where('type', self::TYPE_REFRESH);
     }

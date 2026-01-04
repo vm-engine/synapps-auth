@@ -70,6 +70,6 @@ class VerifyEmail extends Component
     public function render(): View
     {
         return view('synauth::livewire.verify-email')
-            ->title(__('synauth::auth.verify_email.title'));
+            ->title(page_title(__('synauth::auth.verify_email.title')));
     }
 }

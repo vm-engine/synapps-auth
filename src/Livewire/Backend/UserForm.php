@@ -266,6 +266,6 @@ class UserForm extends Component
             'statusOptions' => $statusOptions,
             'breadcrumbs' => $breadcrumbs,
             'isDevUser' => $this->user?->isDev() ?? false,
-        ])->title($this->isEditMode ? __('synauth::users.edit_user') : __('synauth::users.create_user'));
+        ])->title(page_title($this->isEditMode ? __('synauth::users.edit_user') : __('synauth::users.create_user')));
     }
 }

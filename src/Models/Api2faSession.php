@@ -19,7 +19,7 @@ class Api2faSession extends Model
     protected $table = 'api_2fa_sessions';
 
     /**
-     * Indicates if the model should be timestamped.
+     * Disable automatic timestamps (we manually manage created_at).
      */
     public $timestamps = false;
 
@@ -34,6 +34,7 @@ class Api2faSession extends Model
         'ip_address',
         'user_agent',
         'device_name',
+        'device_id',
         'created_at',
     ];
 

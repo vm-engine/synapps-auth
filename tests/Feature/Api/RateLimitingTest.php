@@ -267,10 +267,10 @@ test('authenticated API requests are rate limited per user', function () {
     $response2->assertSuccessful();
 })->skip('This test may interfere with other tests due to rate limiting');
 
-test('unauthenticated requests are rate limited per IP', function () {
+test('unauthenticated requests are rate limited per credential and IP', function () {
     config(['synapps.auth.api.rate_limiting.login_attempts' => 3]);
 
-    // Make 3 requests from same IP
+    // Make 3 requests with same credential from same IP
     for ($i = 0; $i < 3; $i++) {
         $this->postJson('/api/v1/auth/login', [
             'credential' => 'any@example.com',
@@ -279,14 +279,18 @@ test('unauthenticated requests are rate limited per IP', function () {
         ]);
     }
 
-    // 4th request should be blocked
+    // 4th request with same credential should be rate limited
     $response = $this->postJson('/api/v1/auth/login', [
-        'credential' => 'another@example.com',
+        'credential' => 'any@example.com',
         'password' => 'password',
         'device_name' => 'Test Device',
     ]);
 
-    $response->assertStatus(429);
+    $response->assertStatus(429)
+        ->assertJson([
+            'success' => false,
+            'error' => 'rate_limit_exceeded',
+        ]);
 });
 
 // =====================================================

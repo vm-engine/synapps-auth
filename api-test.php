@@ -19,9 +19,9 @@
 // Configuration
 // ========================================
 
-$API_BASE_URL = 'http://localhost:8000/api/v1'; // Change to your API URL
-$EMAIL = 'test@example.com';
-$PASSWORD = 'password123';
+$API_BASE_URL = 'http://synapse.test/api/v1'; // Change to your API URL
+$EMAIL = 'theadods@gmail.com';
+$PASSWORD = 'server87A~';
 $DEVICE_NAME = 'Test Device';
 $DEVICE_ID = 'test-device-'.time();
 
@@ -216,7 +216,7 @@ if ($meResponse['success']) {
 
 printSection('3. List Devices');
 
-$devicesResponse = makeRequest('GET', "{$API_BASE_URL}/devices", null, [
+$devicesResponse = makeRequest('GET', "{$API_BASE_URL}/auth/devices", null, [
     "Authorization: Bearer {$accessToken}",
 ]);
 

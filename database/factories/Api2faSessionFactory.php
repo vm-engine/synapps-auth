@@ -40,6 +40,7 @@ class Api2faSessionFactory extends Factory
             'user_agent' => fake()->userAgent(),
             'device_name' => fake()->words(2, true),
             'device_id' => Str::random(64),
+            'created_at' => now(),
         ];
     }
 
