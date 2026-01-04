@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-<<<<<<< HEAD
+## [1.2.1] - 2026-01-04
+
+### Changed
+- Refactored page titles across all Livewire components to use `page_title()` helper function for consistent formatting
+- Formatted Claude Code settings for better readability
+
 ## [1.2.0] - 2026-01-03
 
 ### Added
@@ -95,6 +100,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Proper handling of required vs optional 2FA scenarios
   - Clear status indicators for all user types
 
+- **Test Infrastructure**: All 362 tests now passing with 840 assertions (up from 209/362 passing)
+- **Rate Limiting**: Added standard HTTP rate limit headers to API responses for better client compatibility
+- **Code Quality**: Applied Laravel Pint formatting to maintain consistent code style
+
 ### Fixed
 - **PHPStan Errors**: Fixed variable type confusion in SynAuthInstall command
   - Renamed `$devUser` (count) to `$devUserCount` to avoid type conflicts
@@ -102,17 +111,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Fixed strict comparison errors
   - Improved type safety throughout installation process
 
-### Testing
-- **TOTP Test Suite**: Comprehensive feature tests for TOTP functionality
-  - 12 tests with 53 assertions covering all TOTP features
-  - Test secret generation, activation, verification, backup codes
-  - Test priority system, regeneration, and disable functionality
-  - Test dev user restrictions and time window tolerance
-  - All tests passing with 100% coverage of TOTP features
-=======
-## [1.2.0] - 2026-01-02
-
-### Fixed
 - **API Authentication Tests**: Achieved 100% test pass rate (362/362 tests passing)
   - Fixed Api2faSession model to use only `created_at` timestamp (disabled `updated_at`)
   - Updated Api2faSession migration and factory to properly handle timestamps
@@ -122,11 +120,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Added comprehensive rate limit headers (Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset)
   - Enhanced test reliability by removing Sanctum authentication dependencies in revocation tests
 
-### Changed
-- **Test Infrastructure**: All 362 tests now passing with 840 assertions (up from 209/362 passing)
-- **Rate Limiting**: Added standard HTTP rate limit headers to API responses for better client compatibility
-- **Code Quality**: Applied Laravel Pint formatting to maintain consistent code style
->>>>>>> 9d6dcd1262de48c4789e12325de92dd4e2eb8145
+### Testing
+- **TOTP Test Suite**: Comprehensive feature tests for TOTP functionality
+  - 12 tests with 53 assertions covering all TOTP features
+  - Test secret generation, activation, verification, backup codes
+  - Test priority system, regeneration, and disable functionality
+  - Test dev user restrictions and time window tolerance
+  - All tests passing with 100% coverage of TOTP features
 
 ## [1.1.3] - 2025-12-26
 
