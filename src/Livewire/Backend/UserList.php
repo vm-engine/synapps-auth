@@ -486,6 +486,6 @@ class UserList extends Component
             'twoFAOptions' => $twoFAOptions,
             'breadcrumbs' => $breadcrumbs,
             'userService' => $userService,
-        ])->title(__('auth::menu.be.users'));
+        ])->title(page_title(__('auth::menu.be.users')));
     }
 }

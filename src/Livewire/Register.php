@@ -156,10 +156,10 @@ class Register extends Component
     {
         if (view()->exists('synapps::components.layout.register')) {
             return view('synapps::components.layout.register')
-                ->title(__('synauth::auth.register.title'));
+                ->title(page_title(__('synauth::auth.register.title')));
         }
 
         return view('synauth::livewire.register')
-            ->title(__('synauth::auth.register.title'));
+            ->title(page_title(__('synauth::auth.register.title')));
     }
 }

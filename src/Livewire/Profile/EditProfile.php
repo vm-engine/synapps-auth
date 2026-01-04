@@ -252,6 +252,6 @@ class EditProfile extends Component
     public function render(): View
     {
         return view('synauth::livewire.profile.edit-profile')
-            ->title(__('synauth::profile.edit_profile'));
+            ->title(page_title(__('synauth::profile.edit_profile')));
     }
 }

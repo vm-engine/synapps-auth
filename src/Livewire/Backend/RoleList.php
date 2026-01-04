@@ -105,6 +105,6 @@ class RoleList extends Component
             'roles' => $roles,
             'statistics' => $statistics,
             'breadcrumbs' => $breadcrumbs,
-        ])->title(__('auth::menu.be.roles'));
+        ])->title(page_title(__('auth::menu.be.roles')));
     }
 }

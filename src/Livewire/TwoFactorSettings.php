@@ -150,6 +150,6 @@ class TwoFactorSettings extends Component
     public function render(): View
     {
         return view('synauth::livewire.two-factor-settings')
-            ->title(__('synauth::auth.2fa.title'));
+            ->title(page_title(__('synauth::auth.2fa.title')));
     }
 }
