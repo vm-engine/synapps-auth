@@ -1,42 +1,43 @@
 {
-  "permissions": {
-    "allow": [
-      "Read(//d/Data/Works/Internal/vm-engine/laravel/synapps/modules/**)",
-      "Bash(git add:*)",
-      "Bash(git commit:*)",
-      "Bash(git push:*)",
-      "Read(//d/Data/Works/Internal/vm-engine/laravel/**)",
-      "WebFetch(domain:github.com)",
-      "WebFetch(domain:free-demo.tailadmin.com)",
-      "Read(//home/ubuntu/apps/dev/l12base/**)",
-      "Bash(cat:*)",
-      "Bash(../../vendor/bin/pint:*)",
-      "Bash(./vendor/bin/pest:*)",
-      "Bash(php artisan:*)",
-      "Bash(php vendor/bin/pest:*)",
-      "Bash(composer test:*)",
-      "Bash(php -l:*)",
-      "Bash(./vendor/bin/pint:*)",
-      "Bash(find:*)",
-      "Bash(git -C /media/adods/Data/Herd/synapse/packages/synapps-auth status:*)",
-      "Bash(git tag:*)",
-      "Bash(git -C /media/adods/Data/Herd/synapse/packages/synapps-auth log --oneline --since=\"2025-01-01\")",
-      "Bash(git -C /media/adods/Data/Herd/synapse/packages/synapps-auth diff --stat)",
-      "Bash(git -C /media/adods/Data/Herd/synapse/packages/synapps-auth diff src/Models/User.php src/Models/Role.php src/Livewire/Backend/UserList.php src/Livewire/Backend/RoleList.php)",
-      "Bash(git -C /media/adods/Data/Herd/synapse/packages/synapps-auth diff lang/en/users.php lang/en/roles.php)",
-      "Bash(../../vendor/bin/phpstan analyse:*)",
-      "Bash(test:*)",
-      "Bash(composer install:*)",
-      "Bash(./vendor/bin/synmod-make:*)",
-      "Bash(composer update:*)",
-      "Bash(composer require:*)",
-      "Skill(commit-and-push)",
-      "Bash(xargs basename:*)",
-      "Bash(grep:*)"
+    "permissions": {
+        "allow": [
+            "Read(//d/Data/Works/Internal/vm-engine/laravel/synapps/modules/**)",
+            "Bash(git add:*)",
+            "Bash(git commit:*)",
+            "Bash(git push:*)",
+            "Read(//d/Data/Works/Internal/vm-engine/laravel/**)",
+            "WebFetch(domain:github.com)",
+            "WebFetch(domain:free-demo.tailadmin.com)",
+            "Read(//home/ubuntu/apps/dev/l12base/**)",
+            "Bash(cat:*)",
+            "Bash(../../vendor/bin/pint:*)",
+            "Bash(./vendor/bin/pest:*)",
+            "Bash(php artisan:*)",
+            "Bash(php vendor/bin/pest:*)",
+            "Bash(composer test:*)",
+            "Bash(php -l:*)",
+            "Bash(./vendor/bin/pint:*)",
+            "Bash(find:*)",
+            "Bash(git -C /media/adods/Data/Herd/synapse/packages/synapps-auth status:*)",
+            "Bash(git tag:*)",
+            "Bash(git -C /media/adods/Data/Herd/synapse/packages/synapps-auth log --oneline --since=\"2025-01-01\")",
+            "Bash(git -C /media/adods/Data/Herd/synapse/packages/synapps-auth diff --stat)",
+            "Bash(git -C /media/adods/Data/Herd/synapse/packages/synapps-auth diff src/Models/User.php src/Models/Role.php src/Livewire/Backend/UserList.php src/Livewire/Backend/RoleList.php)",
+            "Bash(git -C /media/adods/Data/Herd/synapse/packages/synapps-auth diff lang/en/users.php lang/en/roles.php)",
+            "Bash(../../vendor/bin/phpstan analyse:*)",
+            "Bash(test:*)",
+            "Bash(composer install:*)",
+            "Bash(./vendor/bin/synmod-make:*)",
+            "Bash(composer update:*)",
+            "Bash(composer require:*)",
+            "Skill(commit-and-push)",
+            "Bash(xargs basename:*)",
+            "Bash(grep:*)",
+            "Bash(../../vendor/bin/pest:*)"
+        ]
+    },
+    "enableAllProjectMcpServers": true,
+    "enabledMcpjsonServers": [
+        "laravel-boost"
     ]
-  },
-  "enableAllProjectMcpServers": true,
-  "enabledMcpjsonServers": [
-    "laravel-boost"
-  ]
 }
