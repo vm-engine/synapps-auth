@@ -6,18 +6,18 @@ namespace VmEngine\SynAuth\Livewire;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rules\Password;
-use Livewire\Attributes\Layout;
 use Livewire\Component;
 use VmEngine\SynAuth\Facades\SynAuthExtension;
 use VmEngine\SynAuth\Rules\RecaptchaRule;
 use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Services\RecaptchaService;
 use VmEngine\SynAuth\Traits\HasExtensibleProperties;
+use VmEngine\SynAuth\Traits\NeedsGuestLayout;
 
-#[Layout('synauth::layouts.guest')]
 class Register extends Component
 {
     use HasExtensibleProperties;
+    use NeedsGuestLayout;
 
     public string $name = '';
 
@@ -74,7 +74,7 @@ class Register extends Component
             $rules['username'] = [
                 'required',
                 'string',
-                new \VmEngine\SynAuth\Rules\UsernameRule,
+                new \VmEngine\SynAuth\Rules\UsernameRule(),
                 'unique:users,username',
             ];
         }
@@ -154,12 +154,13 @@ class Register extends Component
      */
     public function render(): View
     {
+        $view = 'synauth::livewire.register';
         if (view()->exists('synapps::components.layout.register')) {
-            return view('synapps::components.layout.register')
-                ->title(page_title(__('synauth::auth.register.title')));
+            $view = 'synapps::components.layout.register';
         }
 
-        return view('synauth::livewire.register')
+        return view($view)
+            ->layout($this->layoutView())
             ->title(page_title(__('synauth::auth.register.title')));
     }
 }

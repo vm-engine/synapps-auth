@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire;
 
 use Illuminate\Contracts\View\View;
-use Livewire\Attributes\Layout;
 use Livewire\Component;
 use VmEngine\SynAuth\Services\AuthService;
+use VmEngine\SynAuth\Traits\NeedsGuestLayout;
 
-#[Layout('synauth::layouts.guest')]
 class VerifyEmail extends Component
 {
+    use NeedsGuestLayout;
+
     public string $email = '';
 
     public ?string $successMessage = null;
@@ -69,7 +70,13 @@ class VerifyEmail extends Component
      */
     public function render(): View
     {
-        return view('synauth::livewire.verify-email')
+        $view = 'synauth::livewire.verify-email';
+        if (view()->exists('synapps::components.layout.verify-email')) {
+            $view = 'synapps::components.layout.verify-email';
+        }
+
+        return view($view)
+            ->layout($this->layoutView())
             ->title(page_title(__('synauth::auth.verify_email.title')));
     }
 }

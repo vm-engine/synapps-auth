@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire;
 
 use Illuminate\Contracts\View\View;
-use Livewire\Attributes\Layout;
 use Livewire\Component;
 use VmEngine\SynAuth\Services\AuthService;
+use VmEngine\SynAuth\Traits\NeedsGuestLayout;
 
-#[Layout('synauth::layouts.guest')]
 class ResetPassword extends Component
 {
+    use NeedsGuestLayout;
+
     public string $token = '';
 
     public string $email = '';
@@ -100,12 +101,13 @@ class ResetPassword extends Component
      */
     public function render(): View
     {
+        $view = 'synauth::livewire.reset-password';
         if (view()->exists('synapps::components.layout.reset-password')) {
-            return view('synapps::components.layout.reset-password')
-                ->title(page_title(__('synauth::auth.password_reset.reset_title')));
+            $view = 'synapps::components.layout.reset-password';
         }
 
-        return view('synauth::livewire.reset-password')
+        return view($view)
+            ->layout($this->layoutView())
             ->title(page_title(__('synauth::auth.password_reset.reset_title')));
     }
 }

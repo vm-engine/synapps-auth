@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire;
 
 use Illuminate\Contracts\View\View;
-use Livewire\Attributes\Layout;
 use Livewire\Component;
 use VmEngine\SynAuth\Rules\RecaptchaRule;
 use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Services\RecaptchaService;
+use VmEngine\SynAuth\Traits\NeedsGuestLayout;
 
-#[Layout('synauth::layouts.guest')]
 class Login extends Component
 {
+    use NeedsGuestLayout;
+
     public string $credential = '';
 
     public string $password = '';
@@ -231,12 +232,13 @@ class Login extends Component
      */
     public function render(): View
     {
+        $view = 'synauth::livewire.login';
         if (view()->exists('synapps::components.layout.login')) {
-            return view('synapps::components.layout.login')
-                ->title(page_title(__('synauth::auth.login.title')));
+            $view = 'synapps::components.layout.login';
         }
 
-        return view('synauth::livewire.login')
+        return view($view)
+            ->layout($this->layoutView())
             ->title(page_title(__('synauth::auth.login.title')));
     }
 }
