@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Livewire\Backend;
 
+use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
 use VmEngine\SynAuth\Models\Role;
@@ -42,7 +43,7 @@ class RoleCreate extends Component
     {
         // Check permission
         /** @var \VmEngine\SynAuth\Models\User|null $user */
-        $user = auth()->user();
+        $user = Auth::user();
         if (! $roleService->canManage($user)) {
             session()->flash('error', __('synauth::roles.messages.no_permission_create'));
             $this->redirectRoute('backend.auth.roles.index', navigate: true);

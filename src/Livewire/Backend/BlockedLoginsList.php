@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -33,7 +34,7 @@ class BlockedLoginsList extends Component
     {
         // Check if user has permission to view blocked logins (dev only)
         /** @var \VmEngine\SynAuth\Models\User $user */
-        $user = auth()->user();
+        $user = Auth::user();
         if (! $user->isDev()) {
             session()->flash('error', __('synauth::blocked_logins.messages.dev_only'));
             $this->redirectRoute('backend.home.dashboard', navigate: true);
@@ -87,7 +88,7 @@ class BlockedLoginsList extends Component
 
             // Log activity
             /** @var \VmEngine\SynAuth\Models\User $currentUser */
-            $currentUser = auth()->user();
+            $currentUser = Auth::user();
             $currentUser->activities()->create([
                 'action' => 'user.unblocked',
                 'module' => 'auth',
@@ -138,7 +139,7 @@ class BlockedLoginsList extends Component
 
             // Log activity
             /** @var \VmEngine\SynAuth\Models\User $currentUser */
-            $currentUser = auth()->user();
+            $currentUser = Auth::user();
             $currentUser->activities()->create([
                 'action' => 'user.failed_attempts_reset',
                 'module' => 'auth',

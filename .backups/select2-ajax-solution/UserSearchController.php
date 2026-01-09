@@ -7,6 +7,7 @@ namespace VmEngine\SynAuth\Http\Controllers\Api;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Auth;
 use VmEngine\SynAuth\Models\User;
 
 class UserSearchController extends Controller
@@ -17,7 +18,7 @@ class UserSearchController extends Controller
     public function __invoke(Request $request): JsonResponse
     {
         // Check permission
-        if (! auth()->user()?->can('auth.activity_log.read')) {
+        if (! Auth::user()?->can('auth.activity_log.read')) {
             return response()->json(['results' => []], 403);
         }
 

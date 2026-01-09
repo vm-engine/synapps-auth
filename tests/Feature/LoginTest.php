@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Livewire\Login;
@@ -45,8 +46,8 @@ test('users can authenticate with correct credentials', function () {
         ->assertHasNoErrors()
         ->assertRedirect('/apps/dashboard');
 
-    expect(auth()->check())->toBeTrue();
-    expect(auth()->user()->email)->toBe('test@example.com');
+    expect(Auth::check())->toBeTrue();
+    expect(Auth::user()->email)->toBe('test@example.com');
 });
 
 test('users cannot authenticate with incorrect password', function () {
@@ -57,7 +58,7 @@ test('users cannot authenticate with incorrect password', function () {
         ->assertHasNoErrors()
         ->assertSet('errorMessage', 'Invalid credentials.');
 
-    expect(auth()->check())->toBeFalse();
+    expect(Auth::check())->toBeFalse();
 });
 
 test('users cannot authenticate with non-existent email', function () {
@@ -68,7 +69,7 @@ test('users cannot authenticate with non-existent email', function () {
         ->assertHasNoErrors()
         ->assertSet('errorMessage', 'Invalid credentials.');
 
-    expect(auth()->check())->toBeFalse();
+    expect(Auth::check())->toBeFalse();
 });
 
 test('email is required for login', function () {
@@ -185,7 +186,7 @@ test('blocked user cannot login', function () {
         ->call('login')
         ->assertSet('errorMessage', 'Your account has been temporarily blocked due to too many failed login attempts. Please try again later.');
 
-    expect(auth()->check())->toBeFalse();
+    expect(Auth::check())->toBeFalse();
 });
 
 test('remember me functionality works', function () {
@@ -197,11 +198,11 @@ test('remember me functionality works', function () {
         ->assertRedirect();
 
     // User should be authenticated
-    expect(auth()->check())->toBeTrue();
+    expect(Auth::check())->toBeTrue();
 
-    // Note: auth()->viaRemember() may not work reliably in Livewire tests
+    // Note: Auth::viaRemember() may not work reliably in Livewire tests
     // The remember functionality is tested by checking if remember token is set
-    $user = auth()->user();
+    $user = Auth::user();
     expect($user->remember_token)->not->toBeNull();
 });
 
@@ -215,7 +216,7 @@ test('2fa is required when enabled', function () {
         ->assertSet('requires2FA', true)
         ->assertSet('pendingUserId', $this->user->id);
 
-    expect(auth()->check())->toBeFalse();
+    expect(Auth::check())->toBeFalse();
 });
 
 test('2fa verification with correct code authenticates user', function () {
@@ -237,7 +238,7 @@ test('2fa verification with correct code authenticates user', function () {
         ->call('verify2FA')
         ->assertRedirect(); // Just check for any redirect, not specific route
 
-    expect(auth()->check())->toBeTrue();
+    expect(Auth::check())->toBeTrue();
 });
 
 test('2fa verification with incorrect code fails', function () {
@@ -255,7 +256,7 @@ test('2fa verification with incorrect code fails', function () {
         ->call('verify2FA')
         ->assertSet('errorMessage', 'Invalid verification code. Please try again.');
 
-    expect(auth()->check())->toBeFalse();
+    expect(Auth::check())->toBeFalse();
 });
 
 test('2fa can be cancelled', function () {
@@ -275,7 +276,7 @@ test('2fa can be cancelled', function () {
 // No backend test needed for this UI interaction
 
 test('authenticated users are redirected from login page', function () {
-    auth()->login($this->user);
+    Auth::login($this->user);
 
     Livewire::test(Login::class)
         ->assertRedirect('/apps/dashboard');
@@ -312,7 +313,7 @@ test('banned user cannot login', function () {
         ->call('login')
         ->assertSet('errorMessage', 'Your account has been banned. Reason: Violated terms of service Please contact support for assistance.');
 
-    expect(auth()->check())->toBeFalse();
+    expect(Auth::check())->toBeFalse();
 });
 
 test('banned user login is checked before password verification', function () {
@@ -363,7 +364,7 @@ test('inactive user cannot login', function () {
         ->call('login')
         ->assertSet('errorMessage', 'Your account is currently inactive. Please contact support for assistance.');
 
-    expect(auth()->check())->toBeFalse();
+    expect(Auth::check())->toBeFalse();
 });
 
 test('inactive user login records failed attempt with correct reason', function () {

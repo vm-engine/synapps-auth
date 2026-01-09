@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Livewire\Backend;
 
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Livewire\Component;
 use VmEngine\SynAuth\Models\Role;
@@ -26,7 +27,7 @@ class RolePermissions extends Component
         $this->authService = $authService;
 
         // Check permission
-        if (! $roleService->canEdit(auth()->user(), $role)) {
+        if (! $roleService->canEdit(Auth::user(), $role)) {
             session()->flash('error', __('synauth::roles.messages.no_permission_permissions'));
             $this->redirectRoute('backend.auth.roles.index', navigate: true);
         }

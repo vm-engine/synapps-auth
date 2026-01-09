@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire;
 
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
 use VmEngine\SynAuth\Facades\SynAuthExtension;
@@ -38,7 +39,7 @@ class Register extends Component
     public function mount(): void
     {
         // Redirect if already authenticated
-        if (auth()->check()) {
+        if (Auth::check()) {
             $this->redirectRoute(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true), navigate: true);
         }
 

@@ -27,10 +27,11 @@ Check if the authenticated user has permission to access a specific feature with
 **Actions:** `create`, `read`, `update`, `delete`
 
 **Permission Format:**
-- **2-part:** `module.feature` - Defaults to `read` action
-- **3-part:** `module.feature.action` OR `module.feature.subfeature` (defaults to `read`)
-- **4-part:** `module.feature.subfeature.action`
-- **Wildcard:** `module.any` - Check any feature in the module
+
+-   **2-part:** `module.feature` - Defaults to `read` action
+-   **3-part:** `module.feature.action` OR `module.feature.subfeature` (defaults to `read`)
+-   **4-part:** `module.feature.subfeature.action`
+-   **Wildcard:** `module.any` - Check any feature in the module
 
 ```blade
 <!-- Defaults to 'read' action -->
@@ -134,7 +135,7 @@ Check if the authenticated user is temporarily blocked (failed login attempts).
 ```blade
 @isBlocked
     <div class="alert alert-warning">
-        Your account is temporarily blocked until {{ auth()->user()->blocked_until }}.
+        Your account is temporarily blocked until {{ Auth::user()->blocked_until }}.
     </div>
 @endisBlocked
 ```
@@ -190,9 +191,9 @@ is_admin(); // bool (shortcut for has_role('admin'))
 auth_user(); // VmEngine\SynAuth\Models\User|null
 
 // Using User model methods directly
-auth()->user()->can('blog.posts.create'); // bool
-auth()->user()->hasRole('admin'); // bool
-auth()->user()->isDev(); // bool
+Auth::user()->can('blog.posts.create'); // bool
+Auth::user()->hasRole('admin'); // bool
+Auth::user()->isDev(); // bool
 ```
 
 ---
@@ -224,7 +225,7 @@ Or use logical operators:
     <a href="{{ route('backend.users.index') }}">Manage Users</a>
 @endif
 
-@if(has_permission('blog.posts.update') && auth()->user()->isActive())
+@if(has_permission('blog.posts.update') && Auth::user()->isActive())
     <button>Edit Post</button>
 @endif
 ```
@@ -306,7 +307,7 @@ All directives return `false` when user is not authenticated. Use `@guest` and `
 
 ```blade
 <div class="user-profile">
-    <h1>{{ auth()->user()->name }}</h1>
+    <h1>{{ Auth::user()->name }}</h1>
 
     @isActive
         <span class="badge badge-success">Active</span>
@@ -334,6 +335,6 @@ All directives return `false` when user is not authenticated. Use `@guest` and `
 
 ## Related Documentation
 
-- [Usage Guide](USAGE.md) - Complete usage documentation
-- [API Reference](API.md) - Full API documentation
-- [Quick Reference](QUICK_REFERENCE.md) - Quick lookup guide
+-   [Usage Guide](USAGE.md) - Complete usage documentation
+-   [API Reference](API.md) - Full API documentation
+-   [Quick Reference](QUICK_REFERENCE.md) - Quick lookup guide

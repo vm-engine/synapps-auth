@@ -2,13 +2,15 @@
 
 namespace VmEngine\SynAuth\Traits;
 
+use Illuminate\Support\Facades\Auth;
+
 trait HasCreator
 {
     protected static function bootHasCreator(): void
     {
         static::creating(function ($model) {
-            if (auth()->check()) {
-                $model->created_by = auth()->id();
+            if (Auth::check()) {
+                $model->created_by = Auth::id();
             }
         });
     }

@@ -11,7 +11,7 @@ if (! function_exists('auth_user')) {
     function auth_user(): ?User
     {
         /** @var User|null $user */
-        $user = auth()->user();
+        $user = Auth::user();
 
         return $user;
     }
@@ -25,12 +25,12 @@ if (! function_exists('has_permission')) {
      */
     function has_permission(?string $permission): bool
     {
-        if (! auth()->check()) {
+        if (! Auth::check()) {
             return false;
         }
 
         /** @var User $user */
-        $user = auth()->user();
+        $user = Auth::user();
 
         return $user->can($permission);
     }
@@ -56,12 +56,12 @@ if (! function_exists('has_role')) {
      */
     function has_role(string|int $role): bool
     {
-        if (! auth()->check()) {
+        if (! Auth::check()) {
             return false;
         }
 
         /** @var User $user */
-        $user = auth()->user();
+        $user = Auth::user();
 
         return $user->hasRole($role);
     }
@@ -73,12 +73,12 @@ if (! function_exists('is_dev')) {
      */
     function is_dev(): bool
     {
-        if (! auth()->check()) {
+        if (! Auth::check()) {
             return false;
         }
 
         /** @var User $user */
-        $user = auth()->user();
+        $user = Auth::user();
 
         return $user->isDev();
     }

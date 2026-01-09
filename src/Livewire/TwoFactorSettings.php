@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire;
 
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use VmEngine\SynAuth\Services\TwoFactorService;
 
@@ -28,7 +29,7 @@ class TwoFactorSettings extends Component
 
     public function mount(): void
     {
-        $user = auth()->user();
+        $user = Auth::user();
         $this->twoFactorEnabled = $user->two_factor_enabled;
 
         $twoFactorService = app(TwoFactorService::class);
@@ -42,7 +43,7 @@ class TwoFactorSettings extends Component
     {
         $this->reset(['successMessage', 'errorMessage', 'verificationCode']);
 
-        $result = $twoFactorService->enable(auth()->user());
+        $result = $twoFactorService->enable(Auth::user());
 
         if ($result['success']) {
             $this->successMessage = $result['message'];
@@ -63,7 +64,7 @@ class TwoFactorSettings extends Component
 
         $this->reset(['successMessage', 'errorMessage']);
 
-        $result = $twoFactorService->verifyAndEnable(auth()->user(), $this->verificationCode);
+        $result = $twoFactorService->verifyAndEnable(Auth::user(), $this->verificationCode);
 
         if ($result['success']) {
             $this->successMessage = $result['message'];
@@ -95,7 +96,7 @@ class TwoFactorSettings extends Component
 
         $this->reset(['successMessage', 'errorMessage']);
 
-        $result = $twoFactorService->disable(auth()->user(), $this->password);
+        $result = $twoFactorService->disable(Auth::user(), $this->password);
 
         if ($result['success']) {
             $this->successMessage = $result['message'];
@@ -135,7 +136,7 @@ class TwoFactorSettings extends Component
     {
         $this->reset(['successMessage', 'errorMessage']);
 
-        $result = $twoFactorService->enable(auth()->user());
+        $result = $twoFactorService->enable(Auth::user());
 
         if ($result['success']) {
             $this->successMessage = 'A new verification code has been sent to your email.';

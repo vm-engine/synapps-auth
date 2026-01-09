@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Livewire\Backend;
 
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -43,7 +44,7 @@ class ActivityLogViewer extends Component
     public function mount(): void
     {
         // Check if user has permission to view activity logs
-        if (! auth()->user()->can('auth.activity_log.read')) {
+        if (! Auth::user()->can('auth.activity_log.read')) {
             session()->flash('error', __('synauth::activity.messages.no_permission'));
             $this->redirectRoute('backend.home.dashboard', navigate: true);
         }

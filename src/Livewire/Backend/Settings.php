@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Exception;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
 use VmEngine\SynAuth\Services\RecaptchaService;
@@ -30,7 +31,7 @@ class Settings extends Component
     public function mount(RecaptchaService $recaptchaService): void
     {
         // Check permission
-        if (! auth()->user()->can('auth.settings.update')) {
+        if (! Auth::user()->can('auth.settings.update')) {
             session()->flash('error', __('synauth::recaptcha.messages.no_permission'));
             $this->redirectRoute('backend.home.dashboard', navigate: true);
         }

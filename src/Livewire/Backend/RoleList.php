@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Livewire\Backend;
 
+use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
 use VmEngine\SynAuth\Models\Role;
@@ -20,7 +21,7 @@ class RoleList extends Component
     public function mount(RoleService $roleService): void
     {
         // Check permission
-        if (! $roleService->canManage(auth()->user())) {
+        if (! $roleService->canManage(Auth::user())) {
             session()->flash('error', __('synauth::roles.messages.no_permission_manage'));
             $this->redirectRoute('backend.auth.roles.index', navigate: true);
         }

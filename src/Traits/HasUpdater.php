@@ -2,13 +2,15 @@
 
 namespace VmEngine\SynAuth\Traits;
 
+use Illuminate\Support\Facades\Auth;
+
 trait HasUpdater
 {
     protected static function bootHasUpdater(): void
     {
         static::updating(function ($model) {
-            if (auth()->check()) {
-                $model->updated_by = auth()->id();
+            if (Auth::check()) {
+                $model->updated_by = Auth::id();
             }
         });
     }

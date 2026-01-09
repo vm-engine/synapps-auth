@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -288,7 +289,7 @@ test('email change logs out user after successful verification', function () {
         'token' => 'test-token',
     ]));
 
-    expect(auth()->check())->toBeFalse();
+    expect(Auth::check())->toBeFalse();
 });
 
 test('profile update logs activity', function () {
@@ -638,7 +639,7 @@ test('activity log supports pagination', function () {
 // ==============================================
 
 test('guest cannot access profile pages', function () {
-    auth()->logout();
+    Auth::logout();
 
     $this->get('/profile')->assertRedirect(route('auth.login'));
     $this->get('/profile/security')->assertRedirect(route('auth.login'));

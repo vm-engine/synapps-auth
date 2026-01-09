@@ -660,6 +660,8 @@ class AuthService
      */
     public function recordFailedAttempt(string $email, string $reason, ?int $userId = null): void
     {
+        $this->logActivity($userId ?? 0, 'login_failed', "Login failed: {$reason}");
+
         LoginAttempt::create([
             'email' => $email,
             'user_id' => $userId,
@@ -674,12 +676,12 @@ class AuthService
     /**
      * Log user activity.
      */
-    public function logActivity(int $userId, string $action, string $description, string $feature = 'authentication'): void
+    public function logActivity(int $userId, string $action, string $description, string $feature = 'authentication', string $module = 'auth'): void
     {
         UserActivity::create([
             'user_id' => $userId,
             'action' => $action,
-            'module' => 'auth',
+            'module' => $module,
             'feature' => $feature,
             'description' => $description,
             'ip_address' => request()->ip(),

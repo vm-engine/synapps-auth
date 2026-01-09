@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -57,13 +58,13 @@ class UserList extends Component
     public function mount(): void
     {
         // Check if user has permission to view users
-        if (! auth()->user()->can('auth.users.read')) {
+        if (! Auth::user()->can('auth.users.read')) {
             session()->flash('error', __('synauth::users.messages.no_permission'));
             $this->redirectRoute('backend.home.dashboard', navigate: true);
         }
 
         // Eager load actor's roles for performance
-        $actor = auth()->user();
+        $actor = Auth::user();
         $actor->load('roles');
 
         // Cache actor's highest role to avoid repeated queries
@@ -114,7 +115,7 @@ class UserList extends Component
     {
         try {
             $user = User::findOrFail($userId);
-            $actor = auth()->user();
+            $actor = Auth::user();
 
             if (! $userService->canModifyUser($actor, $user)) {
                 $this->dispatch('notify', [
@@ -196,7 +197,7 @@ class UserList extends Component
 
         try {
             $user = User::findOrFail($this->userToBan);
-            $actor = auth()->user();
+            $actor = Auth::user();
 
             if (! $userService->canModifyUser($actor, $user)) {
                 $this->dispatch('notify', [
@@ -255,7 +256,7 @@ class UserList extends Component
     {
         try {
             $user = User::findOrFail($userId);
-            $actor = auth()->user();
+            $actor = Auth::user();
 
             $success = $userService->unban($user, $actor);
 
@@ -315,7 +316,7 @@ class UserList extends Component
                 return;
             }
             $user = User::findOrFail($id);
-            $actor = auth()->user();
+            $actor = Auth::user();
 
             if ($user->highestRole()->level < $actor->highestRole()->level && ! $actor->isDev()) {
                 $this->dispatch('notify', [
@@ -424,7 +425,7 @@ class UserList extends Component
 
         // CRITICAL: For non-dev users, only show users with same or lower role level
         // Use cached actorHighestRole from mount() for performance
-        if (! auth()->user()->isDev() && $this->actorHighestRole) {
+        if (! Auth::user()->isDev() && $this->actorHighestRole) {
             $query->whereHas('roles', function ($q) {
                 $q->where('level', '>=', $this->actorHighestRole->level);
             });

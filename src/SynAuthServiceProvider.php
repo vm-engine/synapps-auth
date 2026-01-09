@@ -8,6 +8,7 @@ use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
@@ -221,96 +222,96 @@ class SynAuthServiceProvider extends ServiceProvider
     {
         // @canAccess('module.feature', 'action')
         Blade::if('canAccess', function ($permission) {
-            if (! auth()->check()) {
+            if (! Auth::check()) {
                 return false;
             }
 
             /** @var \VmEngine\SynAuth\Models\User $user */
-            $user = auth()->user();
+            $user = Auth::user();
 
             return $user->can($permission);
         });
 
         // @hasRole('role')
         Blade::if('hasRole', function ($role) {
-            if (! auth()->check()) {
+            if (! Auth::check()) {
                 return false;
             }
 
             /** @var \VmEngine\SynAuth\Models\User $user */
-            $user = auth()->user();
+            $user = Auth::user();
 
             return $user->hasRole($role);
         });
 
         // @isDev - Check if user is dev/superuser
         Blade::if('isDev', function () {
-            if (! auth()->check()) {
+            if (! Auth::check()) {
                 return false;
             }
 
             /** @var \VmEngine\SynAuth\Models\User $user */
-            $user = auth()->user();
+            $user = Auth::user();
 
             return $user->isDev();
         });
 
         // @isActive - Check if user is active
         Blade::if('isActive', function () {
-            if (! auth()->check()) {
+            if (! Auth::check()) {
                 return false;
             }
 
             /** @var \VmEngine\SynAuth\Models\User $user */
-            $user = auth()->user();
+            $user = Auth::user();
 
             return $user->isActive();
         });
 
         // @isBanned - Check if user is banned
         Blade::if('isBanned', function () {
-            if (! auth()->check()) {
+            if (! Auth::check()) {
                 return false;
             }
 
             /** @var \VmEngine\SynAuth\Models\User $user */
-            $user = auth()->user();
+            $user = Auth::user();
 
             return $user->isBanned();
         });
 
         // @isBlocked - Check if user is temporarily blocked
         Blade::if('isBlocked', function () {
-            if (! auth()->check()) {
+            if (! Auth::check()) {
                 return false;
             }
 
             /** @var \VmEngine\SynAuth\Models\User $user */
-            $user = auth()->user();
+            $user = Auth::user();
 
             return $user->isBlocked();
         });
 
         // @emailVerified - Check if user's email is verified
         Blade::if('emailVerified', function () {
-            if (! auth()->check()) {
+            if (! Auth::check()) {
                 return false;
             }
 
             /** @var \VmEngine\SynAuth\Models\User $user */
-            $user = auth()->user();
+            $user = Auth::user();
 
             return $user->hasVerifiedEmail();
         });
 
         // @has2FA - Check if user has 2FA enabled
         Blade::if('has2FA', function () {
-            if (! auth()->check()) {
+            if (! Auth::check()) {
                 return false;
             }
 
             /** @var \VmEngine\SynAuth\Models\User $user */
-            $user = auth()->user();
+            $user = Auth::user();
 
             return $user->two_factor_enabled;
         });

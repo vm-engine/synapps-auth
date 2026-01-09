@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Exception;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
@@ -80,7 +81,7 @@ class UserForm extends Component
             'array',
             'min:1',
             function ($attribute, $value, $fail) {
-                $actor = auth()->user();
+                $actor = Auth::user();
                 $actorRoleHighestLevel = $actor->highestRole()->level ?? 99;
                 $selectedRoleHighestLevel = Role::whereIn('id', $value)->min('level');
                 if ($actorRoleHighestLevel > $selectedRoleHighestLevel) {
@@ -134,7 +135,7 @@ class UserForm extends Component
 
     public function mount(UserService $userService, ?int $userId = null): void
     {
-        $actor = auth()->user();
+        $actor = Auth::user();
 
         // Check create permission for new users
         if (! $userId && ! $actor->can('auth.users.create')) {
@@ -237,7 +238,7 @@ class UserForm extends Component
 
     public function render(UserService $userService)
     {
-        $actor = auth()->user();
+        $actor = Auth::user();
         // Eager load actor's roles to prevent N+1 in getAvailableRolesForUser
         $actor->loadMissing('roles');
         $availableRoles = $userService->getAvailableRolesForUser($actor);

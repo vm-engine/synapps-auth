@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire;
 
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Traits\NeedsGuestLayout;
@@ -22,7 +23,7 @@ class ForgotPassword extends Component
     public function mount(): void
     {
         // Redirect if already authenticated
-        if (auth()->check()) {
+        if (Auth::check()) {
             $this->redirectRoute(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true), navigate: true);
         }
     }

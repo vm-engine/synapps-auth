@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Livewire\Backend;
 
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
@@ -68,7 +69,7 @@ class RoleEdit extends Component
     public function mount(Role $role, RoleService $roleService): void
     {
         // Check permission
-        if (! $roleService->canEdit(auth()->user(), $role)) {
+        if (! $roleService->canEdit(Auth::user(), $role)) {
             session()->flash('error', __('synauth::roles.messages.no_permission_edit'));
             $this->redirectRoute('backend.auth.roles.index', navigate: true);
         }

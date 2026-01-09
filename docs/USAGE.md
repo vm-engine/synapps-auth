@@ -4,14 +4,14 @@ Comprehensive guide for using the Synapse Authentication Module in your Laravel 
 
 ## Table of Contents
 
-- [Basic Authentication](#basic-authentication)
-- [Route Protection](#route-protection)
-- [Permission System](#permission-system)
-- [Role Management](#role-management)
-- [User Management](#user-management)
-- [Two-Factor Authentication](#two-factor-authentication)
-- [Activity Logging](#activity-logging)
-- [Advanced Usage](#advanced-usage)
+-   [Basic Authentication](#basic-authentication)
+-   [Route Protection](#route-protection)
+-   [Permission System](#permission-system)
+-   [Role Management](#role-management)
+-   [User Management](#user-management)
+-   [Two-Factor Authentication](#two-factor-authentication)
+-   [Activity Logging](#activity-logging)
+-   [Advanced Usage](#advanced-usage)
 
 ## Basic Authentication
 
@@ -20,6 +20,7 @@ Comprehensive guide for using the Synapse Authentication Module in your Laravel 
 The module provides a complete login system with Livewire components.
 
 **Route:**
+
 ```
 GET  /login  - Display login form
 POST /login  - Process login
@@ -67,6 +68,7 @@ public function login(Request $request)
 ### Registration
 
 **Route:**
+
 ```
 GET  /register  - Display registration form
 POST /register  - Process registration
@@ -97,6 +99,7 @@ if (config('synapps.auth.features.email_verification')) {
 ### Logout
 
 **Route:**
+
 ```
 POST /logout  - Logout user
 ```
@@ -112,6 +115,7 @@ Auth::logout();
 ### Password Reset
 
 **Routes:**
+
 ```
 GET  /forgot-password        - Display forgot password form
 POST /forgot-password        - Send reset link
@@ -149,11 +153,13 @@ The auth module uses a three-tier routing structure to organize public, backend,
 Backend routes are for authenticated admin/backend functionality.
 
 **Characteristics:**
-- **Auto-auth middleware**: All routes automatically have `auth` middleware applied
-- **Backend prefix**: URLs prefixed with `config('synapps.auth.routes.backend_prefix')` (default: `admin`)
-- **Name prefix**: Route names automatically prefixed with `backend.`
+
+-   **Auto-auth middleware**: All routes automatically have `auth` middleware applied
+-   **Backend prefix**: URLs prefixed with `config('synapps.auth.routes.backend_prefix')` (default: `admin`)
+-   **Name prefix**: Route names automatically prefixed with `backend.`
 
 **Example routes:**
+
 ```php
 // routes/web.backend.php
 Route::get('/users', [UserController::class, 'index'])->name('users.index');
@@ -167,23 +173,26 @@ Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
 ```
 
 **Admin routes in auth module:**
-- `/admin/users` - User management
-- `/admin/roles` - Role management
-- `/admin/permissions` - Permission management
-- `/admin/activity` - Activity logs
-- `/admin/blocked-logins` - Blocked logins management
-- `/admin/auth/config` - Auth configuration (dev only)
+
+-   `/admin/users` - User management
+-   `/admin/roles` - Role management
+-   `/admin/permissions` - Permission management
+-   `/admin/activity` - Activity logs
+-   `/admin/blocked-logins` - Blocked logins management
+-   `/admin/auth/config` - Auth configuration (dev only)
 
 #### 2. Override Routes (`routes/web.override.php`)
 
 Override routes bypass the module's URL prefix. Used for public routes that need to be at root level.
 
 **Characteristics:**
-- **No URL prefix**: URLs are NOT prefixed with module's `url_prefix`
-- **Direct URLs**: URLs start from root regardless of module configuration
-- **Module name prefix still applies**: Route names are still prefixed with module name
+
+-   **No URL prefix**: URLs are NOT prefixed with module's `url_prefix`
+-   **Direct URLs**: URLs start from root regardless of module configuration
+-   **Module name prefix still applies**: Route names are still prefixed with module name
 
 **Example routes:**
+
 ```php
 // routes/web.override.php (in auth module)
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -200,23 +209,26 @@ Route::get('/register', [AuthController::class, 'showRegister'])->name('register
 ```
 
 **Public auth routes:**
-- `/login` → `auth.login` - Login page
-- `/register` → `auth.register` - Registration page
-- `/forgot-password` → `auth.password.request` - Password reset request
-- `/reset-password/{token}` → `auth.password.reset` - Password reset form
-- `/email/verify` → `auth.verification.verify` - Email verification
-- `/email/resend` → `auth.verification.resend` - Resend verification email
-- `/2fa` → `auth.2fa.verify` - Two-factor authentication
+
+-   `/login` → `auth.login` - Login page
+-   `/register` → `auth.register` - Registration page
+-   `/forgot-password` → `auth.password.request` - Password reset request
+-   `/reset-password/{token}` → `auth.password.reset` - Password reset form
+-   `/email/verify` → `auth.verification.verify` - Email verification
+-   `/email/resend` → `auth.verification.resend` - Resend verification email
+-   `/2fa` → `auth.2fa.verify` - Two-factor authentication
 
 #### 3. Standard Routes (`routes/web.php`)
 
 Standard module routes with module prefix applied (traditional Synapse behavior).
 
 **Characteristics:**
-- **Module prefix applied**: URLs prefixed with module's `url_prefix` from `module.json`
-- **Standard naming**: Route names prefixed with module ID
+
+-   **Module prefix applied**: URLs prefixed with module's `url_prefix` from `module.json`
+-   **Standard naming**: Route names prefixed with module ID
 
 **Example:**
+
 ```php
 // routes/web.php (in module with url_prefix="blog")
 Route::get('/posts', [PostController::class, 'index'])->name('posts.index');
@@ -232,7 +244,7 @@ Configure backend URL prefix in `synapps/config/auth.json`:
 {
     "routes": {
         "prefix": "",
-        "backend_prefix": "admin",  // Change to "dashboard", "cp", "backend", etc.
+        "backend_prefix": "admin", // Change to "dashboard", "cp", "backend", etc.
         "middleware": ["web"]
     }
 }
@@ -241,6 +253,7 @@ Configure backend URL prefix in `synapps/config/auth.json`:
 ### Generating Route URLs
 
 **Backend routes:**
+
 ```php
 // Using route helper
 route('backend.users.index');  // → /admin/users
@@ -251,6 +264,7 @@ route('backend.roles.edit', $role);  // → /admin/roles/{id}/edit
 ```
 
 **Override routes:**
+
 ```php
 // Public routes (note: module prefix still in route name)
 route('auth.login');  // → /login
@@ -259,6 +273,7 @@ route('auth.password.reset', $token);  // → /reset-password/{token}
 ```
 
 **Standard module routes:**
+
 ```php
 // Standard routes (if applicable)
 route('auth.profile');  // → /auth/profile (example)
@@ -267,6 +282,7 @@ route('auth.profile');  // → /auth/profile (example)
 ### Navigation Examples
 
 **Backend admin menu:**
+
 ```blade
 <nav>
     <a href="{{ route('backend.users.index') }}"
@@ -285,6 +301,7 @@ route('auth.profile');  // → /auth/profile (example)
 ```
 
 **Public authentication links:**
+
 ```blade
 <div>
     @guest
@@ -666,34 +683,38 @@ has_permission('any', 'module', 'any'); // true for dev users
 The synapps-auth module provides a comprehensive user management system with advanced filtering, status management, and role-based authorization.
 
 **Backend Routes:**
-- `/admin/users` - List all users (with filters)
-- `/admin/users/create` - Create new user
-- `/admin/users/{id}/edit` - Edit existing user
+
+-   `/admin/users` - List all users (with filters)
+-   `/admin/users/create` - Create new user
+-   `/admin/users/{id}/edit` - Edit existing user
 
 **Route Names:**
-- `backend.users.index`
-- `backend.users.create`
-- `backend.users.edit`
+
+-   `backend.users.index`
+-   `backend.users.create`
+-   `backend.users.edit`
 
 ### User List Features
 
 The user list page provides:
-- **Search**: Search by name or email
-- **Advanced Filters**:
-  - Filter by role
-  - Filter by status (Active, Inactive, Banned)
-  - Filter by email verification status
-  - Filter by blocked status (temporary blocks from failed logins)
-  - Filter by 2FA enabled/disabled
-- **Sorting**: Sort by name, email, or created date
-- **Pagination**: Adjustable items per page
-- **Quick Actions**: Toggle status, ban, unban, delete
+
+-   **Search**: Search by name or email
+-   **Advanced Filters**:
+    -   Filter by role
+    -   Filter by status (Active, Inactive, Banned)
+    -   Filter by email verification status
+    -   Filter by blocked status (temporary blocks from failed logins)
+    -   Filter by 2FA enabled/disabled
+-   **Sorting**: Sort by name, email, or created date
+-   **Pagination**: Adjustable items per page
+-   **Quick Actions**: Toggle status, ban, unban, delete
 
 ### User Status Management
 
 Users have three status levels:
 
 **Status Constants:**
+
 ```php
 User::STATUS_INACTIVE = 0;  // Cannot log in
 User::STATUS_ACTIVE = 1;    // Can log in (default)
@@ -701,6 +722,7 @@ User::STATUS_BANNED = 2;    // Permanently blocked
 ```
 
 **Checking Status:**
+
 ```php
 $user = User::find(1);
 
@@ -718,11 +740,12 @@ if ($user->isBanned()) {
 ```
 
 **Changing Status:**
+
 ```php
 use VmEngine\SynAuth\Services\UserService;
 
 $userService = app(UserService::class);
-$actor = auth()->user(); // Who is making the change
+$actor = Auth::user(); // Who is making the change
 
 // Activate user
 $user->activate($actor->id);
@@ -741,16 +764,17 @@ $userService->toggleStatus($user, $actor);
 ### Creating Users
 
 **Via UI:**
-- Navigate to `/admin/users/create`
-- Fill in required fields:
-  - Name (required)
-  - Email (required, unique)
-  - Password (required, min 8 chars with mixed case, numbers, symbols)
-  - Confirm Password
-  - Roles (required, at least one)
-  - Status (Active, Inactive, Banned)
-  - Email Verified checkbox
-  - Enable 2FA checkbox
+
+-   Navigate to `/admin/users/create`
+-   Fill in required fields:
+    -   Name (required)
+    -   Email (required, unique)
+    -   Password (required, min 8 chars with mixed case, numbers, symbols)
+    -   Confirm Password
+    -   Roles (required, at least one)
+    -   Status (Active, Inactive, Banned)
+    -   Email Verified checkbox
+    -   Enable 2FA checkbox
 
 **Via UserService:**
 
@@ -791,9 +815,10 @@ $user->roles()->attach([1, 2]);
 ### Updating Users
 
 **Via UI:**
-- Navigate to `/admin/users/{id}/edit`
-- Update any fields
-- Password is optional (leave blank to keep current)
+
+-   Navigate to `/admin/users/{id}/edit`
+-   Update any fields
+-   Password is optional (leave blank to keep current)
 
 **Via UserService:**
 
@@ -830,9 +855,10 @@ $user->roles()->sync([1, 2, 3]);
 ### Deleting Users
 
 **Via UI:**
-- Click delete button in user list
-- Confirm deletion dialog
-- User is permanently deleted
+
+-   Click delete button in user list
+-   Confirm deletion dialog
+-   User is permanently deleted
 
 **Via UserService:**
 
@@ -841,9 +867,10 @@ $success = $userService->delete($user, $actor);
 ```
 
 **Restrictions:**
-- Cannot delete dev/superuser accounts
-- Cannot delete your own account
-- Must have permission and appropriate role level
+
+-   Cannot delete dev/superuser accounts
+-   Cannot delete your own account
+-   Must have permission and appropriate role level
 
 **Programmatically:**
 
@@ -855,6 +882,7 @@ $user->delete(); // Hard delete
 ### Ban/Unban Users
 
 **Via UI (User List):**
+
 1. Click "Ban" button on user row
 2. Enter ban reason (optional)
 3. Confirm ban
@@ -866,7 +894,7 @@ To unban, click "Unban" button.
 
 ```php
 $userService = app(UserService::class);
-$actor = auth()->user();
+$actor = Auth::user();
 
 // Ban user
 $success = $userService->ban($user, $actor, 'Violated community guidelines');
@@ -876,8 +904,9 @@ $success = $userService->unban($user, $actor);
 ```
 
 **Restrictions:**
-- Cannot ban dev/superuser accounts
-- Must have appropriate role level to ban users
+
+-   Cannot ban dev/superuser accounts
+-   Must have appropriate role level to ban users
 
 ### Temporary Blocks (Failed Login Attempts)
 
@@ -980,11 +1009,12 @@ $users = User::query()
 View and manage users who are temporarily blocked due to failed login attempts.
 
 **Features:**
-- View all currently blocked users
-- Filter by search (name, email, IP)
-- See block reason, duration, and expiration time
-- Unblock users manually
-- View user details (roles, email verification, 2FA status)
+
+-   View all currently blocked users
+-   Filter by search (name, email, IP)
+-   See block reason, duration, and expiration time
+-   Unblock users manually
+-   View user details (roles, email verification, 2FA status)
 
 **Accessing the List:**
 
@@ -1024,10 +1054,11 @@ User::query()
 ### Enabling 2FA for Users
 
 **Via UI:**
-- User navigates to `/profile/security`
-- Clicks "Enable Two-Factor Authentication"
-- Receives OTP via email
-- Enters OTP to enable
+
+-   User navigates to `/profile/security`
+-   Clicks "Enable Two-Factor Authentication"
+-   Receives OTP via email
+-   Enters OTP to enable
 
 **Programmatically:**
 
@@ -1073,13 +1104,14 @@ $twoFactorService->disable($user);
 ### Automatic Logging
 
 The module automatically logs:
-- Login attempts (successful and failed)
-- Logout events
-- Password resets
-- Email verifications
-- 2FA enable/disable
-- Permission changes
-- Role assignments
+
+-   Login attempts (successful and failed)
+-   Logout events
+-   Password resets
+-   Email verifications
+-   2FA enable/disable
+-   Permission changes
+-   Role assignments
 
 ### Manual Activity Logging
 
@@ -1131,9 +1163,10 @@ $activities = UserActivity::with('user')->latest()->paginate(20);
 ### Viewing Activity Logs (Admin)
 
 **Via UI:**
-- Navigate to `/admin/activity-log` (requires dev role)
-- Filter by user, module, action, date range
-- Export logs if needed
+
+-   Navigate to `/admin/activity-log` (requires dev role)
+-   Filter by user, module, action, date range
+-   Export logs if needed
 
 ## Advanced Usage
 
@@ -1196,7 +1229,7 @@ class CustomPermissionCheck
 {
     public function handle(Request $request, Closure $next, string $permission)
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         // Custom permission logic
         if ($user && $this->hasCustomPermission($user, $permission)) {
@@ -1254,6 +1287,7 @@ public function render()
 **Override views:**
 
 1. Publish views:
+
 ```bash
 php artisan vendor:publish --tag=synapps-auth-views
 ```
@@ -1285,7 +1319,7 @@ class User extends \VmEngine\SynAuth\Models\User
 
 ## Next Steps
 
-- [API Reference](API.md)
-- [Testing Guide](TESTING.md)
-- [Customization Guide](CUSTOMIZATION.md)
-- [Troubleshooting](TROUBLESHOOTING.md)
+-   [API Reference](API.md)
+-   [Testing Guide](TESTING.md)
+-   [Customization Guide](CUSTOMIZATION.md)
+-   [Troubleshooting](TROUBLESHOOTING.md)

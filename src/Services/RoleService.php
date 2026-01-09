@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Services;
 
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Traits\Macroable;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\RolePermission;
@@ -16,7 +17,7 @@ class RoleService
 
     public function getRoleList(): Collection
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         return Role::withCount('users')
             ->where('level', '>=', $user->highestRole()->level)

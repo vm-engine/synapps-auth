@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire;
 
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Traits\NeedsGuestLayout;
@@ -24,15 +25,15 @@ class VerifyEmail extends Component
     public function mount(): void
     {
         // If user is authenticated and already verified, redirect to dashboard
-        if (auth()->check() && auth()->user()?->hasVerifiedEmail()) {
+        if (Auth::check() && Auth::user()?->hasVerifiedEmail()) {
             $this->redirectRoute(config('synapps.auth.routes.after_login'), navigate: true);
 
             return;
         }
 
         // Pre-fill email if user is authenticated but not verified
-        if (auth()->check() && auth()->user()) {
-            $this->email = auth()->user()->email;
+        if (Auth::check() && Auth::user()) {
+            $this->email = Auth::user()->email;
         }
 
         // Check if we should show the verification sent message

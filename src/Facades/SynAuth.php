@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static bool check()
  * @method static bool sendPasswordResetLink(string $email)
  * @method static bool resetPassword(array $data)
- * @method static void logActivity(string $action, string $module, string $feature, string $description, array $metadata = [])
+ * @method static void logActivity(int $userId, string $action, string $description, string $feature = 'authentication', string $module = 'auth')
  *
  * @see \VmEngine\SynAuth\Services\AuthService
  */

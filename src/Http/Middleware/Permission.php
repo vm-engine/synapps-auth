@@ -2,6 +2,8 @@
 
 namespace VmEngine\SynAuth\Http\Middleware;
 
+use Illuminate\Support\Facades\Auth;
+
 class Permission
 {
     /**
@@ -10,7 +12,7 @@ class Permission
     public function handle($request, \Closure $next, $acl)
     {
         /** @var \VmEngine\SynAuth\Models\User|null $user */
-        $user = auth()->user();
+        $user = Auth::user();
 
         if (! $user) {
             return response()
