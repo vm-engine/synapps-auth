@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-01-09
+
+### Added
+- Failed login attempt now logged in user activity
+- Add $module parameter to AuthService::logActivity() method
+
+### Changed
+- Replace auth() helper usage with Auth Facade on all PHP Classes
+
 ## [1.2.2] - 2026-01-09
 
 ### Changed
