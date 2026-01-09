@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-01-09
+
+### Changed
+- **Guest Layout Handling**: Refactored guest authentication views for better theme flexibility
+  - Removed outer container divs (`.min-h-screen` wrappers) from all guest auth pages
+  - Layout responsibility now delegated to layout template
+  - Enables themes to fully control guest page appearance
+  - Affected pages: Login, Register, Forgot Password, Reset Password, Verify Email
+- **Theme Integration**: Enhanced NeedsGuestLayout trait with theme service support
+  - Added theme service integration to resolve theme-specific guest layouts
+  - Falls back to default layout if theme layout doesn't exist
+  - Improves theme extensibility and customization options
+
+### Added
+- **Permission System Enhancement**: Added pipe-separated permission support in User::can() method
+  - Allows OR logic for multiple permissions (e.g., `'blog.posts.update|blog.posts.delete'`)
+  - Works with both helper functions and Blade directives
+  - Maintains backward compatibility with single permission checks
+  - Enables more flexible permission checking in routes and controllers
+
+### Fixed
+- **Code Style**: Fixed 2 formatting issues with Laravel Pint
+  - Fixed operator spacing in Register.php
+  - Fixed operator spacing and statement formatting in User.php
+
 ## [1.2.1] - 2026-01-04
 
 ### Changed
