@@ -224,6 +224,16 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function can($abilities = null, $arguments = []): bool
     {
+        // Check for multiple abilities
+        if (!is_null($abilities) && strpos($abilities, '|') !== false) {
+            foreach (explode('|', $abilities) as $ability) {
+                if ($this->can($ability, $arguments)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         // If no abilities are specified, it means it doesn't require any specific permission
         if (is_null($abilities)) {
             return true;

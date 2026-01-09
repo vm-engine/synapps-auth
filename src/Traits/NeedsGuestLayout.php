@@ -6,6 +6,12 @@ trait NeedsGuestLayout
 {
     public function layoutView(): string
     {
+        $themeLayout = theme_service()->resolveThemeLayout('guest');
+
+        if (view()->exists($themeLayout)) {
+            return $themeLayout;
+        }
+
         if (view()->exists('synapps::layouts.guest')) {
             return 'synapps::layouts.guest';
         }
