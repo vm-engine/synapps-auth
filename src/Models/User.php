@@ -225,12 +225,13 @@ class User extends Authenticatable implements MustVerifyEmail
     public function can($abilities = null, $arguments = []): bool
     {
         // Check for multiple abilities
-        if (!is_null($abilities) && strpos($abilities, '|') !== false) {
+        if (! is_null($abilities) && strpos($abilities, '|') !== false) {
             foreach (explode('|', $abilities) as $ability) {
                 if ($this->can($ability, $arguments)) {
                     return true;
                 }
             }
+
             return false;
         }
 

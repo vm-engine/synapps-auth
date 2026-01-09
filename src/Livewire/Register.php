@@ -74,7 +74,7 @@ class Register extends Component
             $rules['username'] = [
                 'required',
                 'string',
-                new \VmEngine\SynAuth\Rules\UsernameRule(),
+                new \VmEngine\SynAuth\Rules\UsernameRule,
                 'unique:users,username',
             ];
         }
