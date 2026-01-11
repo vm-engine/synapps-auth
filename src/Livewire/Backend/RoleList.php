@@ -73,6 +73,7 @@ class RoleList extends Component
         $result = $roleService->delete($role);
 
         if ($result['success']) {
+            $this->dispatch('synapse-confirmed');
             $this->dispatch('notify', [
                 'variant' => 'success',
                 'title' => 'Success',

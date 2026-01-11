@@ -14,4 +14,11 @@ trait HasCreator
             }
         });
     }
+    /**
+     * Get the user who created this division.
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(config('auth.providers.users.model'), 'created_by');
+    }
 }

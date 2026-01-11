@@ -14,4 +14,13 @@ trait HasUpdater
             }
         });
     }
+
+    /**
+     * Get the user who last updated this division.
+     */
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(config('auth.providers.users.model'), 'updated_by');
+    }
+
 }
