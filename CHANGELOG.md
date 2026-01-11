@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.4] - 2026-01-11
+
+### Added
+- **Trait Relationship Methods**: Added relationship methods to audit traits
+  - Added `creator()` relationship method to HasCreator trait for accessing the user who created a record
+  - Added `updater()` relationship method to HasUpdater trait for accessing the user who last updated a record
+  - Improves eager loading capabilities and query optimization
+
+### Fixed
+- **Synapse Confirm Dialog Integration**: Added missing `synapse-confirmed` event dispatch after successful operations
+  - Added event dispatch in RoleList delete action
+  - Added event dispatch in UserList ban, unban, and delete actions
+  - Ensures confirm dialog properly closes after successful operations
+- **Code Style**: Fixed missing newline at end of HasUpdater trait file
+
 ## [1.2.3] - 2026-01-09
 
 ### Added
