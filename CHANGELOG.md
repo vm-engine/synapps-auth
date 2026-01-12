@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.6] - 2026-01-12
+
+### Changed
+- Update composer.json to use proper version number instead of @dev
+
+## [1.2.5] - 2026-01-12
+
+### Fixed
+- Remove activity logging on failed login
+
 ## [1.2.4] - 2026-01-11
 
 ### Added
