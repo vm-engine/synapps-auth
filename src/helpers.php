@@ -8,7 +8,7 @@ if (! function_exists('auth_user')) {
      */
     function auth_user(): ?\VmEngine\SynAuth\Models\User
     {
-        /** @var User|null $user */
+        /** @var \VmEngine\SynAuth\Models\User|null $user */
         $user = auth()->user();
 
         return $user;
@@ -27,7 +27,7 @@ if (! function_exists('has_permission')) {
             return false;
         }
 
-        /** @var User $user */
+        /** @var \VmEngine\SynAuth\Models\User $user */
         $user = auth()->user();
 
         return $user->can($permission);
@@ -58,7 +58,7 @@ if (! function_exists('has_role')) {
             return false;
         }
 
-        /** @var User $user */
+        /** @var \VmEngine\SynAuth\Models\User $user */
         $user = auth()->user();
 
         return $user->hasRole($role);
@@ -75,7 +75,7 @@ if (! function_exists('is_dev')) {
             return false;
         }
 
-        /** @var User $user */
+        /** @var \VmEngine\SynAuth\Models\User $user */
         $user = auth()->user();
 
         return $user->isDev();

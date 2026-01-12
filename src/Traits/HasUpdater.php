@@ -23,5 +23,4 @@ trait HasUpdater
     {
         return $this->belongsTo(config('auth.providers.users.model'), 'updated_by');
     }
-
 }

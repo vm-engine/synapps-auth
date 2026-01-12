@@ -238,7 +238,7 @@ return [
         'empty' => 'No activity found.',
         'date' => 'Date & Time',
         'action' => 'Action',
-        'description' => 'Description',
+        'details' => 'Description',
         'ip_address' => 'IP Address',
         'per_page' => 'Show :count per page',
         'showing' => 'Showing :from to :to of :total entries',

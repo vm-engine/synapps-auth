@@ -15,6 +15,7 @@ trait HasCreator
             }
         });
     }
+
     /**
      * Get the user who created this division.
      */

@@ -24,8 +24,7 @@ class TwoFactorService
     public function __construct(
         protected AuthService $authService,
         protected Google2FA $google2fa
-    ) {
-    }
+    ) {}
 
     /**
      * Enable two-factor authentication for user.
@@ -322,7 +321,7 @@ class TwoFactorService
         // Generate QR code as SVG
         $renderer = new ImageRenderer(
             new RendererStyle(400),
-            new SvgImageBackEnd()
+            new SvgImageBackEnd
         );
         $writer = new Writer($renderer);
         $qrCodeSvg = $writer->writeString($qrCodeUrl);
@@ -457,7 +456,7 @@ class TwoFactorService
 
             // Verify code (trim database value as well to be safe)
             $storedCode = trim($user->two_factor_secret);
-            \Log::debug('2FA Verification Attempt', [
+            Log::debug('2FA Verification Attempt', [
                 'user_id' => $user->id,
                 'stored_code' => $storedCode,
                 'input_code' => $code,
