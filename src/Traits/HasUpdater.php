@@ -2,6 +2,7 @@
 
 namespace VmEngine\SynAuth\Traits;
 
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
 
 trait HasUpdater

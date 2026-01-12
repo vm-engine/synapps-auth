@@ -100,7 +100,7 @@ trait HasExtensibleProperties
      */
     protected function hasExtensionValue(string $field): bool
     {
-        return isset($this->extensionData[$field]) && $this->extensionData[$field] !== null;
+        return isset($this->extensionData[$field]) && ! empty($this->extensionData[$field]);
     }
 
     /**

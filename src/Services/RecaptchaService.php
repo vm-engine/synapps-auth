@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 
 class RecaptchaService
 {
-    private const CONFIG_GROUP = 'auth.recaptcha';
+    // private const CONFIG_GROUP = 'auth.recaptcha';
 
     private const GOOGLE_VERIFY_URL = 'https://www.google.com/recaptcha/api/siteverify';
 

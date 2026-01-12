@@ -2,16 +2,14 @@
 
 declare(strict_types=1);
 
-use VmEngine\SynAuth\Models\User;
-
 if (! function_exists('auth_user')) {
     /**
      * Get the currently authenticated user.
      */
-    function auth_user(): ?User
+    function auth_user(): ?\VmEngine\SynAuth\Models\User
     {
         /** @var User|null $user */
-        $user = Auth::user();
+        $user = auth()->user();
 
         return $user;
     }
@@ -25,12 +23,12 @@ if (! function_exists('has_permission')) {
      */
     function has_permission(?string $permission): bool
     {
-        if (! Auth::check()) {
+        if (! auth()->check()) {
             return false;
         }
 
         /** @var User $user */
-        $user = Auth::user();
+        $user = auth()->user();
 
         return $user->can($permission);
     }
@@ -56,12 +54,12 @@ if (! function_exists('has_role')) {
      */
     function has_role(string|int $role): bool
     {
-        if (! Auth::check()) {
+        if (! auth()->check()) {
             return false;
         }
 
         /** @var User $user */
-        $user = Auth::user();
+        $user = auth()->user();
 
         return $user->hasRole($role);
     }
@@ -73,12 +71,12 @@ if (! function_exists('is_dev')) {
      */
     function is_dev(): bool
     {
-        if (! Auth::check()) {
+        if (! auth()->check()) {
             return false;
         }
 
         /** @var User $user */
-        $user = Auth::user();
+        $user = auth()->user();
 
         return $user->isDev();
     }

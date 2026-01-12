@@ -10,6 +10,7 @@ use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Support\Traits\Macroable;
 use PragmaRX\Google2FA\Google2FA;
@@ -23,7 +24,8 @@ class TwoFactorService
     public function __construct(
         protected AuthService $authService,
         protected Google2FA $google2fa
-    ) {}
+    ) {
+    }
 
     /**
      * Enable two-factor authentication for user.
@@ -320,7 +322,7 @@ class TwoFactorService
         // Generate QR code as SVG
         $renderer = new ImageRenderer(
             new RendererStyle(400),
-            new SvgImageBackEnd
+            new SvgImageBackEnd()
         );
         $writer = new Writer($renderer);
         $qrCodeSvg = $writer->writeString($qrCodeUrl);
@@ -444,7 +446,7 @@ class TwoFactorService
 
             // Check if OTP has expired
             if ($user->two_factor_verified_at->isPast()) {
-                \Log::debug('2FA Verification Failed: OTP expired', [
+                Log::debug('2FA Verification Failed: OTP expired', [
                     'user_id' => $user->id,
                     'expiry' => $user->two_factor_verified_at,
                     'now' => now(),
