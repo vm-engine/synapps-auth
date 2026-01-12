@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.8] - 2026-01-12
+
+### Fixed
+- Enhanced PHPStan configuration with better Laravel/Livewire support
+- Added ignore rule for conditionally assigned property types
+- Fixed Log facade import in TwoFactorService
+- Improved PHPDoc annotations for better type inference
+- Fixed translation key in profile activity log (changed 'description' to 'details')
+
+### Changed
+- Applied Pint code formatting across multiple files for consistent code style
+
 ## [1.2.7] - 2026-01-12
 
 ### Added
