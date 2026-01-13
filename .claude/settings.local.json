@@ -35,7 +35,8 @@
       "Bash(grep:*)",
       "Bash(../../vendor/bin/pest:*)",
       "Bash(cd D:DataWorksInternalClient Areacodesmember4vm)",
-      "Bash(vendor/bin/phpstan analyse:*)"
+      "Bash(vendor/bin/phpstan analyse:*)",
+      "Bash(vendor/bin/pint:*)"
     ]
   },
   "enableAllProjectMcpServers": true,

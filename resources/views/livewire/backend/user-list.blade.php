@@ -354,9 +354,8 @@
                     id="filterRole"
                     name="filterRole"
                     wire:model.live="filterRole"
-                    :options="collect(['' => __('synauth::users.filters.all')])
-                        ->merge($roles->mapWithKeys(fn($v, $k) => [$v->id => $v->name]))
-                        ->toArray()"
+                    :options="['' => __('synauth::users.filters.all')] +
+                        $roles->mapWithKeys(fn($v, $k) => [$v->id => $v->name])->toArray()"
                 />
             </div>
 
