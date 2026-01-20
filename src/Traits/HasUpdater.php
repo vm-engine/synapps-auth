@@ -10,7 +10,7 @@ trait HasUpdater
     protected static function bootHasUpdater(): void
     {
         static::updating(function ($model) {
-            if (Auth::check()) {
+            if (Auth::check() && ! $model->updated_by) {
                 $model->updated_by = Auth::id();
             }
         });

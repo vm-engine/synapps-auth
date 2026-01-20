@@ -27,11 +27,13 @@ return [
 
     'table' => [
         'user' => 'User',
+        'activity' => 'Activity',
         'action' => 'Action',
         'module' => 'Module',
         'feature' => 'Feature',
         'description' => 'Description',
         'ip_address' => 'IP Address',
+        'user_agent' => 'User Agent',
         'date' => 'Date & Time',
     ],
 

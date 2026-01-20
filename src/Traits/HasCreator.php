@@ -10,7 +10,7 @@ trait HasCreator
     protected static function bootHasCreator(): void
     {
         static::creating(function ($model) {
-            if (Auth::check()) {
+            if (Auth::check() && ! $model->created_by) {
                 $model->created_by = Auth::id();
             }
         });

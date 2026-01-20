@@ -49,7 +49,7 @@ class UsernameRule implements ValidationRule
         }
 
         // Check pattern (alphanumeric + underscore/dash)
-        if (! preg_match('/'.$pattern.'/', $value)) {
+        if (! preg_match('/'.stripslashes($pattern).'/', $value)) {
             $fail(__('synauth::validation.username.pattern'));
 
             return;

@@ -136,7 +136,7 @@ class SynAuthInstall extends Command
         $usernameConfig = [
             'min_length' => 3,
             'max_length' => 20,
-            'pattern' => '^[a-zA-Z0-9_-]+$',
+            'pattern' => '^[a-zA-Z0-9\\._-]+$',
             'case_sensitive' => false,
         ];
 
