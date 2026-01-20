@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.10] - 2026-01-20
+
+### Fixed
+- Fixed username validation pattern to allow dots in usernames (now accepts: letters, numbers, dots, underscores, dashes)
+- Fixed HasCreator and HasUpdater traits to not override manually set `created_by` and `updated_by` values
+- Added missing activity table column translations ('activity' and 'user_agent')
+
+### Changed
+- Updated username configuration in SynAuthInstall command to reflect new pattern
+- Applied Pint code formatting
+
 ## [1.2.9] - 2026-01-13
 
 ### Changed
