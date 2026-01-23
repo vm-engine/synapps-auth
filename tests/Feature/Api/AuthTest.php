@@ -43,7 +43,7 @@ beforeEach(function () {
 // =====================================================
 
 test('login without 2FA returns access and refresh tokens', function () {
-    $response = $this->postJson('/api/v1/auth/login', [
+    $response = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -71,7 +71,7 @@ test('login without 2FA returns access and refresh tokens', function () {
 test('login with 2FA returns temporary token and sends OTP', function () {
     Notification::fake();
 
-    $response = $this->postJson('/api/v1/auth/login', [
+    $response = $this->postJson('/api/auth/login', [
         'credential' => '2fa@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -94,7 +94,7 @@ test('login with 2FA returns temporary token and sends OTP', function () {
 });
 
 test('login with invalid credentials returns 401', function () {
-    $response = $this->postJson('/api/v1/auth/login', [
+    $response = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'wrongpassword',
         'device_name' => 'Test Device',
@@ -111,7 +111,7 @@ test('login with blocked user returns 403', function () {
     $blockedUser = User::factory()->blocked()->create();
     $blockedUser->roles()->attach($this->userRole);
 
-    $response = $this->postJson('/api/v1/auth/login', [
+    $response = $this->postJson('/api/auth/login', [
         'credential' => $blockedUser->email,
         'password' => 'password',
         'device_name' => 'Test Device',
@@ -128,7 +128,7 @@ test('login with banned user returns 403', function () {
     $bannedUser = User::factory()->create(['status' => User::STATUS_BANNED]);
     $bannedUser->roles()->attach($this->userRole);
 
-    $response = $this->postJson('/api/v1/auth/login', [
+    $response = $this->postJson('/api/auth/login', [
         'credential' => $bannedUser->email,
         'password' => 'password',
         'device_name' => 'Test Device',
@@ -145,7 +145,7 @@ test('login with inactive user returns 403', function () {
     $inactiveUser = User::factory()->create(['status' => User::STATUS_INACTIVE]);
     $inactiveUser->roles()->attach($this->userRole);
 
-    $response = $this->postJson('/api/v1/auth/login', [
+    $response = $this->postJson('/api/auth/login', [
         'credential' => $inactiveUser->email,
         'password' => 'password',
         'device_name' => 'Test Device',
@@ -161,7 +161,7 @@ test('login with inactive user returns 403', function () {
 test('dev user login requires 2FA', function () {
     Notification::fake();
 
-    $response = $this->postJson('/api/v1/auth/login', [
+    $response = $this->postJson('/api/auth/login', [
         'credential' => 'dev@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -183,7 +183,7 @@ test('verify 2FA with valid OTP returns tokens', function () {
     Notification::fake();
 
     // First login to get temp token
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => '2fa@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -196,7 +196,7 @@ test('verify 2FA with valid OTP returns tokens', function () {
     $otpCode = $session->otp_code;
 
     // Verify 2FA
-    $response = $this->postJson('/api/v1/auth/verify-2fa', [
+    $response = $this->postJson('/api/auth/verify-2fa', [
         'temp_token' => $tempToken,
         'otp_code' => $otpCode,
     ]);
@@ -217,7 +217,7 @@ test('verify 2FA with valid OTP returns tokens', function () {
 test('verify 2FA with invalid OTP returns 401', function () {
     Notification::fake();
 
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => '2fa@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -225,7 +225,7 @@ test('verify 2FA with invalid OTP returns 401', function () {
 
     $tempToken = $loginResponse->json('data.temp_token');
 
-    $response = $this->postJson('/api/v1/auth/verify-2fa', [
+    $response = $this->postJson('/api/auth/verify-2fa', [
         'temp_token' => $tempToken,
         'otp_code' => '000000', // Wrong OTP
     ]);
@@ -239,7 +239,7 @@ test('verify 2FA with invalid OTP returns 401', function () {
 test('verify 2FA with expired OTP returns 401', function () {
     $session = Api2faSession::factory()->expired()->forUser($this->userWith2FA)->create();
 
-    $response = $this->postJson('/api/v1/auth/verify-2fa', [
+    $response = $this->postJson('/api/auth/verify-2fa', [
         'temp_token' => str_repeat('t', 64),
         'otp_code' => $session->otp_code,
     ]);
@@ -253,7 +253,7 @@ test('verify 2FA with expired OTP returns 401', function () {
 
 test('refresh token returns new access token', function () {
     // Login first
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -262,7 +262,7 @@ test('refresh token returns new access token', function () {
     $refreshToken = $loginResponse->json('data.refresh_token');
 
     // Refresh token
-    $response = $this->postJson('/api/v1/auth/refresh', [
+    $response = $this->postJson('/api/auth/refresh', [
         'refresh_token' => $refreshToken,
     ]);
 
@@ -286,7 +286,7 @@ test('refresh with expired token returns 401', function () {
         ->forUser($this->user)
         ->create();
 
-    $response = $this->postJson('/api/v1/auth/refresh', [
+    $response = $this->postJson('/api/auth/refresh', [
         'refresh_token' => 'expired-token',
     ]);
 
@@ -298,7 +298,7 @@ test('refresh with expired token returns 401', function () {
 // =====================================================
 
 test('logout revokes current token', function () {
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -306,14 +306,14 @@ test('logout revokes current token', function () {
 
     $accessToken = $loginResponse->json('data.access_token');
 
-    $response = $this->postJson('/api/v1/auth/logout', [], [
+    $response = $this->postJson('/api/auth/logout', [], [
         'Authorization' => 'Bearer '.$accessToken,
     ]);
 
     $response->assertSuccessful();
 
     // Try to use the token again - should fail
-    // $meResponse = $this->getJson('/api/v1/auth/me', [
+    // $meResponse = $this->getJson('/api/auth/me', [
     //     'Authorization' => 'Bearer '.$accessToken,
     // ]);
 
@@ -327,7 +327,7 @@ test('logout revokes current token', function () {
 test('logout with device_id revokes all device tokens', function () {
     $deviceId = 'test-device-123';
 
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -336,7 +336,7 @@ test('logout with device_id revokes all device tokens', function () {
 
     $accessToken = $loginResponse->json('data.access_token');
 
-    $response = $this->postJson('/api/v1/auth/logout', [
+    $response = $this->postJson('/api/auth/logout', [
         'device_id' => $deviceId,
     ], [
         'Authorization' => 'Bearer '.$accessToken,
@@ -350,7 +350,7 @@ test('logout with device_id revokes all device tokens', function () {
 });
 
 test('revoke all tokens removes all user tokens', function () {
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -358,7 +358,7 @@ test('revoke all tokens removes all user tokens', function () {
 
     $accessToken = $loginResponse->json('data.access_token');
 
-    $response = $this->postJson('/api/v1/auth/revoke-all', [], [
+    $response = $this->postJson('/api/auth/revoke-all', [], [
         'Authorization' => 'Bearer '.$accessToken,
     ]);
 
@@ -372,7 +372,7 @@ test('revoke all tokens removes all user tokens', function () {
 // =====================================================
 
 test('accessing protected endpoint with token succeeds', function () {
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -380,7 +380,7 @@ test('accessing protected endpoint with token succeeds', function () {
 
     $accessToken = $loginResponse->json('data.access_token');
 
-    $response = $this->getJson('/api/v1/auth/me', [
+    $response = $this->getJson('/api/auth/me', [
         'Authorization' => 'Bearer '.$accessToken,
     ]);
 
@@ -396,7 +396,7 @@ test('accessing protected endpoint with token succeeds', function () {
 });
 
 test('accessing protected endpoint without token returns 401', function () {
-    $response = $this->getJson('/api/v1/auth/me');
+    $response = $this->getJson('/api/auth/me');
 
     $response->assertUnauthorized();
 });
@@ -408,7 +408,7 @@ test('accessing protected endpoint with expired token returns 401', function () 
         ->forUser($this->user)
         ->create();
 
-    $response = $this->getJson('/api/v1/auth/me', [
+    $response = $this->getJson('/api/auth/me', [
         'Authorization' => 'Bearer expired-token',
     ]);
 
@@ -420,7 +420,7 @@ test('accessing protected endpoint with expired token returns 401', function () 
 // =====================================================
 
 test('login creates device record', function () {
-    $response = $this->postJson('/api/v1/auth/login', [
+    $response = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'iPhone 15 Pro',
@@ -439,7 +439,7 @@ test('login creates device record', function () {
 
 test('subsequent login with same device updates device info', function () {
     // First login
-    $this->postJson('/api/v1/auth/login', [
+    $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'iPhone 14',
@@ -447,7 +447,7 @@ test('subsequent login with same device updates device info', function () {
     ]);
 
     // Second login with updated device name
-    $response = $this->postJson('/api/v1/auth/login', [
+    $response = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'iPhone 15 Pro',

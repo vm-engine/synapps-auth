@@ -58,7 +58,7 @@ test('expired token cannot be used for authentication', function () {
         ->forUser($this->user)
         ->create();
 
-    $response = $this->getJson('/api/v1/auth/me', [
+    $response = $this->getJson('/api/auth/me', [
         'Authorization' => 'Bearer expired-token',
     ]);
 
@@ -66,7 +66,7 @@ test('expired token cannot be used for authentication', function () {
 });
 
 test('revoked token cannot be used', function () {
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -78,7 +78,7 @@ test('revoked token cannot be used', function () {
     $this->user->apiTokens()->delete();
 
     // Try to use revoked token
-    $response = $this->getJson('/api/v1/auth/me', [
+    $response = $this->getJson('/api/auth/me', [
         'Authorization' => 'Bearer '.$accessToken,
     ]);
 
@@ -86,7 +86,7 @@ test('revoked token cannot be used', function () {
 });
 
 test('last_used_at updates on token usage', function () {
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -98,7 +98,7 @@ test('last_used_at updates on token usage', function () {
     sleep(1);
 
     // Use the token
-    $this->getJson('/api/v1/auth/me', [
+    $this->getJson('/api/auth/me', [
         'Authorization' => 'Bearer '.$accessToken,
     ]);
 
@@ -115,7 +115,7 @@ test('last_used_at updates on token usage', function () {
 test('refresh token rotation when enabled', function () {
     config(['synapps.auth.api.tokens.rotate_refresh_tokens' => true]);
 
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -124,7 +124,7 @@ test('refresh token rotation when enabled', function () {
     $oldRefreshToken = $loginResponse->json('data.refresh_token');
 
     // Refresh
-    $response = $this->postJson('/api/v1/auth/refresh', [
+    $response = $this->postJson('/api/auth/refresh', [
         'refresh_token' => $oldRefreshToken,
     ]);
 
@@ -137,7 +137,7 @@ test('refresh token rotation when enabled', function () {
 test('old refresh token is invalidated after rotation', function () {
     config(['synapps.auth.api.tokens.rotate_refresh_tokens' => true]);
 
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -146,12 +146,12 @@ test('old refresh token is invalidated after rotation', function () {
     $oldRefreshToken = $loginResponse->json('data.refresh_token');
 
     // Refresh once
-    $this->postJson('/api/v1/auth/refresh', [
+    $this->postJson('/api/auth/refresh', [
         'refresh_token' => $oldRefreshToken,
     ]);
 
     // Try to use old refresh token again - should fail
-    $response = $this->postJson('/api/v1/auth/refresh', [
+    $response = $this->postJson('/api/auth/refresh', [
         'refresh_token' => $oldRefreshToken,
     ]);
 
@@ -164,7 +164,7 @@ test('old refresh token is invalidated after rotation', function () {
 
 test('user can have multiple access tokens from different devices', function () {
     // Login from device 1
-    $device1Response = $this->postJson('/api/v1/auth/login', [
+    $device1Response = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'iPhone',
@@ -172,7 +172,7 @@ test('user can have multiple access tokens from different devices', function () 
     ]);
 
     // Login from device 2
-    $device2Response = $this->postJson('/api/v1/auth/login', [
+    $device2Response = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Android',
@@ -190,14 +190,14 @@ test('user can have multiple access tokens from different devices', function () 
 
 test('revoking one device does not affect other devices', function () {
     // Login from two devices
-    $device1Response = $this->postJson('/api/v1/auth/login', [
+    $device1Response = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'iPhone',
         'device_id' => 'device-1',
     ]);
 
-    $device2Response = $this->postJson('/api/v1/auth/login', [
+    $device2Response = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Android',
@@ -208,7 +208,7 @@ test('revoking one device does not affect other devices', function () {
     $device2Token = $device2Response->json('data.access_token');
 
     // Revoke device 1
-    $this->postJson('/api/v1/auth/logout', [
+    $this->postJson('/api/auth/logout', [
         'device_id' => 'device-1',
     ], [
         'Authorization' => 'Bearer '.$device1Token,
@@ -300,7 +300,7 @@ test('revoke old tokens on login when enabled', function () {
     $deviceId = 'test-device';
 
     // First login
-    $this->postJson('/api/v1/auth/login', [
+    $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'iPhone',
@@ -310,7 +310,7 @@ test('revoke old tokens on login when enabled', function () {
     $oldTokensCount = ApiToken::where('device_id', $deviceId)->count();
 
     // Second login from same device
-    $this->postJson('/api/v1/auth/login', [
+    $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'iPhone',

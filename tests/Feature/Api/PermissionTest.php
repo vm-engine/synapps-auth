@@ -73,7 +73,7 @@ beforeEach(function () {
 // =====================================================
 
 test('admin user can access endpoint with required permission', function () {
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'admin@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -89,7 +89,7 @@ test('admin user can access endpoint with required permission', function () {
 });
 
 test('user without permission gets 403', function () {
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'user@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -110,7 +110,7 @@ test('user without permission gets 403', function () {
 });
 
 test('user with read permission can access read endpoint', function () {
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'user@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -129,7 +129,7 @@ test('dev user bypasses all permission checks', function () {
     // Dev user login requires 2FA
     \Illuminate\Support\Facades\Notification::fake();
 
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'dev@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -141,7 +141,7 @@ test('dev user bypasses all permission checks', function () {
     $otpCode = $session->otp_code;
 
     // Verify 2FA
-    $verifyResponse = $this->postJson('/api/v1/auth/verify-2fa', [
+    $verifyResponse = $this->postJson('/api/auth/verify-2fa', [
         'temp_token' => $tempToken,
         'otp_code' => $otpCode,
     ]);
@@ -167,7 +167,7 @@ test('user with update permission can access endpoint requiring update OR delete
         ->where('feature_slug', 'posts')
         ->update(['can_update' => true]);
 
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'user@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -190,7 +190,7 @@ test('user with delete permission can access endpoint requiring update OR delete
         ->where('feature_slug', 'posts')
         ->update(['can_delete' => true]);
 
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'user@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -206,7 +206,7 @@ test('user with delete permission can access endpoint requiring update OR delete
 });
 
 test('user with neither permission cannot access endpoint requiring update OR delete', function () {
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'user@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -230,7 +230,7 @@ test('role middleware allows users with correct role', function () {
     Route::middleware(['api', 'auth:sanctum', 'api.auth', 'api.role:admin'])
         ->get('/test/api/admin-only', fn () => response()->json(['success' => true]));
 
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'admin@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -249,7 +249,7 @@ test('role middleware denies users without correct role', function () {
     Route::middleware(['api', 'auth:sanctum', 'api.auth', 'api.role:admin'])
         ->get('/test/api/admin-only-2', fn () => response()->json(['success' => true]));
 
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'user@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -276,7 +276,7 @@ test('role middleware supports OR logic with pipes', function () {
     ]);
     $editorUser->roles()->attach($editorRole);
 
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'editor@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',

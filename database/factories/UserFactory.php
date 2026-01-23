@@ -43,6 +43,11 @@ class UserFactory extends Factory
             'two_factor_enabled' => false,
             'two_factor_secret' => null,
             'two_factor_verified_at' => null,
+            'totp_secret' => null,
+            'totp_enabled' => false,
+            'totp_activated_at' => null,
+            'totp_backup_codes' => null,
+            'totp_backup_codes_used' => null,
             'blocked_until' => null,
             'failed_login_attempts' => 0,
             'last_failed_login_at' => null,
@@ -76,6 +81,26 @@ class UserFactory extends Factory
             'two_factor_enabled' => true,
             'two_factor_secret' => Str::random(32),
             'two_factor_verified_at' => now(),
+        ]);
+    }
+
+    /**
+     * Indicate that the user has TOTP authentication enabled.
+     */
+    public function withTotp(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'totp_enabled' => true,
+            'totp_secret' => Str::random(32),
+            'totp_activated_at' => now(),
+            'totp_backup_codes' => json_encode([
+                Str::random(10),
+                Str::random(10),
+                Str::random(10),
+                Str::random(10),
+                Str::random(10),
+            ]),
+            'totp_backup_codes_used' => json_encode([]),
         ]);
     }
 

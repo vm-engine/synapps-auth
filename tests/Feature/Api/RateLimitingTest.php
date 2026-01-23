@@ -28,7 +28,7 @@ test('login rate limit blocks after configured attempts', function () {
 
     // Make 5 login attempts (should succeed or fail based on credentials)
     for ($i = 0; $i < 5; $i++) {
-        $this->postJson('/api/v1/auth/login', [
+        $this->postJson('/api/auth/login', [
             'credential' => 'test@example.com',
             'password' => 'password123',
             'device_name' => 'Test Device',
@@ -36,7 +36,7 @@ test('login rate limit blocks after configured attempts', function () {
     }
 
     // 6th attempt should be rate limited
-    $response = $this->postJson('/api/v1/auth/login', [
+    $response = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -61,7 +61,7 @@ test('login rate limit is per credential and IP', function () {
 
     // Make 3 attempts for user1
     for ($i = 0; $i < 3; $i++) {
-        $this->postJson('/api/v1/auth/login', [
+        $this->postJson('/api/auth/login', [
             'credential' => 'test@example.com',
             'password' => 'password123',
             'device_name' => 'Test Device',
@@ -69,7 +69,7 @@ test('login rate limit is per credential and IP', function () {
     }
 
     // 4th attempt for user1 should be blocked
-    $response1 = $this->postJson('/api/v1/auth/login', [
+    $response1 = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -78,7 +78,7 @@ test('login rate limit is per credential and IP', function () {
     $response1->assertStatus(429);
 
     // But user2 should still be able to login (different credential)
-    $response2 = $this->postJson('/api/v1/auth/login', [
+    $response2 = $this->postJson('/api/auth/login', [
         'credential' => 'user2@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -92,7 +92,7 @@ test('failed login attempts count toward rate limit', function () {
 
     // Make 5 failed attempts
     for ($i = 0; $i < 5; $i++) {
-        $this->postJson('/api/v1/auth/login', [
+        $this->postJson('/api/auth/login', [
             'credential' => 'test@example.com',
             'password' => 'wrongpassword',
             'device_name' => 'Test Device',
@@ -100,7 +100,7 @@ test('failed login attempts count toward rate limit', function () {
     }
 
     // 6th attempt should be rate limited even with correct password
-    $response = $this->postJson('/api/v1/auth/login', [
+    $response = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -117,7 +117,7 @@ test('api endpoints have rate limiting', function () {
     config(['synapps.auth.api.rate_limiting.api_requests' => 60]);
 
     // Login first
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -127,7 +127,7 @@ test('api endpoints have rate limiting', function () {
 
     // Make 60 requests (should all succeed)
     for ($i = 0; $i < 60; $i++) {
-        $response = $this->getJson('/api/v1/auth/me', [
+        $response = $this->getJson('/api/auth/me', [
             'Authorization' => 'Bearer '.$accessToken,
         ]);
 
@@ -138,7 +138,7 @@ test('api endpoints have rate limiting', function () {
     }
 
     // Next request should be rate limited
-    $response = $this->getJson('/api/v1/auth/me', [
+    $response = $this->getJson('/api/auth/me', [
         'Authorization' => 'Bearer '.$accessToken,
     ]);
 
@@ -153,7 +153,7 @@ test('rate limit resets after decay period', function () {
 
     // Make 2 attempts
     for ($i = 0; $i < 2; $i++) {
-        $this->postJson('/api/v1/auth/login', [
+        $this->postJson('/api/auth/login', [
             'credential' => 'test@example.com',
             'password' => 'password123',
             'device_name' => 'Test Device',
@@ -161,7 +161,7 @@ test('rate limit resets after decay period', function () {
     }
 
     // 3rd attempt should be blocked
-    $response1 = $this->postJson('/api/v1/auth/login', [
+    $response1 = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -174,7 +174,7 @@ test('rate limit resets after decay period', function () {
     sleep(61); // Wait 61 seconds
 
     // After decay period, should be able to login again
-    $response2 = $this->postJson('/api/v1/auth/login', [
+    $response2 = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -188,14 +188,14 @@ test('rate limit returns proper JSON error response', function () {
 
     // Exhaust rate limit
     for ($i = 0; $i < 2; $i++) {
-        $this->postJson('/api/v1/auth/login', [
+        $this->postJson('/api/auth/login', [
             'credential' => 'test@example.com',
             'password' => 'password123',
             'device_name' => 'Test Device',
         ]);
     }
 
-    $response = $this->postJson('/api/v1/auth/login', [
+    $response = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -223,7 +223,7 @@ test('authenticated API requests are rate limited per user', function () {
     config(['synapps.auth.api.rate_limiting.api_requests' => 3]);
 
     // User 1 login
-    $loginResponse1 = $this->postJson('/api/v1/auth/login', [
+    $loginResponse1 = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -238,7 +238,7 @@ test('authenticated API requests are rate limited per user', function () {
     ]);
     $user2->roles()->attach($this->userRole);
 
-    $loginResponse2 = $this->postJson('/api/v1/auth/login', [
+    $loginResponse2 = $this->postJson('/api/auth/login', [
         'credential' => 'user2@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -248,18 +248,18 @@ test('authenticated API requests are rate limited per user', function () {
 
     // Make 3 requests for user1
     for ($i = 0; $i < 3; $i++) {
-        $this->getJson('/api/v1/auth/me', [
+        $this->getJson('/api/auth/me', [
             'Authorization' => 'Bearer '.$token1,
         ]);
     }
 
     // User1 should be rate limited
-    $response1 = $this->getJson('/api/v1/auth/me', [
+    $response1 = $this->getJson('/api/auth/me', [
         'Authorization' => 'Bearer '.$token1,
     ]);
 
     // User2 should still work (separate rate limit)
-    $response2 = $this->getJson('/api/v1/auth/me', [
+    $response2 = $this->getJson('/api/auth/me', [
         'Authorization' => 'Bearer '.$token2,
     ]);
 
@@ -272,7 +272,7 @@ test('unauthenticated requests are rate limited per credential and IP', function
 
     // Make 3 requests with same credential from same IP
     for ($i = 0; $i < 3; $i++) {
-        $this->postJson('/api/v1/auth/login', [
+        $this->postJson('/api/auth/login', [
             'credential' => 'any@example.com',
             'password' => 'anypassword',
             'device_name' => 'Test Device',
@@ -280,7 +280,7 @@ test('unauthenticated requests are rate limited per credential and IP', function
     }
 
     // 4th request with same credential should be rate limited
-    $response = $this->postJson('/api/v1/auth/login', [
+    $response = $this->postJson('/api/auth/login', [
         'credential' => 'any@example.com',
         'password' => 'password',
         'device_name' => 'Test Device',
@@ -302,14 +302,14 @@ test('rate limit response includes retry-after header', function () {
 
     // Exhaust rate limit
     for ($i = 0; $i < 2; $i++) {
-        $this->postJson('/api/v1/auth/login', [
+        $this->postJson('/api/auth/login', [
             'credential' => 'test@example.com',
             'password' => 'password123',
             'device_name' => 'Test Device',
         ]);
     }
 
-    $response = $this->postJson('/api/v1/auth/login', [
+    $response = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -329,7 +329,7 @@ test('rate limit configuration can be customized', function () {
 
     // Make 10 attempts
     for ($i = 0; $i < 10; $i++) {
-        $response = $this->postJson('/api/v1/auth/login', [
+        $response = $this->postJson('/api/auth/login', [
             'credential' => 'test@example.com',
             'password' => 'password123',
             'device_name' => 'Test Device',
@@ -340,7 +340,7 @@ test('rate limit configuration can be customized', function () {
     }
 
     // 11th should be blocked
-    $response = $this->postJson('/api/v1/auth/login', [
+    $response = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',

@@ -21,7 +21,7 @@ beforeEach(function () {
     $this->user->roles()->attach($this->userRole);
 
     // Login to get access token
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -37,21 +37,21 @@ beforeEach(function () {
 
 test('user can list their devices', function () {
     // Create additional devices
-    $this->postJson('/api/v1/auth/login', [
+    $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'iPhone 15',
         'device_id' => 'device-ios',
     ]);
 
-    $this->postJson('/api/v1/auth/login', [
+    $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Android Phone',
         'device_id' => 'device-android',
     ]);
 
-    $response = $this->getJson('/api/v1/auth/devices', [
+    $response = $this->getJson('/api/auth/devices', [
         'Authorization' => 'Bearer '.$this->accessToken,
     ]);
 
@@ -92,7 +92,7 @@ test('devices list is sorted by last active', function () {
         'last_active_at' => now()->addSecond(), // Ensure this is the most recent
     ]);
 
-    $response = $this->getJson('/api/v1/auth/devices', [
+    $response = $this->getJson('/api/auth/devices', [
         'Authorization' => 'Bearer '.$this->accessToken,
     ]);
 
@@ -109,7 +109,7 @@ test('devices list is sorted by last active', function () {
 test('user can revoke a specific device', function () {
     $deviceId = 'device-to-revoke';
 
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Device to Revoke',
@@ -119,7 +119,7 @@ test('user can revoke a specific device', function () {
     $deviceToken = $loginResponse->json('data.access_token');
 
     // Revoke the device
-    $response = $this->deleteJson("/api/v1/auth/devices/{$deviceId}", [], [
+    $response = $this->deleteJson("/api/auth/devices/{$deviceId}", [], [
         'Authorization' => 'Bearer '.$this->accessToken,
     ]);
 
@@ -140,7 +140,7 @@ test('user can revoke a specific device', function () {
 test('revoking device removes all its tokens', function () {
     $deviceId = 'device-with-tokens';
 
-    $this->postJson('/api/v1/auth/login', [
+    $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -152,7 +152,7 @@ test('revoking device removes all its tokens', function () {
     expect($tokensCount)->toBeGreaterThan(0);
 
     // Revoke device
-    $this->deleteJson("/api/v1/auth/devices/{$deviceId}", [], [
+    $this->deleteJson("/api/auth/devices/{$deviceId}", [], [
         'Authorization' => 'Bearer '.$this->accessToken,
     ]);
 
@@ -169,7 +169,7 @@ test('user cannot revoke another user\'s device', function () {
         'device_id' => 'other-user-device',
     ]);
 
-    $response = $this->deleteJson('/api/v1/auth/devices/other-user-device', [], [
+    $response = $this->deleteJson('/api/auth/devices/other-user-device', [], [
         'Authorization' => 'Bearer '.$this->accessToken,
     ]);
 
@@ -180,7 +180,7 @@ test('user cannot revoke another user\'s device', function () {
 });
 
 test('revoking non-existent device returns 404', function () {
-    $response = $this->deleteJson('/api/v1/auth/devices/non-existent-device', [], [
+    $response = $this->deleteJson('/api/auth/devices/non-existent-device', [], [
         'Authorization' => 'Bearer '.$this->accessToken,
     ]);
 
@@ -192,7 +192,7 @@ test('revoking non-existent device returns 404', function () {
 // =====================================================
 
 test('device information is captured on login', function () {
-    $response = $this->postJson('/api/v1/auth/login', [
+    $response = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'iPhone 15 Pro',
@@ -218,7 +218,7 @@ test('device information is captured on login', function () {
 });
 
 test('device last_active_at is updated on token refresh', function () {
-    $loginResponse = $this->postJson('/api/v1/auth/login', [
+    $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
@@ -232,7 +232,7 @@ test('device last_active_at is updated on token refresh', function () {
 
     // Refresh token
     $refreshToken = $loginResponse->json('data.refresh_token');
-    $this->postJson('/api/v1/auth/refresh', [
+    $this->postJson('/api/auth/refresh', [
         'refresh_token' => $refreshToken,
     ]);
 
@@ -244,7 +244,7 @@ test('device info is updated on subsequent login', function () {
     $deviceId = 'updatable-device';
 
     // First login
-    $this->postJson('/api/v1/auth/login', [
+    $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Old Device Name',
@@ -257,7 +257,7 @@ test('device info is updated on subsequent login', function () {
     expect($device->app_version)->toBe('1.0.0');
 
     // Second login with updated info
-    $this->postJson('/api/v1/auth/login', [
+    $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'New Device Name',
@@ -278,7 +278,7 @@ test('user can have multiple devices', function () {
     $devices = ['device-1', 'device-2', 'device-3'];
 
     foreach ($devices as $deviceId) {
-        $this->postJson('/api/v1/auth/login', [
+        $this->postJson('/api/auth/login', [
             'credential' => 'test@example.com',
             'password' => 'password123',
             'device_name' => "Device {$deviceId}",
@@ -298,7 +298,7 @@ test('different users cannot see each other\'s devices', function () {
 
     ApiDevice::factory()->forUser($otherUser)->count(3)->create();
 
-    $response = $this->getJson('/api/v1/auth/devices', [
+    $response = $this->getJson('/api/auth/devices', [
         'Authorization' => 'Bearer '.$this->accessToken,
     ]);
 
@@ -333,7 +333,7 @@ test('inactive devices can be identified', function () {
 test('device has correct relationship with tokens', function () {
     $deviceId = 'device-with-tokens';
 
-    $this->postJson('/api/v1/auth/login', [
+    $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',

@@ -204,15 +204,8 @@ class SynAuthServiceProvider extends ServiceProvider
             }
         }
 
-        // Register API routes if enabled
-        if (config('synapps.auth.api.enabled', true)) {
-            $apiRoutesPath = __DIR__.'/../routes/api.php';
-            if (file_exists($apiRoutesPath)) {
-                Route::middleware('api')
-                    ->prefix('api')
-                    ->group($apiRoutesPath);
-            }
-        }
+        // API routes are handled automatically by Synapse
+        // No manual registration needed
     }
 
     /**
