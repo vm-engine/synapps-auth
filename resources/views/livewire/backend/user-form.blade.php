@@ -6,13 +6,13 @@
 
     <!-- Dev User Warning -->
     @if ($isDevUser)
-        <div class="mb-6 rounded-lg border border-warning/20 bg-warning/5 p-4">
+        <div class="border-warning/20 bg-warning/5 mb-6 rounded-lg border p-4">
             <div class="flex gap-3">
-                <div class="flex h-9 w-9 items-center justify-center rounded-full bg-warning/10">
+                <div class="bg-warning/10 flex h-9 w-9 items-center justify-center rounded-full">
                     <span class="fa-solid fa-crown text-warning"></span>
                 </div>
                 <div class="flex-1">
-                    <h5 class="font-medium text-gray-800 dark:text-white/90 mb-2">
+                    <h5 class="mb-2 font-medium text-gray-800 dark:text-white/90">
                         {{ __('synauth::users.info.dev_user_warning_title') }}
                     </h5>
                     <p class="text-sm text-gray-600 dark:text-gray-400">
@@ -23,7 +23,7 @@
         </div>
     @endif
 
-    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 mb-16">
+    <div class="mb-16 grid grid-cols-1 gap-6 sm:grid-cols-2">
         <!-- Left Column: User Information -->
         <div class="space-y-6">
             <div class="card">
@@ -77,7 +77,7 @@
                         $maxLength = config('synapps.auth.username.max_length', 20);
                     @endphp
 
-                    @if($usernameRequired)
+                    @if ($usernameRequired)
                         <div class="form-box {{ $loginMode === 'username' ? 'required' : '' }}">
                             <label for="username">{{ __('synauth::users.form.username') }}</label>
                             <div class="input-group">
@@ -110,7 +110,7 @@
                             @endif
                         </label>
                         <x-synapse-password
-                            class="  @error('password') has-error @enderror"
+                            class="@error('password') has-error @enderror"
                             id="password"
                             name="password"
                             placeholder="{{ __('synauth::users.form.password_placeholder') }}"
@@ -122,7 +122,7 @@
                         @error('password')
                             <p class="form-error-message">{{ $message }}</p>
                         @else
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                                 {{ __('synauth::users.form.password_help') }}
                             </p>
                         @enderror
@@ -147,11 +147,21 @@
                         @enderror
                     </div>
 
+                    <div class="form-box">
+                        <label for="">Password Generator</label>
+                        <x-synapse-password-generator
+                            :length="12"
+                            :model="['form.password', 'form.password_confirmation']"
+                        />
+                    </div>
+
                     {{-- Extension Point: User Information Fields --}}
                     @php
-                        $hooks = \VmEngine\SynAuth\Facades\SynAuthExtension::getFormHooks(\VmEngine\SynAuth\Livewire\Backend\UserForm::class);
+                        $hooks = \VmEngine\SynAuth\Facades\SynAuthExtension::getFormHooks(
+                            \VmEngine\SynAuth\Livewire\Backend\UserForm::class,
+                        );
                     @endphp
-                    @foreach($hooks as $hook)
+                    @foreach ($hooks as $hook)
                         {!! $hook($this) !!}
                     @endforeach
                 </div>
@@ -178,7 +188,7 @@
                         @error('roles')
                             <p class="form-error-message">{{ $message }}</p>
                         @else
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                                 {{ __('synauth::users.form.roles_help') }}
                             </p>
                         @enderror
@@ -197,7 +207,7 @@
                         @error('status')
                             <p class="form-error-message">{{ $message }}</p>
                         @else
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                                 {{ __('synauth::users.form.status_help') }}
                             </p>
                         @enderror
@@ -205,7 +215,7 @@
 
                     <!-- Email Verified -->
                     <div class="form-box">
-                        <label class="flex items-center gap-2 cursor-pointer">
+                        <label class="flex cursor-pointer items-center gap-2">
                             <input
                                 class="form-checkbox"
                                 id="email_verified"
@@ -216,14 +226,14 @@
                             >
                             <span>{{ __('synauth::users.form.email_verified') }}</span>
                         </label>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 ml-6">
+                        <p class="ml-6 mt-1 text-xs text-gray-500 dark:text-gray-400">
                             {{ __('synauth::users.form.email_verified_help') }}
                         </p>
                     </div>
 
                     <!-- Two-Factor Authentication -->
                     <div class="form-box">
-                        <label class="flex items-center gap-2 cursor-pointer">
+                        <label class="flex cursor-pointer items-center gap-2">
                             <input
                                 class="form-checkbox"
                                 id="two_factor_enabled"
@@ -233,23 +243,23 @@
                             >
                             <span>{{ __('synauth::users.form.two_factor_enabled') }}</span>
                         </label>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 ml-6">
+                        <p class="ml-6 mt-1 text-xs text-gray-500 dark:text-gray-400">
                             {{ __('synauth::users.form.two_factor_help') }}
                         </p>
                     </div>
 
                     <!-- Password Requirements Info Box -->
                     @if (!$isEditMode)
-                        <div class="rounded-lg border border-primary/20 bg-primary/5 p-4 mt-6">
+                        <div class="border-primary/20 bg-primary/5 mt-6 rounded-lg border p-4">
                             <div class="flex gap-3">
-                                <div class="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10">
+                                <div class="bg-primary/10 flex h-9 w-9 items-center justify-center rounded-full">
                                     <span class="fa-solid fa-shield-halved text-primary"></span>
                                 </div>
                                 <div class="flex-1">
-                                    <h5 class="font-medium text-gray-800 dark:text-white/90 mb-2">
+                                    <h5 class="mb-2 font-medium text-gray-800 dark:text-white/90">
                                         {{ __('synauth::users.info.password_requirements_title') }}
                                     </h5>
-                                    <ul class="text-sm text-gray-600 dark:text-gray-400 space-y-1">
+                                    <ul class="space-y-1 text-sm text-gray-600 dark:text-gray-400">
                                         <li><span
                                                 class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_min_length') }}
                                         </li>
@@ -276,7 +286,7 @@
     </div>
 
     <!-- Fixed Action Buttons -->
-    <div class="card fixed bottom-0 right-0 z-9 m-5 shadow-gray-700">
+    <div class="card z-9 fixed bottom-0 right-0 m-5 shadow-gray-700">
         <div class="flex gap-2">
             <button
                 class="btn primary mr-2"
