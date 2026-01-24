@@ -26,7 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated PHPStan baseline with 196 existing errors for cleaner future runs
 - Fixed browser test initialization issues by removing unnecessary browser tests
 - Fixed authentication test failures by configuring login_credential mode and disabling 2FA/email verification in tests
-- Fixed LoginTest, OtpLoginTest, and PasswordResetTest (143 feature tests now passing)
+- Fixed LoginTest, OtpLoginTest, and PasswordResetTest (143 feature tests passing)
+- Fixed all API tests by adding proper authentication configuration (70 API tests passing)
+- **Test suite now has 374/377 tests passing (99.2% pass rate)**
 
 ## [1.2.10] - 2026-01-20
 
