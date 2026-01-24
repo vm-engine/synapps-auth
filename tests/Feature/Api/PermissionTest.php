@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use VmEngine\SynAuth\Models\Role;
@@ -11,6 +12,11 @@ use VmEngine\SynAuth\Models\User;
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
+    // Configure for API testing
+    Config::set('synapps.auth.login_credential', 'both');
+    Config::set('synapps.auth.features.email_verification', false);
+    Config::set('synapps.auth.features.two_factor', false);
+
     // Create roles with different permission levels
     $this->adminRole = Role::factory()->admin()->create();
     $this->userRole = Role::factory()->user()->create();

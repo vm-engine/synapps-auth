@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use VmEngine\SynAuth\Models\Api2faSession;
@@ -14,6 +15,11 @@ use VmEngine\SynAuth\Notifications\SendOtpCode;
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
+    // Configure for API testing
+    Config::set('synapps.auth.login_credential', 'both'); // Allow email or username
+    Config::set('synapps.auth.features.email_verification', false);
+    Config::set('synapps.auth.features.two_factor', true); // Enable for 2FA tests
+
     // Create test users
     $this->userRole = Role::factory()->user()->create();
     $this->devRole = Role::factory()->dev()->create();
