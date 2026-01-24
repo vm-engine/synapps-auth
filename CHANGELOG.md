@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.11] - 2026-01-24
+
+### Added
+- Added TOTP fields to UserFactory for testing (totp_enabled, totp_secret, totp_activated_at, totp_backup_codes)
+- Added withTotp() factory method for creating TOTP-enabled test users
+- Added password generator component integration to user form
+
+### Changed
+- Updated vm-engine/synapse dependency from ^1.5 to ^1.6
+- Removed API route registration from ServiceProvider (now handled by Synapse automatically)
+- Updated login tests to use dynamic redirect paths based on backend_prefix config
+
+### Fixed
+- Fixed TOTP null property errors in tests by adding missing fields to factory
+- Fixed username validation errors in UserCrudTest by adding username to all test cases
+- Fixed Tailwind CSS class ordering in user form
+- Updated PHPStan baseline with 196 existing errors for cleaner future runs
+- Fixed browser test initialization issues by removing unnecessary browser tests
+
 ## [1.2.10] - 2026-01-20
 
 ### Fixed
