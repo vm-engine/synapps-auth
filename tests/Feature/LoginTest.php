@@ -24,6 +24,7 @@ beforeEach(function () {
         )
     )->create([
         'email' => 'test@example.com',
+        'username' => 'testuser',
         'password' => Hash::make('password123'),
         'two_factor_enabled' => false,
         'failed_login_attempts' => 0,
@@ -44,7 +45,7 @@ test('users can authenticate with correct credentials', function () {
         ->set('password', 'password123')
         ->call('login')
         ->assertHasNoErrors()
-        ->assertRedirect('/apps/dashboard');
+        ->assertRedirect(backend_route(config('synapps.auth.routes.after_login')));
 
     expect(Auth::check())->toBeTrue();
     expect(Auth::user()->email)->toBe('test@example.com');
@@ -279,7 +280,7 @@ test('authenticated users are redirected from login page', function () {
     Auth::login($this->user);
 
     Livewire::test(Login::class)
-        ->assertRedirect('/apps/dashboard');
+        ->assertRedirect(backend_route(config('synapps.auth.routes.after_login')));
 });
 
 test('attempts remaining is displayed after failed login', function () {
