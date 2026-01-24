@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed Tailwind CSS class ordering in user form
 - Updated PHPStan baseline with 196 existing errors for cleaner future runs
 - Fixed browser test initialization issues by removing unnecessary browser tests
+- Fixed authentication test failures by configuring login_credential mode and disabling 2FA/email verification in tests
+- Fixed LoginTest, OtpLoginTest, and PasswordResetTest (143 feature tests now passing)
 
 ## [1.2.10] - 2026-01-20
 

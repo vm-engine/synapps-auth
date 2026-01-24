@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Livewire\Login;
@@ -15,6 +16,12 @@ use VmEngine\SynAuth\Models\UserActivity;
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
+    // Disable 2FA and email verification for basic login tests
+    Config::set('synapps.auth.features.email_verification', false);
+    Config::set('synapps.auth.features.two_factor', false);
+    Config::set('synapps.auth.security.require_2fa_for_dev', false);
+    Config::set('synapps.auth.login_credential', 'both'); // Allow login with email or username
+
     // Create a test user
     $this->user = User::factory()->has(
         Role::factory()->admin()->has(
@@ -27,6 +34,7 @@ beforeEach(function () {
         'username' => 'testuser',
         'password' => Hash::make('password123'),
         'two_factor_enabled' => false,
+        'totp_enabled' => false,
         'failed_login_attempts' => 0,
         'blocked_until' => null,
     ]);
@@ -90,6 +98,9 @@ test('password is required for login', function () {
 });
 
 test('email must be valid email format', function () {
+    // Set login mode to email only for this test
+    Config::set('synapps.auth.login_credential', 'email');
+
     Livewire::test(Login::class)
         ->set('credential', 'not-an-email')
         ->set('password', 'password123')

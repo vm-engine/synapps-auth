@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
@@ -14,6 +15,10 @@ use VmEngine\SynAuth\Notifications\ResetPassword as ResetPasswordNotification;
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
+    // Configure for testing
+    Config::set('synapps.auth.login_credential', 'both'); // Allow email or username
+    Config::set('synapps.auth.features.email_verification', false);
+
     // Create a test user
     $this->user = User::factory()->create([
         'email' => 'test@example.com',
@@ -60,6 +65,9 @@ test('password reset request with non-existent email returns success message for
 });
 
 test('password reset request validates email format', function () {
+    // Set login mode to email only for this test
+    Config::set('synapps.auth.login_credential', 'email');
+
     Livewire::test(ForgotPassword::class)
         ->set('credential', 'invalid-email')
         ->call('sendResetLink')
