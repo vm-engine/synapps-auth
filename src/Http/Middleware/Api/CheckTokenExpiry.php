@@ -39,6 +39,15 @@ class CheckTokenExpiry
                 ], 401);
             }
 
+            // Check IP whitelist
+            if (! $token->isIpAllowed($request->ip())) {
+                return response()->json([
+                    'success' => false,
+                    'message' => __('synauth::api_users.messages.ip_not_allowed'),
+                    'error' => 'ip_not_allowed',
+                ], 403);
+            }
+
             // Update last_used_at timestamp
             $token->touchLastUsed();
         }

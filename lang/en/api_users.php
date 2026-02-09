@@ -51,6 +51,9 @@ return [
         'token_name' => 'Token Name',
         'token_name_placeholder' => 'Enter a descriptive name for the token (e.g., production-v1)',
         'token_name_help' => 'A descriptive name to identify this token.',
+        'allowed_ips' => 'Allowed IPs',
+        'allowed_ips_placeholder' => 'Enter IP addresses (one per line)...',
+        'allowed_ips_help' => 'Restrict token to specific IPs. Leave empty to allow all. Supports CIDR (e.g., 10.0.0.0/24).',
     ],
 
     // Token management
@@ -68,6 +71,9 @@ return [
         'revoke_confirm' => 'Revoke Token',
         'revoked' => 'Token revoked successfully.',
         'generated' => 'New token generated successfully.',
+        'allowed_ips' => 'Allowed IPs',
+        'all_ips' => 'All IPs',
+        'ips_updated' => 'Token IP whitelist updated.',
     ],
 
     // Token display modal
@@ -98,6 +104,7 @@ return [
         'api_user_deleted' => 'API user deleted successfully.',
         'delete_failed' => 'Failed to delete API user.',
         'save_failed' => 'Failed to save API user',
+        'ip_not_allowed' => 'Request IP is not in the token\'s whitelist.',
         'user_not_found' => 'API user not found.',
         'cannot_modify_user' => 'You do not have permission to modify this API user.',
         'status_toggled' => 'API user status updated successfully.',
@@ -123,6 +130,7 @@ return [
         'roles_min' => 'At least one role must be assigned.',
         'roles_invalid_level' => 'You cannot assign a role with higher privileges than your own.',
         'token_name_required' => 'A token name is required.',
+        'invalid_ip' => '":ip" is not a valid IP address or CIDR range.',
     ],
 
     // Info

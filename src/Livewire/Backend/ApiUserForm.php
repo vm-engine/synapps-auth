@@ -37,6 +37,14 @@ class ApiUserForm extends Component
 
     public string $newTokenName = '';
 
+    public string $allowedIps = '';
+
+    public string $newTokenAllowedIps = '';
+
+    public ?int $editingTokenId = null;
+
+    public string $editingTokenIps = '';
+
     public function rules(): array
     {
         $rules = [
@@ -66,6 +74,7 @@ class ApiUserForm extends Component
 
         if (! $this->isEditMode) {
             $rules['tokenName'] = 'required|string|max:255';
+            $rules['allowedIps'] = ['nullable', 'string'];
         }
 
         return $rules;
@@ -117,6 +126,35 @@ class ApiUserForm extends Component
         }
     }
 
+    /**
+     * Parse a multiline string of IPs/CIDRs into an array, validating each entry.
+     *
+     * @return array{valid: bool, ips: string[], errors: string[]}
+     */
+    private function parseAndValidateIps(string $input): array
+    {
+        if (trim($input) === '') {
+            return ['valid' => true, 'ips' => [], 'errors' => []];
+        }
+
+        $lines = array_filter(array_map('trim', explode("\n", $input)));
+        $errors = [];
+
+        foreach ($lines as $line) {
+            if (str_contains($line, '/')) {
+                // CIDR validation
+                [$ip, $mask] = explode('/', $line, 2);
+                if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) || ! is_numeric($mask) || (int) $mask < 0 || (int) $mask > 32) {
+                    $errors[] = __('synauth::api_users.validation.invalid_ip', ['ip' => $line]);
+                }
+            } elseif (! filter_var($line, FILTER_VALIDATE_IP)) {
+                $errors[] = __('synauth::api_users.validation.invalid_ip', ['ip' => $line]);
+            }
+        }
+
+        return ['valid' => empty($errors), 'ips' => $lines, 'errors' => $errors];
+    }
+
     public function save(UserService $userService): void
     {
         $this->validate();
@@ -139,7 +177,18 @@ class ApiUserForm extends Component
                 session()->flash('success', __('synauth::api_users.messages.api_user_updated', ['name' => $this->name]));
                 $this->redirectRoute(backend_route('auth.api_users.index', nameOnly: true), navigate: true);
             } else {
+                // Validate and parse allowed IPs for create mode
+                $ipResult = $this->parseAndValidateIps($this->allowedIps);
+                if (! $ipResult['valid']) {
+                    foreach ($ipResult['errors'] as $error) {
+                        $this->addError('allowedIps', $error);
+                    }
+
+                    return;
+                }
+
                 $data['token_name'] = $this->tokenName;
+                $data['allowed_ips'] = ! empty($ipResult['ips']) ? $ipResult['ips'] : null;
                 $result = $userService->createApiUser($data);
 
                 $this->user = $result['user'];
@@ -160,10 +209,22 @@ class ApiUserForm extends Component
             'newTokenName' => 'required|string|max:255',
         ]);
 
+        // Validate and parse allowed IPs
+        $ipResult = $this->parseAndValidateIps($this->newTokenAllowedIps);
+        if (! $ipResult['valid']) {
+            foreach ($ipResult['errors'] as $error) {
+                $this->addError('newTokenAllowedIps', $error);
+            }
+
+            return;
+        }
+
         try {
-            $result = $userService->generatePermanentToken($this->user, $this->newTokenName);
+            $allowedIps = ! empty($ipResult['ips']) ? $ipResult['ips'] : null;
+            $result = $userService->generatePermanentToken($this->user, $this->newTokenName, $allowedIps);
             $this->generatedToken = $result['plain_text_token'];
             $this->newTokenName = '';
+            $this->newTokenAllowedIps = '';
 
             $this->dispatch('open-modal-token-display');
         } catch (Exception $e) {
@@ -197,6 +258,59 @@ class ApiUserForm extends Component
                 'message' => $e->getMessage(),
             ]);
         }
+    }
+
+    public function editTokenIps(int $tokenId): void
+    {
+        $token = ApiToken::where('tokenable_id', $this->user->id)
+            ->where('tokenable_type', User::class)
+            ->findOrFail($tokenId);
+
+        $this->editingTokenId = $tokenId;
+        $this->editingTokenIps = $token->allowed_ips ? implode("\n", $token->allowed_ips) : '';
+    }
+
+    public function updateTokenIps(UserService $userService): void
+    {
+        $ipResult = $this->parseAndValidateIps($this->editingTokenIps);
+        if (! $ipResult['valid']) {
+            foreach ($ipResult['errors'] as $error) {
+                $this->addError('editingTokenIps', $error);
+            }
+
+            return;
+        }
+
+        try {
+            $token = ApiToken::where('tokenable_id', $this->user->id)
+                ->where('tokenable_type', User::class)
+                ->findOrFail($this->editingTokenId);
+
+            $allowedIps = ! empty($ipResult['ips']) ? $ipResult['ips'] : null;
+            $userService->updateTokenIps($token, $allowedIps);
+
+            $this->editingTokenId = null;
+            $this->editingTokenIps = '';
+
+            $this->dispatch('notify', [
+                'variant' => 'success',
+                'title' => 'Success',
+                'message' => __('synauth::api_users.token.ips_updated'),
+            ]);
+        } catch (Exception $e) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    public function cancelEditTokenIps(): void
+    {
+        $this->editingTokenId = null;
+        $this->editingTokenIps = '';
+        $this->resetErrorBag('editingTokenIps');
     }
 
     public function closeTokenModal(): void

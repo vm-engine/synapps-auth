@@ -486,7 +486,8 @@ class UserService
 
         // Generate permanent token
         $tokenName = $data['token_name'] ?? 'default';
-        $result = $this->generatePermanentToken($user, $tokenName);
+        $allowedIps = $data['allowed_ips'] ?? null;
+        $result = $this->generatePermanentToken($user, $tokenName, $allowedIps);
 
         // Log activity
         $this->authService->logActivity(
@@ -595,7 +596,7 @@ class UserService
      *
      * @return array{token: ApiToken, plain_text_token: string}
      */
-    public function generatePermanentToken(User $user, string $tokenName): array
+    public function generatePermanentToken(User $user, string $tokenName, ?array $allowedIps = null): array
     {
         $newAccessToken = $user->createToken($tokenName, ['*']);
         $plainTextToken = $newAccessToken->plainTextToken;
@@ -606,6 +607,7 @@ class UserService
         $token->update([
             'type' => ApiToken::TYPE_PERMANENT,
             'expires_at' => null,
+            'allowed_ips' => ! empty($allowedIps) ? $allowedIps : null,
         ]);
 
         $this->authService->logActivity(
@@ -639,6 +641,27 @@ class UserService
         );
 
         return true;
+    }
+
+    /**
+     * Update the allowed IPs for a specific token.
+     */
+    public function updateTokenIps(ApiToken $token, ?array $allowedIps): ApiToken
+    {
+        $token->update([
+            'allowed_ips' => ! empty($allowedIps) ? $allowedIps : null,
+        ]);
+
+        $user = $token->tokenable;
+
+        $this->authService->logActivity(
+            Auth::id(),
+            'api_user.token_ips_updated',
+            "Updated IP whitelist for token '{$token->name}' of API user: {$user->name} ({$user->email})",
+            'auth.api_users'
+        );
+
+        return $token;
     }
 
     /**

@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-02-09
+
+### Added
+- **IP Whitelist for API Tokens**: Per-token IP address restriction for permanent API tokens
+  - New `allowed_ips` JSON column on `api_tokens` table (nullable, backward compatible)
+  - Support for individual IP addresses and CIDR ranges (e.g., `10.0.0.0/24`)
+  - IP enforcement in `CheckTokenExpiry` middleware — returns 403 `ip_not_allowed` for unauthorized IPs
+  - `null`/empty allowed_ips = all IPs allowed (no breaking changes)
+  - New `ApiToken` model methods: `isIpAllowed()`, `hasIpRestriction()`
+  - New `UserService` method: `updateTokenIps()` with activity logging
+  - Updated `generatePermanentToken()` to accept optional `$allowedIps` parameter
+  - Create API User form: textarea for allowed IPs when creating initial token
+  - Edit API User form: textarea for allowed IPs when generating new tokens
+  - Token list table: new "Allowed IPs" column with IP badges or "All IPs" indicator
+  - Inline token IP editing: edit button per token to update IP whitelist
+  - IP/CIDR format validation on all input fields
+  - Complete translations for IP whitelist feature
+
 ## [1.3.0] - 2026-02-09
 
 ### Added

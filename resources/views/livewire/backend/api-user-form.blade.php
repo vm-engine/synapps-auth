@@ -90,6 +90,27 @@
                                 <p class="form-error-message">{{ $message }}</p>
                             @enderror
                         </div>
+
+                        <!-- Allowed IPs (Create mode) -->
+                        <div class="form-box">
+                            <label for="allowedIps">{{ __('synauth::api_users.form.allowed_ips') }}</label>
+                            <div class="input-group">
+                                <textarea
+                                    class="form-input @error('allowedIps') has-error @enderror"
+                                    id="allowedIps"
+                                    name="allowedIps"
+                                    rows="3"
+                                    placeholder="{{ __('synauth::api_users.form.allowed_ips_placeholder') }}"
+                                    wire:model="allowedIps"
+                                ></textarea>
+                            </div>
+                            <p class="form-hint">
+                                {{ __('synauth::api_users.form.allowed_ips_help') }}
+                            </p>
+                            @error('allowedIps')
+                                <p class="form-error-message">{{ $message }}</p>
+                            @enderror
+                        </div>
                     @endif
                 </div>
             </div>
@@ -129,6 +150,22 @@
                             @error('newTokenName')
                                 <p class="form-error-message">{{ $message }}</p>
                             @enderror
+                            <div class="mt-2">
+                                <textarea
+                                    class="form-input @error('newTokenAllowedIps') has-error @enderror"
+                                    id="newTokenAllowedIps"
+                                    name="newTokenAllowedIps"
+                                    rows="2"
+                                    placeholder="{{ __('synauth::api_users.form.allowed_ips_placeholder') }}"
+                                    wire:model="newTokenAllowedIps"
+                                ></textarea>
+                                <p class="form-hint">
+                                    {{ __('synauth::api_users.form.allowed_ips_help') }}
+                                </p>
+                                @error('newTokenAllowedIps')
+                                    <p class="form-error-message">{{ $message }}</p>
+                                @enderror
+                            </div>
                         </div>
 
                         <!-- Token List -->
@@ -138,6 +175,7 @@
                                     <thead>
                                         <tr>
                                             <th>{{ __('synauth::api_users.token.name') }}</th>
+                                            <th>{{ __('synauth::api_users.token.allowed_ips') }}</th>
                                             <th>{{ __('synauth::api_users.token.created_at') }}</th>
                                             <th>{{ __('synauth::api_users.token.last_used') }}</th>
                                             <th></th>
@@ -151,6 +189,57 @@
                                                         <span class="fa-solid fa-key text-primary"></span>
                                                         <span class="font-medium">{{ $token->name }}</span>
                                                     </div>
+                                                </td>
+                                                <td>
+                                                    @if ($editingTokenId === $token->id)
+                                                        <div class="flex flex-col gap-1">
+                                                            <textarea
+                                                                class="form-input text-xs @error('editingTokenIps') has-error @enderror"
+                                                                rows="3"
+                                                                placeholder="{{ __('synauth::api_users.form.allowed_ips_placeholder') }}"
+                                                                wire:model="editingTokenIps"
+                                                            ></textarea>
+                                                            @error('editingTokenIps')
+                                                                <p class="form-error-message">{{ $message }}</p>
+                                                            @enderror
+                                                            <div class="flex gap-1">
+                                                                <button
+                                                                    class="btn-xs primary"
+                                                                    type="button"
+                                                                    wire:click="updateTokenIps"
+                                                                >
+                                                                    <span class="fa-solid fa-check"></span>
+                                                                </button>
+                                                                <button
+                                                                    class="btn-xs secondary"
+                                                                    type="button"
+                                                                    wire:click="cancelEditTokenIps"
+                                                                >
+                                                                    <span class="fa-solid fa-times"></span>
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    @else
+                                                        <div class="flex items-center gap-1">
+                                                            @if ($token->hasIpRestriction())
+                                                                <div class="flex flex-wrap gap-1">
+                                                                    @foreach ($token->allowed_ips as $ip)
+                                                                        <span class="badge badge-sm bg-primary/10 text-primary">{{ $ip }}</span>
+                                                                    @endforeach
+                                                                </div>
+                                                            @else
+                                                                <span class="text-sm text-gray-500 dark:text-gray-400">{{ __('synauth::api_users.token.all_ips') }}</span>
+                                                            @endif
+                                                            <button
+                                                                class="btn-icon primary btn-xs has-tooltip group ml-1"
+                                                                type="button"
+                                                                wire:click="editTokenIps({{ $token->id }})"
+                                                            >
+                                                                <span class="fa-solid fa-pen-to-square"></span>
+                                                                <span class="tooltip">{{ __('synauth::api_users.form.allowed_ips') }}</span>
+                                                            </button>
+                                                        </div>
+                                                    @endif
                                                 </td>
                                                 <td>
                                                     <span class="text-sm text-gray-600 dark:text-gray-400">

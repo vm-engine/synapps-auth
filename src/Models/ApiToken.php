@@ -42,6 +42,7 @@ class ApiToken extends PersonalAccessToken
         'device_id',
         'last_used_at',
         'expires_at',
+        'allowed_ips',
     ];
 
     /**
@@ -51,6 +52,7 @@ class ApiToken extends PersonalAccessToken
     {
         return [
             'abilities' => 'json',
+            'allowed_ips' => 'array',
             'last_used_at' => 'datetime',
             'expires_at' => 'datetime',
             'created_at' => 'datetime',
@@ -160,6 +162,56 @@ class ApiToken extends PersonalAccessToken
     public function touchLastUsed(): void
     {
         $this->forceFill(['last_used_at' => now()])->save();
+    }
+
+    /**
+     * Check if a given IP address is allowed by this token's whitelist.
+     */
+    public function isIpAllowed(string $ip): bool
+    {
+        if (empty($this->allowed_ips)) {
+            return true;
+        }
+
+        foreach ($this->allowed_ips as $allowed) {
+            if (str_contains($allowed, '/')) {
+                if ($this->ipInCidr($ip, $allowed)) {
+                    return true;
+                }
+            } elseif ($ip === $allowed) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Check if this token has IP restrictions.
+     */
+    public function hasIpRestriction(): bool
+    {
+        return ! empty($this->allowed_ips);
+    }
+
+    /**
+     * Check if an IP address falls within a CIDR range.
+     */
+    private function ipInCidr(string $ip, string $cidr): bool
+    {
+        [$subnet, $mask] = explode('/', $cidr, 2);
+        $mask = (int) $mask;
+
+        $ipLong = ip2long($ip);
+        $subnetLong = ip2long($subnet);
+
+        if ($ipLong === false || $subnetLong === false) {
+            return false;
+        }
+
+        $netmask = ~((1 << (32 - $mask)) - 1);
+
+        return ($ipLong & $netmask) === ($subnetLong & $netmask);
     }
 
     /**
