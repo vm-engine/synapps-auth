@@ -49,7 +49,7 @@ class ActivityLogViewer extends Component
         $user = Auth::user();
         if (! $user->can('auth.activity_log.read')) {
             session()->flash('error', __('synauth::activity.messages.no_permission'));
-            $this->redirectRoute('backend.home.dashboard', navigate: true);
+            $this->redirectRoute(backend_route('home.dashboard', nameOnly: true), navigate: true);
         }
 
         // Set default date range (last 7 days)

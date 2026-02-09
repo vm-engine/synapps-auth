@@ -14,6 +14,7 @@ return [
     */
 
     'users' => 'User Management',
+    'api_users' => 'API User Management',
     'roles' => 'Role Management',
     'permissions' => 'Permission Management',
     'acl_rules' => 'ACL Rules Management',

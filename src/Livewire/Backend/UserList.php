@@ -60,7 +60,7 @@ class UserList extends Component
         // Check if user has permission to view users
         if (! Auth::user()->can('auth.users.read')) {
             session()->flash('error', __('synauth::users.messages.no_permission'));
-            $this->redirectRoute('backend.home.dashboard', navigate: true);
+            $this->redirectRoute(backend_route('home.dashboard', nameOnly: true), navigate: true);
         }
 
         // Eager load actor's roles for performance
@@ -376,7 +376,7 @@ class UserList extends Component
     #[Computed()]
     public function users()
     {
-        $query = User::query()->with(['roles']);
+        $query = User::query()->with(['roles'])->where('is_api_user', false);
 
         // Apply search filter
         if (! empty($this->search) && strlen($this->search) >= 2) {

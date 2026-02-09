@@ -118,7 +118,7 @@ Database Layer (Migrations, Seeders, Factories)
 **Namespace:** `VmEngine\SynAuth\`
 
 **Models:**
-- `Models\User` - User with roles and permissions
+- `Models\User` - User with roles and permissions (includes `is_api_user` flag for API users)
 - `Models\Role` - Hierarchical roles with inheritance (level-based)
 - `Models\RolePermission` - Role-specific permissions with CRUD flags
 - `Models\LoginAttempt` - Security audit log
@@ -164,7 +164,7 @@ Database Layer (Migrations, Seeders, Factories)
 ### Database Schema
 
 **7 Main Tables:**
-1. `users` - User accounts with 2FA fields, blocking status
+1. `users` - User accounts with 2FA fields, blocking status, `is_api_user` flag
 2. `roles` - Hierarchical roles (level 0-10+, level 0 = dev/superuser)
 3. `role_permissions` - Permission rules defined per role with CRUD flags
 4. `role_user` - Pivot table (many-to-many users ↔ roles)
@@ -428,6 +428,7 @@ The auth module uses all three routing files:
 - User management (`/admin/users`)
 - Role management (`/admin/roles`)
 - Permission management (`/admin/permissions`)
+- API user management (`/admin/api-users`)
 - Activity logs (`/admin/activity`)
 - Blocked logins (`/admin/blocked-logins`)
 - Auth configuration (`/admin/auth/config`)
@@ -574,7 +575,27 @@ Backend URL prefix is configurable in `synapps/config/auth.json`:
   - Assign permissions per role with CRUD flags
   - Role-based filtering (users only see roles at same/lower level)
 
-### 8. Profile Management System
+### 8. API User Management
+- **API Users** for server-to-server (host-to-host) authentication
+  - `is_api_user` boolean flag on `users` table (reuses existing role/permission system)
+  - Permanent bearer tokens (`expires_at = null`, `type = 'permanent'`)
+  - No login flow required - tokens used directly via `Authorization: Bearer {token}`
+  - API users created with random password, auto-verified email, 2FA disabled
+  - Separate admin interface from regular users
+  - **Routes:** `/admin/api-users`, `/admin/api-users/create`, `/admin/api-users/{userId}/edit`
+  - **ACL:** `auth.api_users` with full CRUD
+  - **Implementation files:**
+    - `src/Livewire/Backend/ApiUserList.php` - List with filters
+    - `src/Livewire/Backend/ApiUserForm.php` - Create/edit form with token management
+    - `resources/views/livewire/backend/api-user-list.blade.php`
+    - `resources/views/livewire/backend/api-user-form.blade.php`
+    - `lang/en/api_users.php` - Translations
+  - **UserService methods:** `createApiUser()`, `updateApiUser()`, `deleteApiUser()`, `generatePermanentToken()`, `revokeToken()`, `getApiUserTokens()`
+  - **User model:** `scopeApiUsers()`, `scopeRegularUsers()`, `isApiUser()`
+  - **ApiToken model:** `TYPE_PERMANENT` constant, `scopePermanent()`
+  - Token management UI: generate new tokens, revoke existing, one-time plaintext display with copy
+
+### 9. Profile Management System
 - **Edit Profile Page** with comprehensive user profile editing
   - Update name
   - Email change with verification flow

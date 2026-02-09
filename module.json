@@ -8,7 +8,7 @@
     },
     "name": "Synapse Authentication Module",
     "description": "Advanced authentication package for Laravel 12 applications built on the Synapse modular architecture. Provides comprehensive authentication, authorization, 2FA, ACL, and role-based permission management.",
-    "version": "1.2.11",
+    "version": "1.3.0",
     "author": "Adods",
     "email": "theadods@gmail.com",
     "git_repo": "",
@@ -52,6 +52,14 @@
                     "icon": "fa-solid fa-users",
                     "acl": "auth.users"
                 },
+                "api_users": {
+                    "id": "api_users",
+                    "name": "__auth::menu.be.api_users",
+                    "route": "auth.api_users.index",
+                    "class": "",
+                    "icon": "fa-solid fa-robot",
+                    "acl": "auth.api_users"
+                },
                 "roles": {
                     "id": "roles",
                     "name": "__auth::menu.be.roles",
@@ -91,6 +99,13 @@
     "acl": {
         "users": {
             "label": "__auth::acl.users",
+            "create": 1,
+            "read": 1,
+            "update": 1,
+            "delete": 1
+        },
+        "api_users": {
+            "label": "__auth::acl.api_users",
             "create": 1,
             "read": 1,
             "update": 1,

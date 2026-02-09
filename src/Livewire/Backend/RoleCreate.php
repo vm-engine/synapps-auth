@@ -46,7 +46,7 @@ class RoleCreate extends Component
         $user = Auth::user();
         if (! $roleService->canManage($user)) {
             session()->flash('error', __('synauth::roles.messages.no_permission_create'));
-            $this->redirectRoute('backend.auth.roles.index', navigate: true);
+            $this->redirectRoute(backend_route('auth.roles.index', nameOnly: true), navigate: true);
         }
     }
 
@@ -89,7 +89,7 @@ class RoleCreate extends Component
 
             session()->flash('success', __('synauth::roles.messages.created', ['name' => $role->name]));
 
-            $this->redirectRoute('backend.auth.roles.index', navigate: true);
+            $this->redirectRoute(backend_route('auth.roles.index', nameOnly: true), navigate: true);
         } catch (\Exception $e) {
             session()->flash('error', __('synauth::roles.messages.error'));
         }
@@ -97,7 +97,7 @@ class RoleCreate extends Component
 
     public function cancel(): void
     {
-        $this->redirectRoute('backend.auth.roles.index', navigate: true);
+        $this->redirectRoute(backend_route('auth.roles.index', nameOnly: true), navigate: true);
     }
 
     public function render(RoleService $roleService)

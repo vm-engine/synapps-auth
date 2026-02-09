@@ -812,6 +812,9 @@ sequenceDiagram
 | **Access Token** | 24 hours | API requests | ✅ Yes |
 | **Refresh Token** | 30-90 days | Renew access token | ✅ Yes |
 | **Temporary Token** | 10 minutes | 2FA verification only | ❌ Auto-deleted |
+| **Permanent Token** | Never expires | Server-to-server API authentication | ✅ Yes |
+
+> **Permanent Tokens** are used by API users for host-to-host authentication. They are created via the admin panel's API Users management interface. Unlike other token types, permanent tokens have `expires_at = null` and do not require a login flow. The `ApiToken::isExpired()` method returns `false` for permanent tokens.
 
 ### Token Storage
 

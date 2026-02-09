@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-02-09
+
+### Added
+- **API User Management**: Complete API user system for host-to-host (server-to-server) authentication
+  - New `is_api_user` boolean column on `users` table with index
+  - API Users admin page with list, create, edit, and delete functionality
+  - Permanent bearer tokens (`expires_at = null`) that never expire and require no login flow
+  - Token management UI: generate new tokens, revoke existing tokens, view token details
+  - One-time plaintext token display (GitHub PAT pattern) with copy-to-clipboard
+  - API users reuse the existing role/permission system (no duplication)
+  - API users are excluded from the regular Users list
+  - New Livewire components: `ApiUserList`, `ApiUserForm`
+  - New routes: `/admin/api-users`, `/admin/api-users/create`, `/admin/api-users/{userId}/edit`
+  - New ACL permissions: `auth.api_users` with full CRUD
+  - New navigation menu item under Auth section (icon: `fa-solid fa-robot`)
+  - Complete translations in `lang/en/api_users.php`
+  - New UserService methods: `createApiUser()`, `updateApiUser()`, `deleteApiUser()`, `generatePermanentToken()`, `revokeToken()`, `getApiUserTokens()`
+  - New User model scopes: `scopeApiUsers()`, `scopeRegularUsers()`, `isApiUser()`
+  - New ApiToken constant: `TYPE_PERMANENT = 'permanent'` with `scopePermanent()`
+  - API users created with random password, auto-verified email, 2FA disabled
+
+### Changed
+- Updated `UserList` to exclude API users from the regular user list (`where('is_api_user', false)`)
+- Updated all backend Livewire components to use `backend_route()` helper instead of hardcoded `'backend.'` prefix for `redirectRoute()` calls
+- Registered `ApiUserList` and `ApiUserForm` Livewire components in `SynAuthServiceProvider`
+
 ## [1.2.11] - 2026-01-24
 
 ### Added

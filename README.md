@@ -53,6 +53,14 @@ Advanced authentication package for Laravel 12 applications built on the Synapse
   - Blocked login management
   - Failed login attempt reset
 
+- **API User Management**
+  - Dedicated API user accounts for server-to-server authentication
+  - Permanent bearer tokens (never expire, no login flow required)
+  - Token management UI (generate, revoke, list tokens)
+  - One-time plaintext token display with copy-to-clipboard
+  - Reuses existing role/permission system for API users
+  - Separate admin interface from regular users
+
 - **Role Management**
   - Full CRUD operations for roles with Livewire components
   - Role list with search and filtering
@@ -531,6 +539,11 @@ POST /roles                  - Store role
 GET  /roles/{id}/edit        - Edit role
 PUT  /roles/{id}             - Update role
 DELETE /roles/{id}           - Delete role
+
+# API User routes (require auth.api_users permission)
+GET  /admin/api-users            - API user list
+GET  /admin/api-users/create     - Create API user
+GET  /admin/api-users/{id}/edit  - Edit API user
 
 # Admin routes (require dev role)
 GET  /admin/blocked-logins   - Blocked logins list

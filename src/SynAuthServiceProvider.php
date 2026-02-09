@@ -24,6 +24,8 @@ use VmEngine\SynAuth\Http\Middleware\Authenticate;
 use VmEngine\SynAuth\Http\Middleware\HasRole;
 use VmEngine\SynAuth\Http\Middleware\Permission;
 use VmEngine\SynAuth\Livewire\Backend\ActivityLogViewer;
+use VmEngine\SynAuth\Livewire\Backend\ApiUserForm;
+use VmEngine\SynAuth\Livewire\Backend\ApiUserList;
 use VmEngine\SynAuth\Livewire\Backend\BlockedLoginsList;
 use VmEngine\SynAuth\Livewire\Backend\RoleCreate;
 use VmEngine\SynAuth\Livewire\Backend\RoleEdit;
@@ -139,6 +141,8 @@ class SynAuthServiceProvider extends ServiceProvider
         Livewire::component('synauth::backend.user-form', $resolver->resolve(UserForm::class));
         Livewire::component('synauth::backend.activity-log-viewer', $resolver->resolve(ActivityLogViewer::class));
         Livewire::component('synauth::backend.blocked-logins-list', $resolver->resolve(BlockedLoginsList::class));
+        Livewire::component('synauth::backend.api-user-list', $resolver->resolve(ApiUserList::class));
+        Livewire::component('synauth::backend.api-user-form', $resolver->resolve(ApiUserForm::class));
 
         // Profile management components
         Livewire::component('synauth::profile.edit-profile', $resolver->resolve(EditProfile::class));

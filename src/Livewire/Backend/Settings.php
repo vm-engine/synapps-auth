@@ -33,7 +33,7 @@ class Settings extends Component
         // Check permission
         if (! Auth::user()->can('auth.settings.update')) {
             session()->flash('error', __('synauth::recaptcha.messages.no_permission'));
-            $this->redirectRoute('backend.home.dashboard', navigate: true);
+            $this->redirectRoute(backend_route('home.dashboard', nameOnly: true), navigate: true);
         }
 
         // Load current config

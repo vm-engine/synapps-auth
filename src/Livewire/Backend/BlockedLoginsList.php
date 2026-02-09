@@ -37,7 +37,7 @@ class BlockedLoginsList extends Component
         $user = Auth::user();
         if (! $user->isDev()) {
             session()->flash('error', __('synauth::blocked_logins.messages.dev_only'));
-            $this->redirectRoute('backend.home.dashboard', navigate: true);
+            $this->redirectRoute(backend_route('home.dashboard', nameOnly: true), navigate: true);
         }
     }
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use VmEngine\SynAuth\Http\Controllers\LogoutController;
 use VmEngine\SynAuth\Livewire\Backend\ActivityLogViewer;
+use VmEngine\SynAuth\Livewire\Backend\ApiUserForm;
+use VmEngine\SynAuth\Livewire\Backend\ApiUserList;
 use VmEngine\SynAuth\Livewire\Backend\BlockedLoginsList;
 use VmEngine\SynAuth\Livewire\Backend\RoleCreate;
 use VmEngine\SynAuth\Livewire\Backend\RoleEdit;
@@ -34,6 +36,14 @@ Route::group([], function () {
         ->middleware('can-access:auth.users.create');
     Route::get('/users/{userId}/edit', UserForm::class)->name('users.edit')
         ->middleware('can-access:auth.users.update');
+
+    // API User Management
+    Route::get('/api-users', ApiUserList::class)->name('api_users.index')
+        ->middleware('can-access:auth.api_users.read');
+    Route::get('/api-users/create', ApiUserForm::class)->name('api_users.create')
+        ->middleware('can-access:auth.api_users.create');
+    Route::get('/api-users/{userId}/edit', ApiUserForm::class)->name('api_users.edit')
+        ->middleware('can-access:auth.api_users.update');
 
     // Role Management
     Route::get('/roles', RoleList::class)->name('roles.index')

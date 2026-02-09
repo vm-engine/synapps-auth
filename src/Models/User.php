@@ -43,6 +43,7 @@ use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
  * @property \Illuminate\Support\Carbon|null $status_changed_at
  * @property int|null $status_changed_by
  * @property string|null $status_reason
+ * @property bool $is_api_user
  * @property string|null $remember_token
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
@@ -106,6 +107,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'status_changed_at',
         'status_changed_by',
         'status_reason',
+        'is_api_user',
     ];
 
     /**
@@ -154,6 +156,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'last_failed_login_at' => 'datetime',
             'status' => 'integer',
             'status_changed_at' => 'datetime',
+            'is_api_user' => 'boolean',
         ];
     }
 
@@ -475,6 +478,30 @@ class User extends Authenticatable implements MustVerifyEmail
     public function scopeBanned($query)
     {
         return $query->where('status', self::STATUS_BANNED);
+    }
+
+    /**
+     * Scope a query to only include API users.
+     */
+    public function scopeApiUsers($query)
+    {
+        return $query->where('is_api_user', true);
+    }
+
+    /**
+     * Scope a query to only include regular (non-API) users.
+     */
+    public function scopeRegularUsers($query)
+    {
+        return $query->where('is_api_user', false);
+    }
+
+    /**
+     * Check if user is an API user.
+     */
+    public function isApiUser(): bool
+    {
+        return $this->is_api_user;
     }
 
     /**

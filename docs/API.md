@@ -192,6 +192,34 @@ if ($user->hasTwoFactorEnabled()) {
 }
 ```
 
+**isApiUser(): bool**
+
+Check if user is an API user.
+
+```php
+if ($user->isApiUser()) {
+    // User is an API user (server-to-server)
+}
+```
+
+#### Scopes
+
+**scopeApiUsers(Builder $query): Builder**
+
+Query only API users.
+
+```php
+$apiUsers = User::apiUsers()->get();
+```
+
+**scopeRegularUsers(Builder $query): Builder**
+
+Query only regular (non-API) users.
+
+```php
+$regularUsers = User::regularUsers()->get();
+```
+
 ---
 
 ### Role Model
@@ -483,6 +511,48 @@ UserActivity::forAction('created')->get();
 
 ---
 
+### ApiToken Model
+
+`VmEngine\SynAuth\Models\ApiToken`
+
+Extends Laravel Sanctum's `PersonalAccessToken` for API authentication.
+
+#### Constants
+
+```php
+const TYPE_ACCESS = 'access';       // Short-lived access tokens (24h)
+const TYPE_REFRESH = 'refresh';     // Long-lived refresh tokens (30-90 days)
+const TYPE_TEMPORARY = 'temporary'; // Temporary tokens for 2FA flow
+const TYPE_PERMANENT = 'permanent'; // Permanent tokens for API users (never expire)
+```
+
+#### Scopes
+
+```php
+// Query permanent tokens only
+ApiToken::permanent()->get();
+
+// Query valid (non-expired) tokens
+ApiToken::valid()->get();
+
+// Query by type
+ApiToken::ofType(ApiToken::TYPE_PERMANENT)->get();
+```
+
+#### Methods
+
+**isExpired(): bool**
+
+Check if token is expired. Returns `false` for permanent tokens (`expires_at = null`).
+
+```php
+if (!$token->isExpired()) {
+    // Token is valid
+}
+```
+
+---
+
 ## Services
 
 ### AuthService
@@ -582,6 +652,78 @@ $authService->logActivity(
     description: 'Created post: ' . $post->title,
     metadata: ['post_id' => $post->id]
 );
+```
+
+---
+
+### UserService
+
+`VmEngine\SynAuth\Services\UserService`
+
+User management service with API user support.
+
+#### API User Methods
+
+**createApiUser(array $data): array**
+
+Create an API user with a permanent token. Returns `['user' => User, 'token' => ApiToken, 'plain_text_token' => string]`.
+
+```php
+$result = $userService->createApiUser([
+    'name' => 'My API Service',
+    'email' => 'api@example.com',
+    'roles' => [1, 2],
+    'status' => User::STATUS_ACTIVE,
+    'token_name' => 'production-token',
+]);
+
+$plainTextToken = $result['plain_text_token']; // Show once, like GitHub PAT
+```
+
+**updateApiUser(User $user, array $data): User**
+
+Update an existing API user.
+
+```php
+$userService->updateApiUser($user, [
+    'name' => 'Updated Name',
+    'email' => 'new@example.com',
+    'roles' => [1],
+    'status' => User::STATUS_ACTIVE,
+]);
+```
+
+**deleteApiUser(User $user): bool**
+
+Delete an API user and all their tokens.
+
+```php
+$userService->deleteApiUser($user);
+```
+
+**generatePermanentToken(User $user, string $tokenName): array**
+
+Generate a new permanent token for an API user. Returns `['token' => ApiToken, 'plain_text_token' => string]`.
+
+```php
+$result = $userService->generatePermanentToken($user, 'new-integration');
+$plainTextToken = $result['plain_text_token'];
+```
+
+**revokeToken(ApiToken $token): void**
+
+Revoke (delete) a specific API token.
+
+```php
+$userService->revokeToken($token);
+```
+
+**getApiUserTokens(User $user): Collection**
+
+Get all tokens for an API user.
+
+```php
+$tokens = $userService->getApiUserTokens($user);
 ```
 
 ---

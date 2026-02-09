@@ -140,7 +140,7 @@ class UserForm extends Component
         // Check create permission for new users
         if (! $userId && ! $actor->can('auth.users.create')) {
             session()->flash('error', __('synauth::users.messages.no_permission_create'));
-            $this->redirectRoute('backend.auth.users.index', navigate: true);
+            $this->redirectRoute(backend_route('auth.users.index', nameOnly: true), navigate: true);
 
             return;
         }
@@ -154,7 +154,7 @@ class UserForm extends Component
             // Check update permission
             if (! $actor->can('auth.users.update')) {
                 session()->flash('error', __('synauth::users.messages.no_permission_update'));
-                $this->redirectRoute('backend.auth.users.index', navigate: true);
+                $this->redirectRoute(backend_route('auth.users.index', nameOnly: true), navigate: true);
 
                 return;
             }
@@ -162,7 +162,7 @@ class UserForm extends Component
             // Check if actor can modify this user
             if (! $userService->canModifyUser($actor, $this->user)) {
                 session()->flash('error', __('synauth::users.messages.cannot_modify_user'));
-                $this->redirectRoute('backend.auth.users.index', navigate: true);
+                $this->redirectRoute(backend_route('auth.users.index', nameOnly: true), navigate: true);
 
                 return;
             }
@@ -225,7 +225,7 @@ class UserForm extends Component
                 session()->flash('success', __('synauth::users.messages.user_created', ['name' => $this->name]));
             }
 
-            $this->redirectRoute('backend.auth.users.index', navigate: true);
+            $this->redirectRoute(backend_route('auth.users.index', nameOnly: true), navigate: true);
         } catch (Exception $e) {
             session()->flash('error', __('synauth::users.messages.save_failed').': '.$e->getMessage());
         }
@@ -233,7 +233,7 @@ class UserForm extends Component
 
     public function cancel(): void
     {
-        $this->redirectRoute('backend.auth.users.index', navigate: true);
+        $this->redirectRoute(backend_route('auth.users.index', nameOnly: true), navigate: true);
     }
 
     public function render(UserService $userService)

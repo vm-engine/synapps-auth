@@ -23,7 +23,7 @@ class RoleList extends Component
         // Check permission
         if (! $roleService->canManage(Auth::user())) {
             session()->flash('error', __('synauth::roles.messages.no_permission_manage'));
-            $this->redirectRoute('backend.auth.roles.index', navigate: true);
+            $this->redirectRoute(backend_route('auth.roles.index', nameOnly: true), navigate: true);
         }
     }
 

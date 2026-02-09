@@ -18,6 +18,7 @@ use VmEngine\SynAuth\Events\UserDeleted;
 use VmEngine\SynAuth\Events\UserDeleting;
 use VmEngine\SynAuth\Events\UserUpdated;
 use VmEngine\SynAuth\Events\UserUpdating;
+use VmEngine\SynAuth\Models\ApiToken;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Notifications\EmailChangeVerification;
@@ -453,6 +454,202 @@ class UserService
             'users' => $users,
             'total' => $total,
         ];
+    }
+
+    // ============================================
+    // API USER MANAGEMENT METHODS
+    // ============================================
+
+    /**
+     * Create a new API user with a permanent token.
+     *
+     * @return array{user: User, token: ApiToken, plain_text_token: string}
+     */
+    public function createApiUser(array $data): array
+    {
+        // Create user with random password, is_api_user=true, auto-verified
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'username' => $data['username'] ?? null,
+            'password' => Hash::make(Str::random(64)),
+            'status' => $data['status'] ?? User::STATUS_ACTIVE,
+            'is_api_user' => true,
+            'email_verified_at' => now(),
+            'two_factor_enabled' => false,
+        ]);
+
+        // Sync roles
+        if (isset($data['roles']) && is_array($data['roles'])) {
+            $user->roles()->sync($data['roles']);
+        }
+
+        // Generate permanent token
+        $tokenName = $data['token_name'] ?? 'default';
+        $result = $this->generatePermanentToken($user, $tokenName);
+
+        // Log activity
+        $this->authService->logActivity(
+            Auth::id(),
+            'api_user.created',
+            "Created API user: {$user->name} ({$user->email}): \n"
+                .json_encode([
+                    'target_user_id' => $user->id,
+                    'target_user_email' => $user->email,
+                    'roles' => $data['roles'] ?? [],
+                    'token_name' => $tokenName,
+                ], JSON_PRETTY_PRINT),
+            'auth.api_users'
+        );
+
+        /** @var User $freshUser */
+        $freshUser = $user->fresh(['roles']);
+
+        return [
+            'user' => $freshUser,
+            'token' => $result['token'],
+            'plain_text_token' => $result['plain_text_token'],
+        ];
+    }
+
+    /**
+     * Update an existing API user.
+     */
+    public function updateApiUser(User $user, array $data): User
+    {
+        $oldData = [
+            'name' => $user->name,
+            'email' => $user->email,
+            'username' => $user->username,
+            'status' => $user->status,
+            'roles' => $user->roles->pluck('id')->toArray(),
+        ];
+
+        $user->name = $data['name'] ?? $user->name;
+        $user->email = $data['email'] ?? $user->email;
+        $user->username = $data['username'] ?? $user->username;
+        $user->status = $data['status'] ?? $user->status;
+        $user->save();
+
+        if (isset($data['roles']) && is_array($data['roles'])) {
+            $user->roles()->sync($data['roles']);
+        }
+
+        $this->authService->logActivity(
+            Auth::id(),
+            'api_user.updated',
+            "Updated API user: {$user->name} ({$user->email}): \n"
+                .json_encode([
+                    'target_user_id' => $user->id,
+                    'old_data' => $oldData,
+                    'new_data' => [
+                        'name' => $user->name,
+                        'email' => $user->email,
+                        'username' => $user->username,
+                        'status' => $user->status,
+                        'roles' => $user->roles->pluck('id')->toArray(),
+                    ],
+                ], JSON_PRETTY_PRINT),
+            'auth.api_users',
+        );
+
+        return $user->fresh(['roles']);
+    }
+
+    /**
+     * Delete an API user and all associated tokens.
+     */
+    public function deleteApiUser(User $user, User $actor): bool
+    {
+        if (! $user->isApiUser()) {
+            return false;
+        }
+
+        $userName = $user->name;
+        $userEmail = $user->email;
+        $userId = $user->id;
+
+        // Revoke all tokens first
+        $user->apiTokens()->delete();
+
+        // Delete the user
+        $user->delete();
+
+        $this->authService->logActivity(
+            $actor->id,
+            'api_user.deleted',
+            "Deleted API user: {$userName} ({$userEmail}): \n"
+                .json_encode([
+                    'target_user_id' => $userId,
+                    'target_user_name' => $userName,
+                    'target_user_email' => $userEmail,
+                ], JSON_PRETTY_PRINT),
+            'auth.api_users',
+        );
+
+        return true;
+    }
+
+    /**
+     * Generate a permanent (non-expiring) token for a user.
+     *
+     * @return array{token: ApiToken, plain_text_token: string}
+     */
+    public function generatePermanentToken(User $user, string $tokenName): array
+    {
+        $newAccessToken = $user->createToken($tokenName, ['*']);
+        $plainTextToken = $newAccessToken->plainTextToken;
+
+        // Update the token type to permanent and remove expiration
+        /** @var ApiToken $token */
+        $token = $newAccessToken->accessToken;
+        $token->update([
+            'type' => ApiToken::TYPE_PERMANENT,
+            'expires_at' => null,
+        ]);
+
+        $this->authService->logActivity(
+            Auth::id(),
+            'api_user.token_generated',
+            "Generated permanent token '{$tokenName}' for API user: {$user->name} ({$user->email})",
+            'auth.api_users'
+        );
+
+        return [
+            'token' => $token,
+            'plain_text_token' => $plainTextToken,
+        ];
+    }
+
+    /**
+     * Revoke a specific API token.
+     */
+    public function revokeToken(ApiToken $token): bool
+    {
+        $tokenName = $token->name;
+        $user = $token->tokenable;
+
+        $token->delete();
+
+        $this->authService->logActivity(
+            Auth::id(),
+            'api_user.token_revoked',
+            "Revoked token '{$tokenName}' for API user: {$user->name} ({$user->email})",
+            'auth.api_users'
+        );
+
+        return true;
+    }
+
+    /**
+     * Get all tokens for an API user.
+     */
+    public function getApiUserTokens(User $user): \Illuminate\Database\Eloquent\Collection
+    {
+        return $user->apiTokens()
+            ->where('type', ApiToken::TYPE_PERMANENT)
+            ->orderBy('created_at', 'desc')
+            ->get();
     }
 
     // ============================================

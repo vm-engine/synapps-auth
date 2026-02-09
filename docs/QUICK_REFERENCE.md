@@ -182,6 +182,51 @@ if ($user->can('blog', 'posts', 'create')) {
 }
 ```
 
+## API User Management
+
+### Create API User
+
+```php
+use VmEngine\SynAuth\Services\UserService;
+
+$result = app(UserService::class)->createApiUser([
+    'name' => 'My Service',
+    'email' => 'service@example.com',
+    'roles' => [1],
+    'status' => User::STATUS_ACTIVE,
+    'token_name' => 'production',
+]);
+
+$token = $result['plain_text_token']; // Store securely, shown once
+```
+
+### Generate New Token
+
+```php
+$result = app(UserService::class)->generatePermanentToken($user, 'new-token');
+$token = $result['plain_text_token'];
+```
+
+### Revoke Token
+
+```php
+app(UserService::class)->revokeToken($apiToken);
+```
+
+### Query API Users
+
+```php
+$apiUsers = User::apiUsers()->get();
+$regularUsers = User::regularUsers()->get();
+$user->isApiUser(); // bool
+```
+
+### Use Token for API Calls
+
+```bash
+curl -H "Authorization: Bearer {token}" https://app.com/api/v1/auth/me
+```
+
 ## Activity Logging
 
 ### Log Activity

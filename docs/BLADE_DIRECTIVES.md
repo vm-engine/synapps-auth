@@ -98,8 +98,8 @@ Check if the authenticated user is a developer/superuser (role level 0).
 ```blade
 @isDev
     <div class="dev-toolbar">
-        <a href="{{ route('backend.system.config') }}">System Config</a>
-        <a href="{{ route('backend.logs') }}">System Logs</a>
+        <a href="{{ backend_route('system.config') }}">System Config</a>
+        <a href="{{ backend_route('logs') }}">System Logs</a>
     </div>
 @endisDev
 ```
@@ -160,7 +160,7 @@ Check if the authenticated user has two-factor authentication enabled.
 @has2FA
     <span class="badge badge-success">2FA Enabled</span>
 @else
-    <a href="{{ route('backend.2fa.settings') }}">Enable 2FA</a>
+    <a href="{{ backend_route('2fa.settings') }}">Enable 2FA</a>
 @endhas2FA
 ```
 
@@ -222,7 +222,7 @@ Or use logical operators:
 
 ```blade
 @if(is_dev() || has_role('admin'))
-    <a href="{{ route('backend.users.index') }}">Manage Users</a>
+    <a href="{{ backend_route('users.index') }}">Manage Users</a>
 @endif
 
 @if(has_permission('blog.posts.update') && Auth::user()->isActive())

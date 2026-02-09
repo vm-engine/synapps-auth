@@ -22,6 +22,8 @@ class ApiToken extends PersonalAccessToken
 
     public const TYPE_TEMPORARY = 'temporary';
 
+    public const TYPE_PERMANENT = 'permanent';
+
     /**
      * The table associated with the model.
      */
@@ -142,6 +144,14 @@ class ApiToken extends PersonalAccessToken
     public function scopeTemporary($query)
     {
         return $query->where('type', self::TYPE_TEMPORARY);
+    }
+
+    /**
+     * Scope a query to only include permanent tokens.
+     */
+    public function scopePermanent($query)
+    {
+        return $query->where('type', self::TYPE_PERMANENT);
     }
 
     /**

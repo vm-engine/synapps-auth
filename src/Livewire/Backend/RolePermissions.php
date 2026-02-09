@@ -29,7 +29,7 @@ class RolePermissions extends Component
         // Check permission
         if (! $roleService->canEdit(Auth::user(), $role)) {
             session()->flash('error', __('synauth::roles.messages.no_permission_permissions'));
-            $this->redirectRoute('backend.auth.roles.index', navigate: true);
+            $this->redirectRoute(backend_route('auth.roles.index', nameOnly: true), navigate: true);
         }
 
         $this->role = $role;
@@ -123,7 +123,7 @@ class RolePermissions extends Component
 
             session()->flash('success', __('synauth::roles.messages.permissions_updated', ['name' => $this->role->name]));
 
-            $this->redirectRoute('backend.auth.roles.index', navigate: true);
+            $this->redirectRoute(backend_route('auth.roles.index', nameOnly: true), navigate: true);
         } catch (\Exception $e) {
             session()->flash('error', __('synauth::roles.messages.error'));
         }
@@ -131,7 +131,7 @@ class RolePermissions extends Component
 
     public function cancel(): void
     {
-        $this->redirectRoute('backend.auth.roles.index', navigate: true);
+        $this->redirectRoute(backend_route('auth.roles.index', nameOnly: true), navigate: true);
     }
 
     public function render()

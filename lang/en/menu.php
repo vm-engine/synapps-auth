@@ -20,6 +20,7 @@ return [
     'be' => [
         'auth' => 'User Management',
         'users' => 'Users',
+        'api_users' => 'API Users',
         'roles' => 'Roles',
         'activity_log' => 'Activity Log',
         'blocked_logins' => 'Blocked Logins',

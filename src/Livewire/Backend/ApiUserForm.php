@@ -1,0 +1,249 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VmEngine\SynAuth\Livewire\Backend;
+
+use Exception;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Component;
+use VmEngine\Synapse\Services\Helper\Breadcrumbs;
+use VmEngine\SynAuth\Models\ApiToken;
+use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Services\UserService;
+
+class ApiUserForm extends Component
+{
+    public ?int $userId = null;
+
+    public ?User $user = null;
+
+    public string $name = '';
+
+    public string $email = '';
+
+    public string $username = '';
+
+    public array $roles = [];
+
+    public int $status = User::STATUS_ACTIVE;
+
+    public string $tokenName = '';
+
+    public bool $isEditMode = false;
+
+    public ?string $generatedToken = null;
+
+    public string $newTokenName = '';
+
+    public function rules(): array
+    {
+        $rules = [
+            'name' => 'required|string|max:255',
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                'unique:users,email'.($this->userId ? ','.$this->userId : ''),
+            ],
+            'roles' => [
+                'required',
+                'array',
+                'min:1',
+                function ($attribute, $value, $fail) {
+                    $actor = Auth::user();
+                    $actorRoleHighestLevel = $actor->highestRole()->level ?? 99;
+                    $selectedRoleHighestLevel = Role::whereIn('id', $value)->min('level');
+                    if ($actorRoleHighestLevel > $selectedRoleHighestLevel) {
+                        $fail(__('synauth::api_users.validation.roles_invalid_level'));
+                    }
+                },
+            ],
+            'roles.*' => 'exists:roles,id',
+            'status' => 'required|integer|in:'.User::STATUS_INACTIVE.','.User::STATUS_ACTIVE,
+        ];
+
+        if (! $this->isEditMode) {
+            $rules['tokenName'] = 'required|string|max:255';
+        }
+
+        return $rules;
+    }
+
+    protected function messages(): array
+    {
+        return [
+            'name.required' => __('synauth::api_users.validation.name_required'),
+            'email.required' => __('synauth::api_users.validation.email_required'),
+            'email.email' => __('synauth::api_users.validation.email_invalid'),
+            'email.unique' => __('synauth::api_users.validation.email_unique'),
+            'roles.required' => __('synauth::api_users.validation.roles_required'),
+            'roles.min' => __('synauth::api_users.validation.roles_min'),
+            'tokenName.required' => __('synauth::api_users.validation.token_name_required'),
+        ];
+    }
+
+    public function mount(UserService $userService, ?int $userId = null): void
+    {
+        $actor = Auth::user();
+
+        if (! $userId && ! $actor->can('auth.api_users.create')) {
+            session()->flash('error', __('synauth::api_users.messages.no_permission_create'));
+            $this->redirectRoute(backend_route('auth.api_users.index', nameOnly: true), navigate: true);
+
+            return;
+        }
+
+        if ($userId) {
+            $this->userId = $userId;
+            $this->user = User::with('roles')->apiUsers()->findOrFail($userId);
+            $this->isEditMode = true;
+
+            if (! $actor->can('auth.api_users.update')) {
+                session()->flash('error', __('synauth::api_users.messages.no_permission_update'));
+                $this->redirectRoute(backend_route('auth.api_users.index', nameOnly: true), navigate: true);
+
+                return;
+            }
+
+            $this->name = $this->user->name;
+            $this->email = $this->user->email;
+            $this->username = $this->user->username ?? '';
+            $this->roles = $this->user->roles->pluck('id')->toArray();
+            $this->status = $this->user->status;
+        } else {
+            $this->status = User::STATUS_ACTIVE;
+        }
+    }
+
+    public function save(UserService $userService): void
+    {
+        $this->validate();
+
+        try {
+            $data = [
+                'name' => $this->name,
+                'email' => $this->email,
+                'roles' => $this->roles,
+                'status' => $this->status,
+            ];
+
+            if (! empty($this->username)) {
+                $data['username'] = $this->username;
+            }
+
+            if ($this->isEditMode) {
+                $userService->updateApiUser($this->user, $data);
+
+                session()->flash('success', __('synauth::api_users.messages.api_user_updated', ['name' => $this->name]));
+                $this->redirectRoute(backend_route('auth.api_users.index', nameOnly: true), navigate: true);
+            } else {
+                $data['token_name'] = $this->tokenName;
+                $result = $userService->createApiUser($data);
+
+                $this->user = $result['user'];
+                $this->userId = $this->user->id;
+                $this->isEditMode = true;
+                $this->generatedToken = $result['plain_text_token'];
+
+                $this->dispatch('open-modal-token-display');
+            }
+        } catch (Exception $e) {
+            session()->flash('error', __('synauth::api_users.messages.save_failed').': '.$e->getMessage());
+        }
+    }
+
+    public function generateNewToken(UserService $userService): void
+    {
+        $this->validate([
+            'newTokenName' => 'required|string|max:255',
+        ]);
+
+        try {
+            $result = $userService->generatePermanentToken($this->user, $this->newTokenName);
+            $this->generatedToken = $result['plain_text_token'];
+            $this->newTokenName = '';
+
+            $this->dispatch('open-modal-token-display');
+        } catch (Exception $e) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    public function revokeToken(int $tokenId, UserService $userService): void
+    {
+        try {
+            $token = ApiToken::where('tokenable_id', $this->user->id)
+                ->where('tokenable_type', User::class)
+                ->findOrFail($tokenId);
+
+            $userService->revokeToken($token);
+
+            $this->dispatch('synapse-confirmed');
+            $this->dispatch('notify', [
+                'variant' => 'success',
+                'title' => 'Success',
+                'message' => __('synauth::api_users.token.revoked'),
+            ]);
+        } catch (Exception $e) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    public function closeTokenModal(): void
+    {
+        $this->generatedToken = null;
+        $this->dispatch('close-modal-token-display');
+    }
+
+    public function cancel(): void
+    {
+        $this->redirectRoute(backend_route('auth.api_users.index', nameOnly: true), navigate: true);
+    }
+
+    public function render(UserService $userService)
+    {
+        $actor = Auth::user();
+        $actor->loadMissing('roles');
+        $availableRoles = $userService->getAvailableRolesForUser($actor);
+
+        $statusOptions = [
+            (string) User::STATUS_ACTIVE => __('synauth::api_users.status.active'),
+            (string) User::STATUS_INACTIVE => __('synauth::api_users.status.inactive'),
+        ];
+
+        $tokens = [];
+        if ($this->isEditMode && $this->user) {
+            $tokens = $userService->getApiUserTokens($this->user);
+        }
+
+        synav()->setActiveMenu('auth.api_users');
+
+        $breadcrumbs = Breadcrumbs::make(
+            label: __('auth::menu.be.auth'),
+            icon: 'fa-solid fa-users-gear',
+        )->add(
+            label: __('auth::menu.be.api_users'),
+            icon: 'fa-solid fa-robot',
+            url: backend_route('auth.api_users.index'),
+        )->add(
+            label: $this->isEditMode ? __('synauth::api_users.edit_api_user') : __('synauth::api_users.create_api_user'),
+        );
+
+        return view('synauth::livewire.backend.api-user-form', [
+            'availableRoles' => $availableRoles,
+            'statusOptions' => $statusOptions,
+            'tokens' => $tokens,
+            'breadcrumbs' => $breadcrumbs,
+        ])->title(page_title($this->isEditMode ? __('synauth::api_users.edit_api_user') : __('synauth::api_users.create_api_user')));
+    }
+}

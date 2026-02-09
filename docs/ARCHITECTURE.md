@@ -108,8 +108,9 @@ User Request
 │ name         │    │    │ name         │
 │ email        │    │    │ slug         │
 │ password     │    │    │ level        │
-│ 2fa_secret   │    │    │ based_on_id  │◄─┐
-│ blocked_until│    │    │ description  │  │
+│ is_api_user  │    │    │ based_on_id  │◄─┐
+│ 2fa_secret   │    │    │ description  │  │
+│ blocked_until│    │    │              │  │
 └──────────────┘    │    └──────────────┘  │
        │            │           │           │
        │            │           │           │
@@ -162,12 +163,14 @@ CREATE TABLE users (
     remember_token VARCHAR(100) NULL,
     two_factor_secret TEXT NULL,
     two_factor_recovery_codes TEXT NULL,
+    is_api_user BOOLEAN DEFAULT FALSE,
     failed_login_attempts INT DEFAULT 0,
     blocked_until TIMESTAMP NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_email (email),
-    INDEX idx_blocked_until (blocked_until)
+    INDEX idx_blocked_until (blocked_until),
+    INDEX idx_is_api_user (is_api_user)
 );
 ```
 

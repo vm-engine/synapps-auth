@@ -9,6 +9,7 @@ Comprehensive guide for using the Synapse Authentication Module in your Laravel 
 -   [Permission System](#permission-system)
 -   [Role Management](#role-management)
 -   [User Management](#user-management)
+-   [API User Management](#api-user-management)
 -   [Two-Factor Authentication](#two-factor-authentication)
 -   [Activity Logging](#activity-logging)
 -   [Advanced Usage](#advanced-usage)
@@ -177,6 +178,7 @@ Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
 -   `/admin/users` - User management
 -   `/admin/roles` - Role management
 -   `/admin/permissions` - Permission management
+-   `/admin/api-users` - API user management
 -   `/admin/activity` - Activity logs
 -   `/admin/blocked-logins` - Blocked logins management
 -   `/admin/auth/config` - Auth configuration (dev only)
@@ -1048,6 +1050,120 @@ User::query()
         'failed_login_attempts' => 0,
     ]);
 ```
+
+## API User Management
+
+API users are dedicated accounts for server-to-server (host-to-host) authentication. They use permanent bearer tokens that never expire and require no login flow.
+
+### Overview
+
+- API users are flagged with `is_api_user = true` on the `users` table
+- They reuse the existing role/permission system
+- Tokens are permanent (`expires_at = null`) and of type `permanent`
+- Plaintext tokens are shown once at creation (GitHub PAT pattern)
+- API users are managed separately from regular users in the admin panel
+
+**Backend Routes:**
+
+-   `/admin/api-users` - List all API users
+-   `/admin/api-users/create` - Create new API user
+-   `/admin/api-users/{id}/edit` - Edit existing API user (with token management)
+
+### Creating API Users
+
+**Via UI:**
+
+1. Navigate to **Admin > Auth > API Users**
+2. Click **Create API User**
+3. Fill in: Name, Email, Token Name, Roles, Status
+4. On save, a permanent token is generated and displayed in a modal
+5. **Copy the token immediately** - it will not be shown again
+
+**Via UserService:**
+
+```php
+use VmEngine\SynAuth\Services\UserService;
+
+$userService = app(UserService::class);
+
+$result = $userService->createApiUser([
+    'name' => 'My Integration Service',
+    'email' => 'integration@example.com',
+    'roles' => [1, 2], // Role IDs
+    'status' => User::STATUS_ACTIVE,
+    'token_name' => 'production-token',
+]);
+
+// The plaintext token (show once, then store securely)
+$token = $result['plain_text_token'];
+// The User model instance
+$user = $result['user'];
+```
+
+### Using API User Tokens
+
+API users authenticate via Bearer token in the Authorization header:
+
+```bash
+curl -H "Authorization: Bearer {token}" \
+     -H "Accept: application/json" \
+     https://your-app.com/api/v1/auth/me
+```
+
+The token works with all existing API middleware (`api.auth`, `api.permission`, `api.role`). Permanent tokens never expire, so no refresh flow is needed.
+
+### Managing Tokens (Edit Mode)
+
+In edit mode, you can:
+
+-   **Generate new tokens** - Enter a token name and click "Generate"
+-   **Revoke tokens** - Click the revoke button on any token in the list
+-   **View token details** - See token name, creation date, and last used date
+
+**Programmatic token management:**
+
+```php
+// Generate a new permanent token
+$result = $userService->generatePermanentToken($user, 'new-integration');
+$newToken = $result['plain_text_token'];
+
+// Revoke a specific token
+$token = ApiToken::find($tokenId);
+$userService->revokeToken($token);
+
+// Get all tokens for an API user
+$tokens = $userService->getApiUserTokens($user);
+```
+
+### Querying API Users
+
+```php
+use VmEngine\SynAuth\Models\User;
+
+// Get all API users
+$apiUsers = User::apiUsers()->get();
+
+// Get all regular (non-API) users
+$regularUsers = User::regularUsers()->get();
+
+// Check if a user is an API user
+if ($user->isApiUser()) {
+    // Server-to-server user
+}
+```
+
+### How It Works Internally
+
+1. API users are created with:
+   - A random 64-character password (never used)
+   - `is_api_user = true`
+   - Auto-verified email (`email_verified_at` set)
+   - 2FA disabled
+2. Permanent tokens have `type = 'permanent'` and `expires_at = null`
+3. The existing `CheckTokenExpiry` middleware returns valid for `null` expiry
+4. The regular Users list filters out API users (`where('is_api_user', false)`)
+
+---
 
 ## Two-Factor Authentication
 
