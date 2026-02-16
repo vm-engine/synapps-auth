@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-02-14
+
+### Changed
+- **BREAKING:** Upgraded to Livewire v4 (`livewire/livewire: ^4.0`)
+- **BREAKING:** Updated dependency to Synapse v2.0 (`vm-engine/synapse: ^2.0`)
+- Migrated 22 Livewire full-page component routes from `Route::get()` to `Route::livewire()`:
+  - `routes/web.override.php`: 8 routes (login, register, password reset, email verify, profile pages)
+  - `routes/web.php`: 1 route (two-factor settings)
+  - `routes/web.backend.php`: 13 routes (users, API users, roles, activity log, blocked logins, settings)
+- Controller routes (`ControllersVerifyEmail`, `ProfileEmailVerification`, `LogoutController`, `searchUser`) remain as `Route::get()`/`Route::post()` — not Livewire components
+- **BREAKING:** Changed Livewire component name prefix from `synauth::` to `synauth-` (e.g. `synauth-login` instead of `synauth::login`). Livewire v4's Finder uses `::` as a namespace separator with different resolution logic that bypasses explicit component registration.
+- No component format changes — class-based components preserved for ComponentResolver override system compatibility
+
 ## [1.3.1] - 2026-02-09
 
 ### Added

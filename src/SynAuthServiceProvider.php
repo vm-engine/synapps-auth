@@ -126,31 +126,33 @@ class SynAuthServiceProvider extends ServiceProvider
     {
         $resolver = $this->app->make(ComponentResolver::class);
 
-        // Register Livewire components (with override support)
-        Livewire::component('synauth::login', $resolver->resolve(Login::class));
-        Livewire::component('synauth::register', $resolver->resolve(Register::class));
-        Livewire::component('synauth::verify-email', $resolver->resolve(VerifyEmail::class));
-        Livewire::component('synauth::forgot-password', $resolver->resolve(ForgotPassword::class));
-        Livewire::component('synauth::reset-password', $resolver->resolve(ResetPassword::class));
-        Livewire::component('synauth::two-factor-settings', $resolver->resolve(TwoFactorSettings::class));
-        Livewire::component('synauth::role-list', $resolver->resolve(RoleList::class));
-        Livewire::component('synauth::role-create', $resolver->resolve(RoleCreate::class));
-        Livewire::component('synauth::role-edit', $resolver->resolve(RoleEdit::class));
-        Livewire::component('synauth::role-permissions', $resolver->resolve(RolePermissions::class));
-        Livewire::component('synauth::backend.user-list', $resolver->resolve(UserList::class));
-        Livewire::component('synauth::backend.user-form', $resolver->resolve(UserForm::class));
-        Livewire::component('synauth::backend.activity-log-viewer', $resolver->resolve(ActivityLogViewer::class));
-        Livewire::component('synauth::backend.blocked-logins-list', $resolver->resolve(BlockedLoginsList::class));
-        Livewire::component('synauth::backend.api-user-list', $resolver->resolve(ApiUserList::class));
-        Livewire::component('synauth::backend.api-user-form', $resolver->resolve(ApiUserForm::class));
+        // Livewire v4: Use 'synauth-' prefix (not 'synauth::' namespace) for component names.
+        // The '::' namespace separator triggers v4 Finder's namespace-only resolution path,
+        // which bypasses explicit component registration. Hyphen prefix avoids this.
+        Livewire::component('synauth-login', $resolver->resolve(Login::class));
+        Livewire::component('synauth-register', $resolver->resolve(Register::class));
+        Livewire::component('synauth-verify-email', $resolver->resolve(VerifyEmail::class));
+        Livewire::component('synauth-forgot-password', $resolver->resolve(ForgotPassword::class));
+        Livewire::component('synauth-reset-password', $resolver->resolve(ResetPassword::class));
+        Livewire::component('synauth-two-factor-settings', $resolver->resolve(TwoFactorSettings::class));
+        Livewire::component('synauth-role-list', $resolver->resolve(RoleList::class));
+        Livewire::component('synauth-role-create', $resolver->resolve(RoleCreate::class));
+        Livewire::component('synauth-role-edit', $resolver->resolve(RoleEdit::class));
+        Livewire::component('synauth-role-permissions', $resolver->resolve(RolePermissions::class));
+        Livewire::component('synauth-backend.user-list', $resolver->resolve(UserList::class));
+        Livewire::component('synauth-backend.user-form', $resolver->resolve(UserForm::class));
+        Livewire::component('synauth-backend.activity-log-viewer', $resolver->resolve(ActivityLogViewer::class));
+        Livewire::component('synauth-backend.blocked-logins-list', $resolver->resolve(BlockedLoginsList::class));
+        Livewire::component('synauth-backend.api-user-list', $resolver->resolve(ApiUserList::class));
+        Livewire::component('synauth-backend.api-user-form', $resolver->resolve(ApiUserForm::class));
 
         // Profile management components
-        Livewire::component('synauth::profile.edit-profile', $resolver->resolve(EditProfile::class));
-        Livewire::component('synauth::profile.security', $resolver->resolve(Security::class));
-        Livewire::component('synauth::profile.activity-log', $resolver->resolve(ActivityLog::class));
+        Livewire::component('synauth-profile.edit-profile', $resolver->resolve(EditProfile::class));
+        Livewire::component('synauth-profile.security', $resolver->resolve(Security::class));
+        Livewire::component('synauth-profile.activity-log', $resolver->resolve(ActivityLog::class));
 
         // Settings
-        Livewire::component('synauth::backend.settings', $resolver->resolve(Settings::class));
+        Livewire::component('synauth-backend.settings', $resolver->resolve(Settings::class));
     }
 
     protected function registerLaravelComponents()

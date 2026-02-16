@@ -16,5 +16,5 @@ use VmEngine\SynAuth\Livewire\TwoFactorSettings;
 
 // Authenticated routes
 Route::middleware('auth')->group(function () {
-    Route::get('/settings/two-factor', TwoFactorSettings::class)->name('settings.two-factor');
+    Route::livewire('/settings/two-factor', TwoFactorSettings::class)->name('settings.two-factor');
 });
