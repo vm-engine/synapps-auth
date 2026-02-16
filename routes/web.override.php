@@ -30,15 +30,15 @@ if ($prefix !== '' && strpos($prefix, '/') !== 0) {
 
 // Guest routes
 Route::group(['prefix' => $prefix, 'middleware' => ['guest']], function () {
-    Route::get('/login', Login::class)->name('login');
-    Route::get('/register', Register::class)->name('register');
+    Route::livewire('/login', Login::class)->name('login');
+    Route::livewire('/register', Register::class)->name('register');
 
     // Password reset routes
-    Route::get('/password/reset', ForgotPassword::class)->name('password.request');
-    Route::get('/password/reset/{token}', ResetPassword::class)->name('password.reset');
+    Route::livewire('/password/reset', ForgotPassword::class)->name('password.request');
+    Route::livewire('/password/reset/{token}', ResetPassword::class)->name('password.reset');
 
     // Email verification notice page
-    Route::get('/email/verify', VerifyEmail::class)->name('verification.notice');
+    Route::livewire('/email/verify', VerifyEmail::class)->name('verification.notice');
 
     // Email verification handler
     Route::get('/email/verify/{id}/{hash}', ControllersVerifyEmail::class)
@@ -48,9 +48,9 @@ Route::group(['prefix' => $prefix, 'middleware' => ['guest']], function () {
 // Authenticated routes
 Route::group(['middleware' => ['auth']], function () {
     // Profile management routes
-    Route::get('/profile', EditProfile::class)->name('profile.edit');
-    Route::get('/profile/security', Security::class)->name('profile.security');
-    Route::get('/profile/activity', ActivityLog::class)->name('profile.activity');
+    Route::livewire('/profile', EditProfile::class)->name('profile.edit');
+    Route::livewire('/profile/security', Security::class)->name('profile.security');
+    Route::livewire('/profile/activity', ActivityLog::class)->name('profile.activity');
 
     // Profile email change verification
     Route::get('/profile/email/verify/{id}/{token}', ProfileEmailVerification::class)

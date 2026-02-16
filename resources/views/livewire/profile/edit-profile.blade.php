@@ -189,8 +189,10 @@
                     @php
                         $hooks = \VmEngine\SynAuth\Facades\SynAuthExtension::getFormHooks(\VmEngine\SynAuth\Livewire\Profile\EditProfile::class);
                     @endphp
-                    @foreach($hooks as $hook)
-                        {!! $hook($this) !!}
+                    @foreach($hooks as $hookIndex => $hook)
+                        <div wire:key="profile-hook-{{ $hookIndex }}">
+                            {!! $hook($this) !!}
+                        </div>
                     @endforeach
 
                     {{-- Submit Button --}}

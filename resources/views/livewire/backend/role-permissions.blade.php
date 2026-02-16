@@ -112,7 +112,7 @@
     <!-- Permissions by Module -->
     <div class="space-y-6 mb-20">
         @forelse ($moduleAcl as $moduleId => $features)
-            <div class="card">
+            <div wire:key="module-{{ $moduleId }}" class="card">
                 <div class="card-header">
                     <div class="flex items-center justify-between">
                         <h3 class="card-title">
@@ -173,7 +173,7 @@
                                     @php
                                         $key = $moduleId . '.' . $featureSlug;
                                     @endphp
-                                    <tr>
+                                    <tr wire:key="feature-{{ $moduleId }}-{{ $featureSlug }}">
                                         <td>
                                             <p class="font-medium">
                                                 {{ isset($featureData['label']) ? synav()->translate($featureData['label']) : ucfirst($featureSlug) }}
@@ -239,7 +239,7 @@
                                             @php
                                                 $subKey = $moduleId . '.' . $featureSlug . '.' . $subFeatureSlug;
                                             @endphp
-                                            <tr class="bg-gray-50 dark:bg-gray-800/50">
+                                            <tr wire:key="sub-{{ $moduleId }}-{{ $featureSlug }}-{{ $subFeatureSlug }}" class="bg-gray-50 dark:bg-gray-800/50">
                                                 <td>
                                                     <p class="text-sm pl-6 text-gray-600 dark:text-gray-400">
                                                         <span class="fa-solid fa-arrow-turn-down mr-2 text-xs"></span>

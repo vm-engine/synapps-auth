@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-02-16
+
+### Changed
+- **BREAKING:** Upgraded to Livewire v4 (`livewire/livewire: ^4.0`)
+- **BREAKING:** Updated dependency to Synapse v2.0 (`vm-engine/synapse: ^2.0`)
+- Migrated 22 Livewire full-page component routes from `Route::get()` to `Route::livewire()`:
+  - `routes/web.override.php`: 8 routes (login, register, password reset, email verify, profile pages)
+  - `routes/web.php`: 1 route (two-factor settings)
+  - `routes/web.backend.php`: 13 routes (users, API users, roles, activity log, blocked logins, settings)
+- Controller routes (`ControllersVerifyEmail`, `ProfileEmailVerification`, `LogoutController`, `searchUser`) remain as `Route::get()`/`Route::post()` — not Livewire components
+- **BREAKING:** Changed Livewire component name prefix from `synauth::` to `synauth-` (e.g. `synauth-login` instead of `synauth::login`). Livewire v4's Finder uses `::` as a namespace separator with different resolution logic that bypasses explicit component registration.
+- No component format changes — class-based components preserved for ComponentResolver override system compatibility
+- Replaced all `Blade::` facade calls with `app('blade.compiler')` direct calls in `SynAuthServiceProvider` to fix Blade Facade instance divergence issue with Livewire v4 (facade root and container-resolved BladeCompiler instances diverge when `SynapseViewServiceProvider` extends `ViewServiceProvider`)
+- Added `wire:key` attributes to all Blade template loops and dynamic content for Livewire v4 compatibility:
+  - `user-list.blade.php`: nested role loop
+  - `api-user-list.blade.php`: nested role loop
+  - `api-user-form.blade.php`: IP badges loop
+  - `blocked-logins-list.blade.php`: main table loop
+  - `role-permissions.blade.php`: module, feature, and sub-feature loops
+  - `user-form.blade.php`: extension hooks loop
+  - `activity-log.blade.php`: activity table loop
+  - `edit-profile.blade.php`: extension hooks loop
+  - `register.blade.php`: extension hooks loop
+
+### Fixed
+- Fixed Blade Facade instance divergence causing `Unable to locate a class or view for component` errors — Blade components registered via `Blade::component()` were stored on a different BladeCompiler instance than the one used by the view engine
+- Fixed `UserFactory` username generation — `fake()->userName()` generates names with dots which fail `UsernameRule` validation; now uses `str_replace('.', '_', ...)`
+- Fixed `HelperFunctionsTest` missing `RefreshDatabase` trait causing `no such table: roles` errors
+- Fixed `ProfileManagementTest` missing `login_credential` config and `username` field in user factory
+- Regenerated PHPStan baseline (0 errors)
+- **All 374 tests passing (3 skipped, 0 failures)** — up from 196 passing / 178 failing after initial Livewire v4 upgrade
+
 ## [1.3.1] - 2026-02-09
 
 ### Added
@@ -817,6 +849,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Version History
 
+- **2.0.0** - Livewire v4 and Synapse v2.0 upgrade
 - **1.0.0** - First stable release with full feature set
 - **0.9.0** - Beta release for testing
 - **0.5.0** - Alpha proof of concept
@@ -867,7 +900,10 @@ For upgrade assistance or questions:
 - [Issue Tracker](https://github.com/vm-engine/synapps-auth/issues)
 - [Discussions](https://github.com/vm-engine/synapps-auth/discussions)
 
-[Unreleased]: https://github.com/vm-engine/synapps-auth/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/vm-engine/synapps-auth/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/vm-engine/synapps-auth/compare/v1.3.1...v2.0.0
+[1.3.1]: https://github.com/vm-engine/synapps-auth/compare/v1.3.0...v1.3.1
+[1.3.0]: https://github.com/vm-engine/synapps-auth/compare/v1.2.11...v1.3.0
 [1.0.0]: https://github.com/vm-engine/synapps-auth/releases/tag/v1.0.0
 [1.0.0-beta]: https://github.com/vm-engine/synapps-auth/compare/v0.9.0...v1.0.0-beta
 [0.9.0]: https://github.com/vm-engine/synapps-auth/compare/v0.5.0...v0.9.0

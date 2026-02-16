@@ -154,6 +154,7 @@
                                         <div class="flex flex-wrap gap-1">
                                             @forelse ($user->roles as $role)
                                                 <span
+                                                    wire:key="user-{{ $user->id }}-role-{{ $role->id }}"
                                                     class="@if ($role->level === 0) bg-warning/10 text-warning
                                                     @elseif ($role->level <= 5) bg-success/10 text-success
                                                     @else bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-300 @endif inline-flex rounded-full px-2 py-1 text-xs font-medium"

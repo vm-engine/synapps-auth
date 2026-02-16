@@ -106,7 +106,7 @@
                             </thead>
                             <tbody class="bg-white divide-y divide-gray-200">
                                 @foreach ($activities as $activity)
-                                    <tr class="hover:bg-gray-50">
+                                    <tr wire:key="activity-{{ $activity->id }}" class="hover:bg-gray-50">
                                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                                             <div class="flex flex-col">
                                                 <span>{{ $activity->created_at->format('M d, Y') }}</span>

@@ -161,8 +161,10 @@
                             \VmEngine\SynAuth\Livewire\Backend\UserForm::class,
                         );
                     @endphp
-                    @foreach ($hooks as $hook)
-                        {!! $hook($this) !!}
+                    @foreach ($hooks as $hookIndex => $hook)
+                        <div wire:key="user-form-hook-{{ $hookIndex }}">
+                            {!! $hook($this) !!}
+                        </div>
                     @endforeach
                 </div>
             </div>

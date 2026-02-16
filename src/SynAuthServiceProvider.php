@@ -126,36 +126,41 @@ class SynAuthServiceProvider extends ServiceProvider
     {
         $resolver = $this->app->make(ComponentResolver::class);
 
-        // Register Livewire components (with override support)
-        Livewire::component('synauth::login', $resolver->resolve(Login::class));
-        Livewire::component('synauth::register', $resolver->resolve(Register::class));
-        Livewire::component('synauth::verify-email', $resolver->resolve(VerifyEmail::class));
-        Livewire::component('synauth::forgot-password', $resolver->resolve(ForgotPassword::class));
-        Livewire::component('synauth::reset-password', $resolver->resolve(ResetPassword::class));
-        Livewire::component('synauth::two-factor-settings', $resolver->resolve(TwoFactorSettings::class));
-        Livewire::component('synauth::role-list', $resolver->resolve(RoleList::class));
-        Livewire::component('synauth::role-create', $resolver->resolve(RoleCreate::class));
-        Livewire::component('synauth::role-edit', $resolver->resolve(RoleEdit::class));
-        Livewire::component('synauth::role-permissions', $resolver->resolve(RolePermissions::class));
-        Livewire::component('synauth::backend.user-list', $resolver->resolve(UserList::class));
-        Livewire::component('synauth::backend.user-form', $resolver->resolve(UserForm::class));
-        Livewire::component('synauth::backend.activity-log-viewer', $resolver->resolve(ActivityLogViewer::class));
-        Livewire::component('synauth::backend.blocked-logins-list', $resolver->resolve(BlockedLoginsList::class));
-        Livewire::component('synauth::backend.api-user-list', $resolver->resolve(ApiUserList::class));
-        Livewire::component('synauth::backend.api-user-form', $resolver->resolve(ApiUserForm::class));
+        // Livewire v4: Use 'synauth-' prefix (not 'synauth::' namespace) for component names.
+        // The '::' namespace separator triggers v4 Finder's namespace-only resolution path,
+        // which bypasses explicit component registration. Hyphen prefix avoids this.
+        Livewire::component('synauth-login', $resolver->resolve(Login::class));
+        Livewire::component('synauth-register', $resolver->resolve(Register::class));
+        Livewire::component('synauth-verify-email', $resolver->resolve(VerifyEmail::class));
+        Livewire::component('synauth-forgot-password', $resolver->resolve(ForgotPassword::class));
+        Livewire::component('synauth-reset-password', $resolver->resolve(ResetPassword::class));
+        Livewire::component('synauth-two-factor-settings', $resolver->resolve(TwoFactorSettings::class));
+        Livewire::component('synauth-role-list', $resolver->resolve(RoleList::class));
+        Livewire::component('synauth-role-create', $resolver->resolve(RoleCreate::class));
+        Livewire::component('synauth-role-edit', $resolver->resolve(RoleEdit::class));
+        Livewire::component('synauth-role-permissions', $resolver->resolve(RolePermissions::class));
+        Livewire::component('synauth-backend.user-list', $resolver->resolve(UserList::class));
+        Livewire::component('synauth-backend.user-form', $resolver->resolve(UserForm::class));
+        Livewire::component('synauth-backend.activity-log-viewer', $resolver->resolve(ActivityLogViewer::class));
+        Livewire::component('synauth-backend.blocked-logins-list', $resolver->resolve(BlockedLoginsList::class));
+        Livewire::component('synauth-backend.api-user-list', $resolver->resolve(ApiUserList::class));
+        Livewire::component('synauth-backend.api-user-form', $resolver->resolve(ApiUserForm::class));
 
         // Profile management components
-        Livewire::component('synauth::profile.edit-profile', $resolver->resolve(EditProfile::class));
-        Livewire::component('synauth::profile.security', $resolver->resolve(Security::class));
-        Livewire::component('synauth::profile.activity-log', $resolver->resolve(ActivityLog::class));
+        Livewire::component('synauth-profile.edit-profile', $resolver->resolve(EditProfile::class));
+        Livewire::component('synauth-profile.security', $resolver->resolve(Security::class));
+        Livewire::component('synauth-profile.activity-log', $resolver->resolve(ActivityLog::class));
 
         // Settings
-        Livewire::component('synauth::backend.settings', $resolver->resolve(Settings::class));
+        Livewire::component('synauth-backend.settings', $resolver->resolve(Settings::class));
     }
 
     protected function registerLaravelComponents()
     {
-        Blade::component('synauth-recaptcha-widget', RecaptchaWidget::class);
+        // Use app('blade.compiler') directly instead of Blade facade to avoid
+        // stale facade instance issue in Livewire v4 where the facade root
+        // and the container-resolved BladeCompiler are different instances.
+        app('blade.compiler')->component(RecaptchaWidget::class, 'synauth-recaptcha-widget');
     }
 
     /**
@@ -217,8 +222,10 @@ class SynAuthServiceProvider extends ServiceProvider
      */
     protected function registerBladeDirectives(): void
     {
+        $blade = app('blade.compiler');
+
         // @canAccess('module.feature', 'action')
-        Blade::if('canAccess', function ($permission) {
+        $blade->if('canAccess', function ($permission) {
             if (! Auth::check()) {
                 return false;
             }
@@ -230,7 +237,7 @@ class SynAuthServiceProvider extends ServiceProvider
         });
 
         // @hasRole('role')
-        Blade::if('hasRole', function ($role) {
+        $blade->if('hasRole', function ($role) {
             if (! Auth::check()) {
                 return false;
             }
@@ -242,7 +249,7 @@ class SynAuthServiceProvider extends ServiceProvider
         });
 
         // @isDev - Check if user is dev/superuser
-        Blade::if('isDev', function () {
+        $blade->if('isDev', function () {
             if (! Auth::check()) {
                 return false;
             }
@@ -254,7 +261,7 @@ class SynAuthServiceProvider extends ServiceProvider
         });
 
         // @isActive - Check if user is active
-        Blade::if('isActive', function () {
+        $blade->if('isActive', function () {
             if (! Auth::check()) {
                 return false;
             }
@@ -266,7 +273,7 @@ class SynAuthServiceProvider extends ServiceProvider
         });
 
         // @isBanned - Check if user is banned
-        Blade::if('isBanned', function () {
+        $blade->if('isBanned', function () {
             if (! Auth::check()) {
                 return false;
             }
@@ -278,7 +285,7 @@ class SynAuthServiceProvider extends ServiceProvider
         });
 
         // @isBlocked - Check if user is temporarily blocked
-        Blade::if('isBlocked', function () {
+        $blade->if('isBlocked', function () {
             if (! Auth::check()) {
                 return false;
             }
@@ -290,7 +297,7 @@ class SynAuthServiceProvider extends ServiceProvider
         });
 
         // @emailVerified - Check if user's email is verified
-        Blade::if('emailVerified', function () {
+        $blade->if('emailVerified', function () {
             if (! Auth::check()) {
                 return false;
             }
@@ -302,7 +309,7 @@ class SynAuthServiceProvider extends ServiceProvider
         });
 
         // @has2FA - Check if user has 2FA enabled
-        Blade::if('has2FA', function () {
+        $blade->if('has2FA', function () {
             if (! Auth::check()) {
                 return false;
             }
