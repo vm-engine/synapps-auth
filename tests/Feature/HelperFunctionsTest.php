@@ -8,6 +8,8 @@ use VmEngine\SynAuth\Models\User;
 
 use function Pest\Laravel\actingAs;
 
+uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+
 beforeEach(function () {
     // Create roles
     $this->devRole = Role::factory()->create([

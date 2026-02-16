@@ -140,7 +140,7 @@
                         </thead>
                         <tbody>
                             @forelse ($this->users as $user)
-                                <tr>
+                                <tr wire:key="blocked-user-{{ $user->id }}">
                                     <td>
                                         <div class="flex items-center gap-3">
                                             <div class="shrink-0">

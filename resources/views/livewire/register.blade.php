@@ -164,8 +164,10 @@
                 \VmEngine\SynAuth\Livewire\Register::class,
             );
         @endphp
-        @foreach ($hooks as $hook)
-            {!! $hook($this) !!}
+        @foreach ($hooks as $hookIndex => $hook)
+            <div wire:key="register-hook-{{ $hookIndex }}">
+                {!! $hook($this) !!}
+            </div>
         @endforeach
 
         {{-- reCAPTCHA Widget --}}

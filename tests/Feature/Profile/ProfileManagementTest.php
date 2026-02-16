@@ -20,12 +20,17 @@ use VmEngine\SynAuth\Notifications\EmailChangeVerification;
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
+    // Set login credential mode to 'email' to avoid username validation issues
+    // with faker-generated usernames that contain dots
+    config(['synapps.auth.login_credential' => 'email']);
+
     // Create a test user
     $this->user = User::factory()->has(
         Role::factory()->state(['slug' => 'user', 'name' => 'User', 'level' => 10])
     )->create([
         'name' => 'John Doe',
         'email' => 'john@example.com',
+        'username' => 'johndoe',
         'password' => Hash::make('Password123!'),
         'two_factor_enabled' => false,
     ]);

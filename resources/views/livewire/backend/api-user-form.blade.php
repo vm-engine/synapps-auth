@@ -224,7 +224,7 @@
                                                             @if ($token->hasIpRestriction())
                                                                 <div class="flex flex-wrap gap-1">
                                                                     @foreach ($token->allowed_ips as $ip)
-                                                                        <span class="badge badge-sm bg-primary/10 text-primary">{{ $ip }}</span>
+                                                                        <span wire:key="token-{{ $token->id }}-ip-{{ $loop->index }}" class="badge badge-sm bg-primary/10 text-primary">{{ $ip }}</span>
                                                                     @endforeach
                                                                 </div>
                                                             @else
