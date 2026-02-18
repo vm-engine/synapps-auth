@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-02-18
+
+### Fixed
+- **Livewire v4 `@this` Migration**: Replaced all `@this` Blade directives (Livewire v2/v3) with `$wire` (Livewire v4) across all confirm dialog callbacks
+  - `user-list.blade.php`: Delete user `onConfirm`/`onCancel` callbacks now use `$wire.deleteUser()` and `$wire.cancelDelete()`
+  - `api-user-list.blade.php`: Delete API user callbacks now use `$wire.deleteUser()` and `$wire.cancelDelete()`
+  - `api-user-form.blade.php`: Revoke token callback now uses `$wire.revokeToken()`
+  - Changed `wire:click` to `@click` on confirm dialog trigger buttons for proper Alpine `$wire` context
+- **Toggler State Not Updating**: Fixed user status toggler not reflecting state change after clicking
+  - Added `unset($this->users)` to clear Livewire computed property cache after `toggleStatus`, `banUser`, `unbanUser`, and `deleteUser` operations
+  - Added user status to toggler `wire:key` (`wire:key="user-toggler-{{ $user->id }}-{{ $user->status }}"`) to force Alpine reinitialization on state change
+- **API Token Copy Button**: Fixed clipboard copy not working on non-HTTPS environments
+  - Added fallback from `navigator.clipboard.writeText()` to `document.execCommand('copy')` for HTTP contexts
+  - Replaced Alpine `x-data` token variable with server-rendered Blade output and hidden input for reliable copy source
+
 ## [2.0.0] - 2026-02-16
 
 ### Changed
@@ -849,6 +864,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Version History
 
+- **2.0.1** - Livewire v4 compatibility fixes (@this, toggler, clipboard)
 - **2.0.0** - Livewire v4 and Synapse v2.0 upgrade
 - **1.0.0** - First stable release with full feature set
 - **0.9.0** - Beta release for testing
@@ -900,7 +916,8 @@ For upgrade assistance or questions:
 - [Issue Tracker](https://github.com/vm-engine/synapps-auth/issues)
 - [Discussions](https://github.com/vm-engine/synapps-auth/discussions)
 
-[Unreleased]: https://github.com/vm-engine/synapps-auth/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/vm-engine/synapps-auth/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/vm-engine/synapps-auth/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/vm-engine/synapps-auth/compare/v1.3.1...v2.0.0
 [1.3.1]: https://github.com/vm-engine/synapps-auth/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/vm-engine/synapps-auth/compare/v1.2.11...v1.3.0

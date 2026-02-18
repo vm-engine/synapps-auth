@@ -178,7 +178,7 @@
                                             @elseif ($userService->canModifyUser(auth()->user(), $user) && !$user->isDev())
                                                 <x-synapse-toggler
                                                     title="{{ __('synauth::users.toggle_status') }}"
-                                                    wire:key="user-toggler-{{ $user->id }}"
+                                                    wire:key="user-toggler-{{ $user->id }}-{{ $user->status }}"
                                                     :id="'user-status-toggler-' . $user->id"
                                                     :inline="true"
                                                     :checked="$user->isActive()"
@@ -277,21 +277,23 @@
                                                 <button
                                                     class="btn-icon danger has-tooltip group"
                                                     type="button"
-                                                    wire:click="confirmDelete('{{ $user->delete_token }}');
-                                                    $dispatch('confirm-dialog', {
-                                                        title: '{{ __('synauth::users.delete_user_title') }}',
-                                                        message: '{{ __('synauth::users.delete_user_message', ['name' => $user?->name ?? '']) }}',
-                                                        confirmText: '{{ __('synauth::users.confirm_delete') }}',
-                                                        cancelText: '{{ __('synauth::users.cancel') }}',
-                                                        confirmColor: 'danger',
-                                                        icon: 'fa-solid fa-trash',
-                                                        onConfirm: () => {
-                                                            @this.deleteUser();
-                                                        },
-                                                        onCancel: () => {
-                                                            @this.cancelDelete();
-                                                        }
-                                                    })"
+                                                    @click="
+                                                        $wire.confirmDelete('{{ $user->delete_token }}');
+                                                        $dispatch('confirm-dialog', {
+                                                            title: '{{ __('synauth::users.delete_user_title') }}',
+                                                            message: '{{ __('synauth::users.delete_user_message', ['name' => $user?->name ?? '']) }}',
+                                                            confirmText: '{{ __('synauth::users.confirm_delete') }}',
+                                                            cancelText: '{{ __('synauth::users.cancel') }}',
+                                                            confirmColor: 'danger',
+                                                            icon: 'fa-solid fa-trash',
+                                                            onConfirm: () => {
+                                                                $wire.deleteUser();
+                                                            },
+                                                            onCancel: () => {
+                                                                $wire.cancelDelete();
+                                                            }
+                                                        });
+                                                    "
                                                 >
                                                     <span class="fa-solid fa-trash-can"></span>
                                                     <span class="tooltip">{{ __('synauth::users.delete') }}</span>
