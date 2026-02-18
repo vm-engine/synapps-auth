@@ -150,6 +150,8 @@ class UserList extends Component
             $success = $userService->toggleStatus($user, $actor);
 
             if ($success) {
+                unset($this->users);
+
                 $this->dispatch('notify', [
                     'variant' => 'success',
                     'title' => 'Success',
@@ -222,6 +224,8 @@ class UserList extends Component
             $success = $userService->ban($user, $actor, $this->banReason ?: null);
 
             if ($success) {
+                unset($this->users);
+
                 $this->dispatch('synapse-confirmed');
                 $this->dispatch('notify', [
                     'variant' => 'success',
@@ -262,6 +266,8 @@ class UserList extends Component
             $success = $userService->unban($user, $actor);
 
             if ($success) {
+                unset($this->users);
+
                 $this->dispatch('synapse-confirmed');
                 $this->dispatch('notify', [
                     'variant' => 'success',
@@ -344,6 +350,8 @@ class UserList extends Component
             $success = $userService->delete($user, $actor);
 
             if ($success) {
+                unset($this->users);
+
                 $this->dispatch('synapse-confirmed');
                 $this->dispatch('notify', [
                     'variant' => 'success',

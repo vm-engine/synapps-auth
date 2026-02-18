@@ -255,7 +255,7 @@
                                                     <button
                                                         class="btn-icon danger has-tooltip group"
                                                         type="button"
-                                                        wire:click="$dispatch('confirm-dialog', {
+                                                        @click="$dispatch('confirm-dialog', {
                                                             title: '{{ __('synauth::api_users.token.revoke_title') }}',
                                                             message: '{{ __('synauth::api_users.token.revoke_message', ['name' => $token->name]) }}',
                                                             confirmText: '{{ __('synauth::api_users.token.revoke_confirm') }}',
@@ -263,7 +263,7 @@
                                                             confirmColor: 'danger',
                                                             icon: 'fa-solid fa-key',
                                                             onConfirm: () => {
-                                                                @this.revokeToken({{ $token->id }});
+                                                                $wire.revokeToken({{ $token->id }});
                                                             }
                                                         })"
                                                     >
@@ -408,17 +408,33 @@
             @if ($generatedToken)
                 <div
                     class="mb-4"
-                    x-data="{ copied: false, token: @js($generatedToken) }"
+                    x-data="{ copied: false }"
                 >
                     <div class="bg-gray-100 dark:bg-gray-800 relative rounded-lg p-4 pr-12">
-                        <code
-                            class="break-all text-sm text-gray-800 dark:text-gray-200"
-                            x-text="token"
-                        ></code>
+                        <input
+                            class="sr-only"
+                            id="generated-token-value"
+                            type="text"
+                            value="{{ $generatedToken }}"
+                            readonly
+                        >
+                        <code class="break-all text-sm text-gray-800 dark:text-gray-200">{{ $generatedToken }}</code>
                         <button
                             class="absolute right-2 top-2 btn-icon primary"
                             type="button"
-                            @click="navigator.clipboard.writeText(token); copied = true; setTimeout(() => copied = false, 2000)"
+                            @click="
+                                const tokenInput = document.getElementById('generated-token-value');
+                                if (navigator.clipboard && navigator.clipboard.writeText) {
+                                    navigator.clipboard.writeText(tokenInput.value).then(() => { copied = true; setTimeout(() => copied = false, 2000); });
+                                } else {
+                                    tokenInput.classList.remove('sr-only');
+                                    tokenInput.select();
+                                    document.execCommand('copy');
+                                    tokenInput.classList.add('sr-only');
+                                    copied = true;
+                                    setTimeout(() => copied = false, 2000);
+                                }
+                            "
                         >
                             <span
                                 x-show="!copied"

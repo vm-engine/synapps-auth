@@ -179,21 +179,23 @@
                                                 <button
                                                     class="btn-icon danger has-tooltip group"
                                                     type="button"
-                                                    wire:click="confirmDelete('{{ $user->delete_token }}');
-                                                    $dispatch('confirm-dialog', {
-                                                        title: '{{ __('synauth::api_users.delete_title') }}',
-                                                        message: '{{ __('synauth::api_users.delete_message', ['name' => $user?->name ?? '']) }}',
-                                                        confirmText: '{{ __('synauth::api_users.confirm_delete') }}',
-                                                        cancelText: '{{ __('synauth::api_users.cancel') }}',
-                                                        confirmColor: 'danger',
-                                                        icon: 'fa-solid fa-trash',
-                                                        onConfirm: () => {
-                                                            @this.deleteUser();
-                                                        },
-                                                        onCancel: () => {
-                                                            @this.cancelDelete();
-                                                        }
-                                                    })"
+                                                    @click="
+                                                        $wire.confirmDelete('{{ $user->delete_token }}');
+                                                        $dispatch('confirm-dialog', {
+                                                            title: '{{ __('synauth::api_users.delete_title') }}',
+                                                            message: '{{ __('synauth::api_users.delete_message', ['name' => $user?->name ?? '']) }}',
+                                                            confirmText: '{{ __('synauth::api_users.confirm_delete') }}',
+                                                            cancelText: '{{ __('synauth::api_users.cancel') }}',
+                                                            confirmColor: 'danger',
+                                                            icon: 'fa-solid fa-trash',
+                                                            onConfirm: () => {
+                                                                $wire.deleteUser();
+                                                            },
+                                                            onCancel: () => {
+                                                                $wire.cancelDelete();
+                                                            }
+                                                        });
+                                                    "
                                                 >
                                                     <span class="fa-solid fa-trash-can"></span>
                                                     <span class="tooltip">{{ __('synauth::api_users.delete') }}</span>
