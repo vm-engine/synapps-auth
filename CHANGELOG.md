@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-02-19
+
+### Added
+- **`synauth:config` command**: New interactive artisan command to update the authentication configuration at any time, mirroring the install wizard flow. Includes all feature toggles, 2FA sub-options (Email OTP, TOTP, issuer name, backup codes count), login credential mode, username settings, security settings, session settings, and route prefixes. Supports `--no-prompts` flag to apply defaults without interaction.
+- **`SynAuthConfig` registered**: The `synauth:config` command is now registered in the service provider.
+
+### Fixed
+- **Username allows dots**: Updated all username regex defaults and inline validations in `synauth:install` and `synauth:dev-user` to allow the `.` character (`^[a-zA-Z0-9._-]+$`), matching `UsernameRule`.
+- **Stronger password validation in CLI commands**: `synauth:install` and `synauth:dev-user` now enforce the same password strength rules as the UserForm — minimum 8 characters, mixed case, at least one number, and at least one symbol.
+- **`SynAuthConfig` 2FA parity**: Config command now includes Email OTP and TOTP toggles, TOTP issuer name, and backup codes count prompts, fully matching the install wizard.
+- **Removed unused `Blade` facade import** from `SynAuthServiceProvider`.
+
 ## [2.0.1] - 2026-02-18
 
 ### Fixed

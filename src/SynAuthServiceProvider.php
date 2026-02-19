@@ -9,7 +9,6 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -18,6 +17,7 @@ use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Components\RecaptchaWidget;
 use VmEngine\SynAuth\Console\Commands\CleanExpiredTokensCommand;
+use VmEngine\SynAuth\Console\Commands\SynAuthConfig;
 use VmEngine\SynAuth\Console\Commands\SynAuthDevUser;
 use VmEngine\SynAuth\Console\Commands\SynAuthInstall;
 use VmEngine\SynAuth\Http\Middleware\Authenticate;
@@ -101,6 +101,7 @@ class SynAuthServiceProvider extends ServiceProvider
             SynAuthInstall::class,
             SynAuthDevUser::class,
             CleanExpiredTokensCommand::class,
+            SynAuthConfig::class,
         ]);
 
         // Override auth user model

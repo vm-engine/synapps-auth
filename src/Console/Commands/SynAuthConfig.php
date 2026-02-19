@@ -97,6 +97,38 @@ class SynAuthConfig extends Command
             default: $config['features']['two_factor'] ?? true,
         );
 
+        // Email OTP configuration
+        $config['features']['email_otp'] = $config['features']['two_factor'] ? confirm(
+            label: 'Enable Email OTP (code sent via email)?',
+            default: $config['features']['email_otp'] ?? true,
+            hint: 'Users receive verification codes via email'
+        ) : false;
+
+        // TOTP Authenticator configuration
+        $config['features']['totp'] = $config['features']['two_factor'] ? confirm(
+            label: 'Enable Authenticator App (TOTP)?',
+            default: $config['features']['totp'] ?? true,
+            hint: 'Users can use Google Authenticator, Authy, Microsoft Authenticator, etc.'
+        ) : false;
+
+        if ($config['features']['totp']) {
+            $config['two_factor']['totp']['issuer'] = text(
+                label: 'TOTP Issuer Name',
+                default: $config['two_factor']['totp']['issuer'] ?? config('app.name', 'My App'),
+                hint: 'Shown in authenticator apps next to the account'
+            );
+
+            $config['two_factor']['totp']['backup_codes_count'] = (int) text(
+                label: 'Number of backup codes to generate',
+                default: (string) ($config['two_factor']['totp']['backup_codes_count'] ?? 8),
+                validate: fn ($value) => is_numeric($value) && $value > 0 ? null : 'Must be a positive number',
+            );
+        }
+
+        // Sync enabled flags into two_factor section
+        $config['two_factor']['email_otp']['enabled'] = $config['features']['email_otp'];
+        $config['two_factor']['totp']['enabled'] = $config['features']['totp'];
+
         $config['features']['remember_me'] = confirm(
             label: 'Enable remember me?',
             default: $config['features']['remember_me'] ?? true,
@@ -138,7 +170,7 @@ class SynAuthConfig extends Command
 
             $config['username']['pattern'] = text(
                 label: 'Username validation pattern (regex)',
-                default: $config['username']['pattern'] ?? '^[a-zA-Z0-9_-]+$',
+                default: $config['username']['pattern'] ?? '^[a-zA-Z0-9._-]+$',
                 hint: 'Regex pattern for valid usernames',
             );
 
@@ -237,7 +269,7 @@ class SynAuthConfig extends Command
             'username' => [
                 'min_length' => 3,
                 'max_length' => 20,
-                'pattern' => '^[a-zA-Z0-9_-]+$',
+                'pattern' => '^[a-zA-Z0-9._-]+$',
                 'case_sensitive' => false,
             ],
             'features' => [
@@ -245,8 +277,22 @@ class SynAuthConfig extends Command
                 'email_verification' => true,
                 'auto_login_after_registration' => false,
                 'two_factor' => true,
+                'email_otp' => true,
+                'totp' => true,
                 'remember_me' => true,
                 'password_reset' => true,
+            ],
+            'two_factor' => [
+                'email_otp' => [
+                    'enabled' => true,
+                ],
+                'totp' => [
+                    'enabled' => true,
+                    'issuer' => 'My App',
+                    'window' => 1,
+                    'backup_codes_count' => 8,
+                    'backup_code_length' => 8,
+                ],
             ],
             'security' => [
                 'max_login_attempts' => 5,

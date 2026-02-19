@@ -64,15 +64,30 @@ class SynAuthDevUser extends Command
             label: 'Dev user username',
             default: 'vmdev',
             required: true,
-            validate: fn ($value) => preg_match('/^[a-zA-Z0-9_-]+$/', $value) && strlen($value) >= 3
+            validate: fn ($value) => preg_match('/^[a-zA-Z0-9._-]+$/', $value) && strlen($value) >= 3
                 ? null
-                : 'Username must be at least 3 characters and contain only letters, numbers, underscores, and dashes',
+                : 'Username must be at least 3 characters and contain only letters, numbers, dots, underscores, and dashes',
         );
 
         $devPassword = password(
             label: 'Dev user password',
             required: true,
-            validate: fn ($value) => strlen($value) >= 8 ? null : 'Password must be at least 8 characters',
+            validate: function ($value) {
+                if (strlen($value) < 8) {
+                    return 'Password must be at least 8 characters';
+                }
+                if (! preg_match('/[A-Z]/', $value) || ! preg_match('/[a-z]/', $value)) {
+                    return 'Password must contain both uppercase and lowercase letters';
+                }
+                if (! preg_match('/[0-9]/', $value)) {
+                    return 'Password must contain at least one number';
+                }
+                if (! preg_match('/[^a-zA-Z0-9]/', $value)) {
+                    return 'Password must contain at least one symbol';
+                }
+
+                return null;
+            },
         );
 
         $this->components->info('Seeding');
