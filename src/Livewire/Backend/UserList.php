@@ -12,12 +12,14 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
+use VmEngine\Synapse\Traits\RemembersQueryParams;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\UserService;
 
 class UserList extends Component
 {
+    use RemembersQueryParams;
     use WithPagination;
 
     #[Url()]
@@ -54,6 +56,11 @@ class UserList extends Component
      * Cached actor's highest role for performance.
      */
     private ?Role $actorHighestRole = null;
+
+    protected function rememberedParams(): array
+    {
+        return ['search', 'filterRole', 'filterStatus', 'filterEmailVerified', 'filterBlocked', 'filter2FA', 'sortField', 'sortDirection'];
+    }
 
     public function mount(): void
     {
@@ -109,6 +116,7 @@ class UserList extends Component
     {
         $this->reset(['search', 'filterRole', 'filterStatus', 'filterEmailVerified', 'filterBlocked', 'filter2FA']);
         $this->resetPage();
+        $this->forgetRememberedParams();
     }
 
     public function toggleStatus(int $userId, UserService $userService): void

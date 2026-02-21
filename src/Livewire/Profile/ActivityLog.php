@@ -9,11 +9,13 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use VmEngine\Synapse\Traits\RemembersQueryParams;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
 
 class ActivityLog extends Component
 {
+    use RemembersQueryParams;
     use WithPagination;
 
     #[Url(as: 'search')]
@@ -30,6 +32,11 @@ class ActivityLog extends Component
 
     public int $perPage = 20;
 
+    protected function rememberedParams(): array
+    {
+        return ['searchTerm', 'actionFilter', 'dateFrom', 'dateTo'];
+    }
+
     /**
      * Clear all filters.
      */
@@ -37,6 +44,7 @@ class ActivityLog extends Component
     {
         $this->reset(['searchTerm', 'actionFilter', 'dateFrom', 'dateTo']);
         $this->resetPage();
+        $this->forgetRememberedParams();
     }
 
     /**

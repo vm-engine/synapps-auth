@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-02-20
+
+### Added
+- **Session-based query parameter persistence**: Added `RemembersQueryParams` trait from Synapse package to all 6 list/table components for automatic filter, search, sort, and pagination state restoration when navigating back via breadcrumbs or browser history
+  - `UserList`: Remembers search, role filter, status filter, email verified, blocked, 2FA, sort field/direction
+  - `RoleList`: Remembers search
+  - `ApiUserList`: Remembers search, role filter, status filter, sort field/direction
+  - `BlockedLoginsList`: Remembers search, status filter, sort field/direction
+  - `ActivityLogViewer`: Remembers search, user filter, module filter, action filter, date range, sort field/direction
+  - `Profile\ActivityLog`: Remembers search term, action filter, date range
+- All `clearFilters()` methods now call `forgetRememberedParams()` to clear session storage on filter reset
+
+### Fixed
+- **Password generator model binding**: Fixed `x-synapse-password-generator` in user form using incorrect `form.password` / `form.password_confirmation` model references (should be `password` / `password_confirmation` — no `$form` property exists on UserForm component)
+
+### Changed
+- **RoleList**: Migrated from legacy `protected $queryString` property to Livewire v4 `#[Url()]` attribute for consistency with other list components
+- Updated `vm-engine/synapse` dependency from `^2.0` to `^2.2` (for `RemembersQueryParams` trait support)
+- Removed redundant `php`, `laravel/framework`, and `livewire/livewire` requirements from `composer.json` (already required by `vm-engine/synapse`)
+
 ## [2.0.2] - 2026-02-19
 
 ### Added
@@ -876,6 +896,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Version History
 
+- **2.0.3** - Session-based query param persistence, password generator fix
+- **2.0.2** - synauth:config command, username dots, stronger password validation
 - **2.0.1** - Livewire v4 compatibility fixes (@this, toggler, clipboard)
 - **2.0.0** - Livewire v4 and Synapse v2.0 upgrade
 - **1.0.0** - First stable release with full feature set
@@ -928,7 +950,9 @@ For upgrade assistance or questions:
 - [Issue Tracker](https://github.com/vm-engine/synapps-auth/issues)
 - [Discussions](https://github.com/vm-engine/synapps-auth/discussions)
 
-[Unreleased]: https://github.com/vm-engine/synapps-auth/compare/v2.0.1...HEAD
+[Unreleased]: https://github.com/vm-engine/synapps-auth/compare/v2.0.3...HEAD
+[2.0.3]: https://github.com/vm-engine/synapps-auth/compare/v2.0.2...v2.0.3
+[2.0.2]: https://github.com/vm-engine/synapps-auth/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/vm-engine/synapps-auth/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/vm-engine/synapps-auth/compare/v1.3.1...v2.0.0
 [1.3.1]: https://github.com/vm-engine/synapps-auth/compare/v1.3.0...v1.3.1

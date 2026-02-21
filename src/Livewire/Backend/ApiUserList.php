@@ -12,12 +12,14 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
+use VmEngine\Synapse\Traits\RemembersQueryParams;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\UserService;
 
 class ApiUserList extends Component
 {
+    use RemembersQueryParams;
     use WithPagination;
 
     #[Url()]
@@ -36,6 +38,11 @@ class ApiUserList extends Component
     public $perPage = 15;
 
     public ?string $userToDelete = null;
+
+    protected function rememberedParams(): array
+    {
+        return ['search', 'filterRole', 'filterStatus', 'sortField', 'sortDirection'];
+    }
 
     public function mount(): void
     {
@@ -71,6 +78,7 @@ class ApiUserList extends Component
     {
         $this->reset(['search', 'filterRole', 'filterStatus']);
         $this->resetPage();
+        $this->forgetRememberedParams();
     }
 
     public function toggleStatus(int $userId, UserService $userService): void

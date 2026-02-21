@@ -5,18 +5,26 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
+use VmEngine\Synapse\Traits\RemembersQueryParams;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Services\RoleService;
 
 class RoleList extends Component
 {
+    use RemembersQueryParams;
+
+    #[Url()]
     public string $search = '';
 
     public ?string $roleToDelete = null;
 
-    protected $queryString = ['search'];
+    protected function rememberedParams(): array
+    {
+        return ['search'];
+    }
 
     public function mount(RoleService $roleService): void
     {

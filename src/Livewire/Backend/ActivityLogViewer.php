@@ -10,12 +10,14 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
+use VmEngine\Synapse\Traits\RemembersQueryParams;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
 use VmEngine\SynAuth\Services\UserService;
 
 class ActivityLogViewer extends Component
 {
+    use RemembersQueryParams;
     use WithPagination;
 
     #[Url()]
@@ -41,6 +43,11 @@ class ActivityLogViewer extends Component
     public $sortField = 'created_at';
 
     public $sortDirection = 'desc';
+
+    protected function rememberedParams(): array
+    {
+        return ['search', 'filterUser', 'filterModule', 'filterAction', 'dateFrom', 'dateTo', 'sortField', 'sortDirection'];
+    }
 
     public function mount(): void
     {
@@ -82,6 +89,7 @@ class ActivityLogViewer extends Component
         $this->dateFrom = now()->subDays(7)->format('Y-m-d');
         $this->dateTo = now()->format('Y-m-d');
         $this->resetPage();
+        $this->forgetRememberedParams();
     }
 
     public function exportCsv(): void

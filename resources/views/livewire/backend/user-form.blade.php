@@ -151,7 +151,7 @@
                         <label for="">Password Generator</label>
                         <x-synapse-password-generator
                             :length="12"
-                            :model="['form.password', 'form.password_confirmation']"
+                            :model="['password', 'password_confirmation']"
                         />
                     </div>
 

@@ -12,10 +12,12 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
+use VmEngine\Synapse\Traits\RemembersQueryParams;
 use VmEngine\SynAuth\Models\User;
 
 class BlockedLoginsList extends Component
 {
+    use RemembersQueryParams;
     use WithPagination;
 
     #[Url()]
@@ -29,6 +31,11 @@ class BlockedLoginsList extends Component
     public $sortDirection = 'desc';
 
     public $perPage = 15;
+
+    protected function rememberedParams(): array
+    {
+        return ['search', 'filterStatus', 'sortField', 'sortDirection'];
+    }
 
     public function mount(): void
     {
@@ -60,6 +67,7 @@ class BlockedLoginsList extends Component
     {
         $this->reset(['search', 'filterStatus']);
         $this->resetPage();
+        $this->forgetRememberedParams();
     }
 
     public function unblockUser(int $userId): void
