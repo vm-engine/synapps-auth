@@ -2,7 +2,7 @@
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Laravel](https://img.shields.io/badge/laravel-12.x-red.svg)
-![Livewire](https://img.shields.io/badge/livewire-3.x-purple.svg)
+![Livewire](https://img.shields.io/badge/livewire-4.x-purple.svg)
 
 Advanced authentication package for Laravel 12 applications built on the Synapse modular architecture. Provides comprehensive authentication, authorization, 2FA, ACL, and role-based permission management.
 
@@ -56,10 +56,17 @@ Advanced authentication package for Laravel 12 applications built on the Synapse
 - **API User Management**
   - Dedicated API user accounts for server-to-server authentication
   - Permanent bearer tokens (never expire, no login flow required)
-  - Token management UI (generate, revoke, list tokens)
-  - One-time plaintext token display with copy-to-clipboard
+  - Per-token IP whitelist with CIDR range support (e.g. `10.0.0.0/24`)
+  - Token management UI (generate, revoke, list tokens, edit allowed IPs)
+  - One-time plaintext token display with copy-to-clipboard (HTTP fallback included)
   - Reuses existing role/permission system for API users
   - Separate admin interface from regular users
+
+- **Session-Based State Persistence**
+  - All list/table components remember their search, filter, sort, and pagination state in the session via the `RemembersQueryParams` trait
+  - Navigating back from a detail view (breadcrumb, browser back, direct link) restores previous state automatically
+  - URL query parameters always take precedence, so shared/bookmarked URLs continue to work correctly
+  - `clearFilters()` methods call `forgetRememberedParams()` to fully reset session state
 
 - **Role Management**
   - Full CRUD operations for roles with Livewire components
@@ -90,8 +97,8 @@ Advanced authentication package for Laravel 12 applications built on the Synapse
 
 - PHP 8.2 or higher
 - Laravel 12.x
-- Livewire 3.x
-- vm-engine/synapse ^1.0
+- Livewire 4.x
+- vm-engine/synapse ^2.0
 
 ## Installation
 
@@ -366,6 +373,17 @@ You can manually edit `synapps/config/auth.json` to change settings. After editi
 ```bash
 php artisan config:clear
 ```
+
+Alternatively, use the interactive `synauth:config` command to update any configuration option at any time (same wizard as the install command, but non-destructive):
+
+```bash
+php artisan synauth:config
+
+# Apply all defaults without prompts
+php artisan synauth:config --no-prompts
+```
+
+The command covers all configuration sections: feature toggles, 2FA options (Email OTP, TOTP, issuer name, backup codes), login credential mode, username settings, security settings, session settings, and route prefixes.
 
 ## Usage
 
@@ -643,17 +661,14 @@ VmEngine\SynAuth\Models\UserActivity
 ### Running Tests
 
 ```bash
-# Run all tests
-./vendor/bin/pest vendor/vm-engine/synapps-auth/tests
+# Run all package tests (from Laravel project root)
+php vendor/bin/pest packages/synapps-auth/tests
 
-# Run feature tests
-./vendor/bin/pest vendor/vm-engine/synapps-auth/tests/Feature
-
-# Run browser tests
-./vendor/bin/pest vendor/vm-engine/synapps-auth/tests/Browser
+# Run feature tests only
+php vendor/bin/pest packages/synapps-auth/tests/Feature
 
 # Run specific test
-./vendor/bin/pest --filter=test_user_can_login
+php vendor/bin/pest --filter=test_user_can_login
 ```
 
 ### Example Tests
