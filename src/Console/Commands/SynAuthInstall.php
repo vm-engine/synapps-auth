@@ -37,9 +37,17 @@ class SynAuthInstall extends Command
 
         // Check if synapps directory exists
         if (! is_dir(synapps_path())) {
-            $this->components->error('SynApps directory not found. Please run `php artisan synapse:setup` first.');
+            $this->components->error('SynApps directory not found. Please run '
+                .'`php artisan synapse:setup` first.');
 
             return 1;
+        }
+
+        if (file_exists(synapps_path('config/auth.json'))) {
+            $this->components->error('auth.json file already exists. Run '
+                .'`synauth:config` to update configuration or delete the '
+                .'existing file to run installation again. Run '
+                .'`synauth:dev-user` to create a dev user.');
         }
 
         // Create config directory if it doesn't exist
@@ -47,10 +55,6 @@ class SynAuthInstall extends Command
         if (! File::exists($configPath)) {
             File::makeDirectory($configPath, 0755, true);
         }
-
-        $devUserCount = User::whereHas('roles', function ($query) {
-            $query->where('slug', 'dev');
-        })->count();
 
         // Gather configuration
         $this->components->info('Configuration');
@@ -240,53 +244,51 @@ class SynAuthInstall extends Command
         $devUsername = null;
         $devPassword = null;
 
-        if ($devUserCount === 0) {
-            $this->newLine();
-            $this->components->info('Dev User Setup');
-            $this->newLine();
+        $this->newLine();
+        $this->components->info('Dev User Setup');
+        $this->newLine();
 
-            $devName = text(
-                label: 'Dev user name',
-                default: 'Developer',
-                required: true,
-            );
+        $devName = text(
+            label: 'Dev user name',
+            default: 'Developer',
+            required: true,
+        );
 
-            $devEmail = text(
-                label: 'Dev user email',
-                required: true,
-                validate: fn ($value) => filter_var($value, FILTER_VALIDATE_EMAIL) ? null : 'Invalid email address',
-            );
+        $devEmail = text(
+            label: 'Dev user email',
+            required: true,
+            validate: fn ($value) => filter_var($value, FILTER_VALIDATE_EMAIL) ? null : 'Invalid email address',
+        );
 
-            $devUsername = text(
-                label: 'Dev user username',
-                default: 'vmdev',
-                required: true,
-                validate: fn ($value) => preg_match('/^[a-zA-Z0-9._-]+$/', $value) && strlen($value) >= 3
-                    ? null
-                    : 'Username must be at least 3 characters and contain only letters, numbers, dots, underscores, and dashes',
-            );
+        $devUsername = text(
+            label: 'Dev user username',
+            default: 'vmdev',
+            required: true,
+            validate: fn ($value) => preg_match('/^[a-zA-Z0-9._-]+$/', $value) && strlen($value) >= 3
+                ? null
+                : 'Username must be at least 3 characters and contain only letters, numbers, dots, underscores, and dashes',
+        );
 
-            $devPassword = password(
-                label: 'Dev user password',
-                required: true,
-                validate: function ($value) {
-                    if (strlen($value) < 8) {
-                        return 'Password must be at least 8 characters';
-                    }
-                    if (! preg_match('/[A-Z]/', $value) || ! preg_match('/[a-z]/', $value)) {
-                        return 'Password must contain both uppercase and lowercase letters';
-                    }
-                    if (! preg_match('/[0-9]/', $value)) {
-                        return 'Password must contain at least one number';
-                    }
-                    if (! preg_match('/[^a-zA-Z0-9]/', $value)) {
-                        return 'Password must contain at least one symbol';
-                    }
+        $devPassword = password(
+            label: 'Dev user password',
+            required: true,
+            validate: function ($value) {
+                if (strlen($value) < 8) {
+                    return 'Password must be at least 8 characters';
+                }
+                if (! preg_match('/[A-Z]/', $value) || ! preg_match('/[a-z]/', $value)) {
+                    return 'Password must contain both uppercase and lowercase letters';
+                }
+                if (! preg_match('/[0-9]/', $value)) {
+                    return 'Password must contain at least one number';
+                }
+                if (! preg_match('/[^a-zA-Z0-9]/', $value)) {
+                    return 'Password must contain at least one symbol';
+                }
 
-                    return null;
-                },
-            );
-        }
+                return null;
+            },
+        );
 
         // Run migrations
         $this->newLine();
@@ -304,7 +306,7 @@ class SynAuthInstall extends Command
             '--force' => true,
         ]);
 
-        if ($devUserCount === 0 && $devEmail !== null) {
+        if ($devUsername !== null && $devEmail !== null) {
             // Create dev user
             $this->components->info('Creating dev user...');
 
@@ -387,7 +389,7 @@ class SynAuthInstall extends Command
 
         $this->components->info('Next steps:');
         $this->line('  • Run: php artisan synapse:discover');
-        if ($devUserCount === 0 && $devEmail !== null) {
+        if ($devUsername !== null && $devEmail !== null) {
             $this->line('  • Dev user: '.$devEmail);
         }
         $this->newLine();
