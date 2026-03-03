@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.4] - 2026-03-03
+
 ### Added
 - **`synauth:install` — existing config guard**: Added check at startup for existing `synapps/config/auth.json`; shows an error with guidance to run `synauth:config`, delete the file, or use `synauth:dev-user` instead of proceeding with installation
 
@@ -14,7 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`synauth:install` — dev user setup**: Dev user setup is now always prompted during installation regardless of whether a dev user already exists (removed the `$devUserCount` pre-check)
 
 ### Fixed
-- **`synauth:install` — dev user creation condition**: Fixed condition that gates dev user creation and "Dev user" next-step output to use `$devUsername !== null` instead of the now-removed `$devUserCount === 0` check
+- **`synauth:install` — dev user creation condition**: Fixed redundant null checks (`!== null`) on string-typed variables `$devUsername` and `$devEmail` (from `text()` which always returns `string`); now correctly checks for non-empty string (`!== ''`)
+- **Dark mode — filter button styles**: Fixed filter button appearance in `api-user-list` and `user-list` components; added `dark:bg-surface-700 dark:text-gray-300 dark:border-surface-600` classes for proper dark mode rendering
 
 ## [2.0.3] - 2026-02-20
 

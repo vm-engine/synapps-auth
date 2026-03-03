@@ -306,7 +306,7 @@ class SynAuthInstall extends Command
             '--force' => true,
         ]);
 
-        if ($devUsername !== null && $devEmail !== null) {
+        if ($devUsername !== '' && $devEmail !== '') {
             // Create dev user
             $this->components->info('Creating dev user...');
 
@@ -389,7 +389,7 @@ class SynAuthInstall extends Command
 
         $this->components->info('Next steps:');
         $this->line('  • Run: php artisan synapse:discover');
-        if ($devUsername !== null && $devEmail !== null) {
+        if ($devUsername !== '' && $devEmail !== '') {
             $this->line('  • Dev user: '.$devEmail);
         }
         $this->newLine();

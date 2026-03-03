@@ -28,7 +28,7 @@
                     @endif
                     <div class="input-group">
                         <button
-                            class="input-group-item right btn mr-[2px] rounded-lg bg-white"
+                            class="input-group-item right btn mr-[2px] rounded-lg bg-white dark:bg-surface-700 dark:text-gray-300 dark:border-surface-600"
                             type="button"
                             title="{{ __('synauth::users.advanced_filter') }}"
                             @click="drawerOpen = true"
