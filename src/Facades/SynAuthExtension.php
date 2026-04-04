@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Facades;
 
 use Illuminate\Support\Facades\Facade;
+use VmEngine\SynAuth\Services\ExtensionManager;
 
 /**
  * SynAuth Extension Facade
@@ -27,7 +28,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static string|null getComponentOverride(string $original)
  * @method static bool hasField(string $field)
  *
- * @see \VmEngine\SynAuth\Services\ExtensionManager
+ * @see ExtensionManager
  */
 class SynAuthExtension extends Facade
 {

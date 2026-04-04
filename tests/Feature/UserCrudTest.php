@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Livewire\Backend\UserForm;
@@ -11,7 +12,7 @@ use VmEngine\SynAuth\Models\RolePermission;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
 
-uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function () {
     // Create dev role (level 0)
@@ -722,7 +723,7 @@ test('users cannot assign roles higher than their own level', function () {
             ->set('roles', [$this->devRole->id]) // Trying to assign dev role
             ->set('status', User::STATUS_ACTIVE)
             ->call('save');
-    } catch (\Exception $e) {
+    } catch (Exception $e) {
         // Expected - might fail or redirect
     }
 

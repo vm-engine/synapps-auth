@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.5] - 2026-04-04
+
+### Fixed
+- **Role permissions UI — `getModuleFeatures` ordering**: Rewrote `getModuleFeatures()` JavaScript function to derive feature/sub-feature order from `moduleAcl` structure (passed from Blade) instead of filtering raw permission keys. This ensures features and sub-features are listed in the canonical order defined in each module's `module.json`, rather than in arbitrary key order. Added `moduleAcl: @js($moduleAcl)` to the Alpine.js `x-data` block to expose the structured ACL definition to the frontend.
+- **Role permissions UI — header flex width**: Added `w-full` to the module card header flex container so the expand/collapse controls stretch correctly across the full width.
+- **Test isolation — API permission middleware tests**: Fixed 4 failing tests in `PermissionTest.php` caused by the `synfallback` catch-all route (`/{path}` with `->where('path', '.*')`) being registered before dynamically registered test routes and intercepting GET requests. Solution: mark the fallback route as `isFallback = true` in `beforeEach` so the router evaluates it last, after all explicit routes.
+
+### Changed
+- **Code formatting**: Applied Pint formatting fixes (import ordering, operator spacing, braces style) across `src/`, `database/factories/`, and `tests/` files.
+
 ## [2.0.4] - 2026-03-03
 
 ### Added

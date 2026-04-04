@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
@@ -13,7 +14,7 @@ use VmEngine\SynAuth\Models\RolePermission;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
 
-uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function () {
     // Disable 2FA and email verification for basic login tests

@@ -12,6 +12,7 @@ use VmEngine\Synapse\Services\Helper\Breadcrumbs;
 use VmEngine\SynAuth\Facades\SynAuthExtension;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Rules\UsernameRule;
 use VmEngine\SynAuth\Services\UserService;
 use VmEngine\SynAuth\Traits\HasExtensibleProperties;
 
@@ -66,7 +67,7 @@ class UserForm extends Component
             $rules['username'] = [
                 'required',
                 'string',
-                new \VmEngine\SynAuth\Rules\UsernameRule,
+                new UsernameRule,
                 'unique:users,username'.($this->userId ? ','.$this->userId : ''),
             ];
         }

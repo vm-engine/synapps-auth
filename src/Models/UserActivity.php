@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use VmEngine\SynAuth\Database\Factories\UserActivityFactory;
 
 class UserActivity extends Model
 {
@@ -16,9 +17,9 @@ class UserActivity extends Model
     /**
      * Create a new factory instance for the model.
      */
-    protected static function newFactory(): \VmEngine\SynAuth\Database\Factories\UserActivityFactory
+    protected static function newFactory(): UserActivityFactory
     {
-        return \VmEngine\SynAuth\Database\Factories\UserActivityFactory::new();
+        return UserActivityFactory::new();
     }
 
     /**

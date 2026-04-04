@@ -5,18 +5,19 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use VmEngine\SynAuth\Models\Role;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\VmEngine\SynAuth\Models\Role>
+ * @extends Factory<Role>
  */
 class RoleFactory extends Factory
 {
     /**
      * The name of the factory's corresponding model.
      *
-     * @var class-string<\Illuminate\Database\Eloquent\Model>
+     * @var class-string<Model>
      */
     protected $model = Role::class;
 

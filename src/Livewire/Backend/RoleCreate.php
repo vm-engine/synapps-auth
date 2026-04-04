@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
 use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\RoleService;
 
 class RoleCreate extends Component
@@ -42,7 +43,7 @@ class RoleCreate extends Component
     public function mount(RoleService $roleService): void
     {
         // Check permission
-        /** @var \VmEngine\SynAuth\Models\User|null $user */
+        /** @var User|null $user */
         $user = Auth::user();
         if (! $roleService->canManage($user)) {
             session()->flash('error', __('synauth::roles.messages.no_permission_create'));
@@ -55,7 +56,7 @@ class RoleCreate extends Component
         $this->validate();
 
         try {
-            /** @var \VmEngine\SynAuth\Models\Role $role */
+            /** @var Role $role */
             $role = Role::create([
                 'name' => $this->name,
                 'slug' => $this->slug,
@@ -66,7 +67,7 @@ class RoleCreate extends Component
 
             // If role is based on another, copy its permissions
             if ($this->based_on_id) {
-                /** @var \VmEngine\SynAuth\Models\Role|null $parentRole */
+                /** @var Role|null $parentRole */
                 $parentRole = Role::find($this->based_on_id);
                 if ($parentRole) {
                     $permissions = $parentRole->permissions()->get();

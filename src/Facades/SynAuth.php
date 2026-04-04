@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Facades;
 
 use Illuminate\Support\Facades\Facade;
+use VmEngine\SynAuth\Services\AuthService;
 
 /**
  * @method static array login(array $credentials)
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static bool resetPassword(array $data)
  * @method static void logActivity(int $userId, string $action, string $description, string $feature = 'authentication', string $module = 'auth')
  *
- * @see \VmEngine\SynAuth\Services\AuthService
+ * @see AuthService
  */
 class SynAuth extends Facade
 {

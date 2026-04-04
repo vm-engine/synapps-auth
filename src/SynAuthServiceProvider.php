@@ -20,6 +20,9 @@ use VmEngine\SynAuth\Console\Commands\CleanExpiredTokensCommand;
 use VmEngine\SynAuth\Console\Commands\SynAuthConfig;
 use VmEngine\SynAuth\Console\Commands\SynAuthDevUser;
 use VmEngine\SynAuth\Console\Commands\SynAuthInstall;
+use VmEngine\SynAuth\Http\Middleware\Api\CheckPermission;
+use VmEngine\SynAuth\Http\Middleware\Api\CheckRole;
+use VmEngine\SynAuth\Http\Middleware\Api\CheckTokenExpiry;
 use VmEngine\SynAuth\Http\Middleware\Authenticate;
 use VmEngine\SynAuth\Http\Middleware\HasRole;
 use VmEngine\SynAuth\Http\Middleware\Permission;
@@ -44,6 +47,7 @@ use VmEngine\SynAuth\Livewire\ResetPassword;
 use VmEngine\SynAuth\Livewire\TwoFactorSettings;
 use VmEngine\SynAuth\Livewire\VerifyEmail;
 use VmEngine\SynAuth\Models\ApiToken;
+use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Services\ComponentResolver;
 use VmEngine\SynAuth\Services\ExtensionManager;
@@ -106,7 +110,7 @@ class SynAuthServiceProvider extends ServiceProvider
 
         // Override auth user model
         config([
-            'auth.providers.users.model' => \VmEngine\SynAuth\Models\User::class,
+            'auth.providers.users.model' => User::class,
         ]);
 
         // Register SynAuth facade
@@ -182,10 +186,10 @@ class SynAuthServiceProvider extends ServiceProvider
         $router->aliasMiddleware('has-role', HasRole::class);
 
         // Register API middleware
-        $router->aliasMiddleware('api.auth', \VmEngine\SynAuth\Http\Middleware\Api\Authenticate::class);
-        $router->aliasMiddleware('api.permission', \VmEngine\SynAuth\Http\Middleware\Api\CheckPermission::class);
-        $router->aliasMiddleware('api.role', \VmEngine\SynAuth\Http\Middleware\Api\CheckRole::class);
-        $router->aliasMiddleware('api.token.expiry', \VmEngine\SynAuth\Http\Middleware\Api\CheckTokenExpiry::class);
+        $router->aliasMiddleware('api.auth', Http\Middleware\Api\Authenticate::class);
+        $router->aliasMiddleware('api.permission', CheckPermission::class);
+        $router->aliasMiddleware('api.role', CheckRole::class);
+        $router->aliasMiddleware('api.token.expiry', CheckTokenExpiry::class);
     }
 
     protected function registerRoutes()
@@ -231,7 +235,7 @@ class SynAuthServiceProvider extends ServiceProvider
                 return false;
             }
 
-            /** @var \VmEngine\SynAuth\Models\User $user */
+            /** @var User $user */
             $user = Auth::user();
 
             return $user->can($permission);
@@ -243,7 +247,7 @@ class SynAuthServiceProvider extends ServiceProvider
                 return false;
             }
 
-            /** @var \VmEngine\SynAuth\Models\User $user */
+            /** @var User $user */
             $user = Auth::user();
 
             return $user->hasRole($role);
@@ -255,7 +259,7 @@ class SynAuthServiceProvider extends ServiceProvider
                 return false;
             }
 
-            /** @var \VmEngine\SynAuth\Models\User $user */
+            /** @var User $user */
             $user = Auth::user();
 
             return $user->isDev();
@@ -267,7 +271,7 @@ class SynAuthServiceProvider extends ServiceProvider
                 return false;
             }
 
-            /** @var \VmEngine\SynAuth\Models\User $user */
+            /** @var User $user */
             $user = Auth::user();
 
             return $user->isActive();
@@ -279,7 +283,7 @@ class SynAuthServiceProvider extends ServiceProvider
                 return false;
             }
 
-            /** @var \VmEngine\SynAuth\Models\User $user */
+            /** @var User $user */
             $user = Auth::user();
 
             return $user->isBanned();
@@ -291,7 +295,7 @@ class SynAuthServiceProvider extends ServiceProvider
                 return false;
             }
 
-            /** @var \VmEngine\SynAuth\Models\User $user */
+            /** @var User $user */
             $user = Auth::user();
 
             return $user->isBlocked();
@@ -303,7 +307,7 @@ class SynAuthServiceProvider extends ServiceProvider
                 return false;
             }
 
-            /** @var \VmEngine\SynAuth\Models\User $user */
+            /** @var User $user */
             $user = Auth::user();
 
             return $user->hasVerifiedEmail();
@@ -315,7 +319,7 @@ class SynAuthServiceProvider extends ServiceProvider
                 return false;
             }
 
-            /** @var \VmEngine\SynAuth\Models\User $user */
+            /** @var User $user */
             $user = Auth::user();
 
             return $user->two_factor_enabled;

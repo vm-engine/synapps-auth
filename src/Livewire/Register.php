@@ -7,9 +7,11 @@ namespace VmEngine\SynAuth\Livewire;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use VmEngine\SynAuth\Facades\SynAuthExtension;
 use VmEngine\SynAuth\Rules\RecaptchaRule;
+use VmEngine\SynAuth\Rules\UsernameRule;
 use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Services\RecaptchaService;
 use VmEngine\SynAuth\Traits\HasExtensibleProperties;
@@ -75,7 +77,7 @@ class Register extends Component
             $rules['username'] = [
                 'required',
                 'string',
-                new \VmEngine\SynAuth\Rules\UsernameRule,
+                new UsernameRule,
                 'unique:users,username',
             ];
         }
@@ -98,7 +100,7 @@ class Register extends Component
 
         try {
             $this->validate($rules, $messages);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             // Reset reCAPTCHA widget on validation failure (token was consumed by validation)
             if ($isRecaptchaEnabled) {
                 $this->recaptchaToken = '';

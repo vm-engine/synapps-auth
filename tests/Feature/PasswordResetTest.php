@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Livewire\ForgotPassword;
 use VmEngine\SynAuth\Livewire\ResetPassword;
@@ -12,7 +14,7 @@ use VmEngine\SynAuth\Models\PasswordResetToken;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Notifications\ResetPassword as ResetPasswordNotification;
 
-uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function () {
     // Configure for testing
@@ -83,7 +85,7 @@ test('password reset request requires email', function () {
 
 test('reset password page can be rendered with valid token', function () {
     // Create a reset token
-    $token = \Illuminate\Support\Str::random(64);
+    $token = Str::random(64);
     PasswordResetToken::create([
         'email' => 'test@example.com',
         'token' => Hash::make($token),
@@ -101,7 +103,7 @@ test('reset password page can be rendered with valid token', function () {
 
 test('users can reset password with valid token', function () {
     // Create a reset token
-    $token = \Illuminate\Support\Str::random(64);
+    $token = Str::random(64);
     PasswordResetToken::create([
         'email' => 'test@example.com',
         'token' => Hash::make($token),
@@ -139,7 +141,7 @@ test('password reset fails with invalid token', function () {
 
 test('password reset fails with expired token', function () {
     // Create an expired token (older than 60 minutes)
-    $token = \Illuminate\Support\Str::random(64);
+    $token = Str::random(64);
     PasswordResetToken::create([
         'email' => 'test@example.com',
         'token' => Hash::make($token),
@@ -160,7 +162,7 @@ test('password reset fails with expired token', function () {
 });
 
 test('password reset validates password requirements', function () {
-    $token = \Illuminate\Support\Str::random(64);
+    $token = Str::random(64);
     PasswordResetToken::create([
         'email' => 'test@example.com',
         'token' => Hash::make($token),
@@ -179,7 +181,7 @@ test('password reset validates password requirements', function () {
 });
 
 test('password reset requires password confirmation to match', function () {
-    $token = \Illuminate\Support\Str::random(64);
+    $token = Str::random(64);
     PasswordResetToken::create([
         'email' => 'test@example.com',
         'token' => Hash::make($token),
@@ -200,7 +202,7 @@ test('password reset clears failed login attempts', function () {
     // Set failed login attempts
     $this->user->update(['failed_login_attempts' => 3]);
 
-    $token = \Illuminate\Support\Str::random(64);
+    $token = Str::random(64);
     PasswordResetToken::create([
         'email' => 'test@example.com',
         'token' => Hash::make($token),
@@ -224,7 +226,7 @@ test('password reset unblocks blocked user', function () {
     // Block the user
     $this->user->block(30);
 
-    $token = \Illuminate\Support\Str::random(64);
+    $token = Str::random(64);
     PasswordResetToken::create([
         'email' => 'test@example.com',
         'token' => Hash::make($token),

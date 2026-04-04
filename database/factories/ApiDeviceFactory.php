@@ -5,19 +5,20 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use VmEngine\SynAuth\Models\ApiDevice;
 use VmEngine\SynAuth\Models\User;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\VmEngine\SynAuth\Models\ApiDevice>
+ * @extends Factory<ApiDevice>
  */
 class ApiDeviceFactory extends Factory
 {
     /**
      * The name of the factory's corresponding model.
      *
-     * @var class-string<\Illuminate\Database\Eloquent\Model>
+     * @var class-string<Model>
      */
     protected $model = ApiDevice::class;
 

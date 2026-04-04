@@ -5,18 +5,19 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Model;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\VmEngine\SynAuth\Models\UserActivity>
+ * @extends Factory<UserActivity>
  */
 class UserActivityFactory extends Factory
 {
     /**
      * The name of the factory's corresponding model.
      *
-     * @var class-string<\Illuminate\Database\Eloquent\Model>
+     * @var class-string<Model>
      */
     protected $model = UserActivity::class;
 

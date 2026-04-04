@@ -5,18 +5,19 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Model;
 use VmEngine\SynAuth\Models\LoginAttempt;
 use VmEngine\SynAuth\Models\User;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\VmEngine\SynAuth\Models\LoginAttempt>
+ * @extends Factory<LoginAttempt>
  */
 class LoginAttemptFactory extends Factory
 {
     /**
      * The name of the factory's corresponding model.
      *
-     * @var class-string<\Illuminate\Database\Eloquent\Model>
+     * @var class-string<Model>
      */
     protected $model = LoginAttempt::class;
 

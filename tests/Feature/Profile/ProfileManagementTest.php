@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -17,7 +19,7 @@ use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
 use VmEngine\SynAuth\Notifications\EmailChangeVerification;
 
-uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function () {
     // Set login credential mode to 'email' to avoid username validation issues
@@ -551,7 +553,7 @@ test('user can access activity log page', function () {
     $component = Livewire::test(ActivityLog::class);
 
     $component->assertStatus(200);
-    expect($component->get('activities'))->toBeInstanceOf(\Illuminate\Pagination\LengthAwarePaginator::class);
+    expect($component->get('activities'))->toBeInstanceOf(LengthAwarePaginator::class);
 });
 
 test('activity log displays only current users activities', function () {

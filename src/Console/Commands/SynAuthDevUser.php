@@ -98,7 +98,7 @@ class SynAuthDevUser extends Command
         // Create dev user
         $this->components->info('Creating dev user...');
 
-        /** @var \VmEngine\SynAuth\Models\User $devUser */
+        /** @var User $devUser */
         $devUser = User::create([
             'name' => $devName,
             'email' => $devEmail,
@@ -109,7 +109,7 @@ class SynAuthDevUser extends Command
         $devUser->save();
 
         // Assign dev role
-        /** @var \VmEngine\SynAuth\Models\Role|null $devRole */
+        /** @var Role|null $devRole */
         $devRole = Role::where('slug', 'dev')->first();
         if ($devRole) {
             $devUser->roles()->attach($devRole->id);

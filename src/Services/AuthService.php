@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Traits\Macroable;
 use VmEngine\SynAuth\Models\LoginAttempt;
 use VmEngine\SynAuth\Models\PasswordResetToken;
+use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
 use VmEngine\SynAuth\Notifications\ResetPassword;
@@ -265,7 +266,7 @@ class AuthService
         $user = User::create($userData);
 
         // Assign default 'user' role
-        $userRole = \VmEngine\SynAuth\Models\Role::where('slug', 'user')->first();
+        $userRole = Role::where('slug', 'user')->first();
         if ($userRole) {
             $user->roles()->attach($userRole);
         }

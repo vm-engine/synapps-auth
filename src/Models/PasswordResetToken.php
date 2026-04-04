@@ -7,9 +7,11 @@ namespace VmEngine\SynAuth\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Hash;
 
 /**
- * @property \Illuminate\Support\Carbon $created_at
+ * @property Carbon $created_at
  */
 class PasswordResetToken extends Model
 {
@@ -121,7 +123,7 @@ class PasswordResetToken extends Model
         }
 
         // Verify token hash matches
-        if (! \Illuminate\Support\Facades\Hash::check($token, $record->token)) {
+        if (! Hash::check($token, $record->token)) {
             return null;
         }
 

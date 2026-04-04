@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use VmEngine\SynAuth\Models\ApiDevice;
 use VmEngine\SynAuth\Models\ApiToken;
 use VmEngine\SynAuth\Models\User;
 
-uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 // =====================================================
 // Device Creation Tests
@@ -340,7 +342,7 @@ test('device_id is unique across database', function () {
     // Try to create another device with same device_id (should fail due to unique constraint)
     expect(fn () => ApiDevice::factory()->forUser($user)->create([
         'device_id' => 'unique-device-123',
-    ]))->toThrow(\Illuminate\Database\QueryException::class);
+    ]))->toThrow(QueryException::class);
 });
 
 test('device_id is set on creation', function () {

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 use VmEngine\SynAuth\Database\Factories\ApiDeviceFactory;
 
 class ApiDevice extends Model
@@ -130,7 +131,7 @@ class ApiDevice extends Model
      */
     protected static function generateDeviceId(): string
     {
-        return \Illuminate\Support\Str::random(64);
+        return Str::random(64);
     }
 
     /**

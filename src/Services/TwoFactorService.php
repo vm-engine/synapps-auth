@@ -156,7 +156,7 @@ class TwoFactorService
         }
 
         // Verify password for security
-        if (! \Illuminate\Support\Facades\Hash::check($password, $user->password)) {
+        if (! Hash::check($password, $user->password)) {
             return [
                 'success' => false,
                 'message' => 'Invalid password. Please try again.',

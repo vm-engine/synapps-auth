@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use VmEngine\Synapse\Traits\WithDeleteToken;
+use VmEngine\SynAuth\Database\Factories\RoleFactory;
 
 /**
  * @property int $id
@@ -19,8 +22,8 @@ use VmEngine\Synapse\Traits\WithDeleteToken;
  * @property int $level
  * @property int|null $based_on_id
  * @property string|null $description
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  *
  * @mixin Builder
  */
@@ -32,9 +35,9 @@ class Role extends Model
     /**
      * Create a new factory instance for the model.
      */
-    protected static function newFactory(): \VmEngine\SynAuth\Database\Factories\RoleFactory
+    protected static function newFactory(): RoleFactory
     {
-        return \VmEngine\SynAuth\Database\Factories\RoleFactory::new();
+        return RoleFactory::new();
     }
 
     /**
@@ -159,7 +162,7 @@ class Role extends Model
     /**
      * Get all permissions including inherited from based_on role.
      */
-    public function getAllPermissions(): \Illuminate\Database\Eloquent\Collection
+    public function getAllPermissions(): Collection
     {
         $permissions = $this->rolePermissions;
 

@@ -11,7 +11,7 @@ use VmEngine\SynAuth\Models\PasswordResetToken;
 use VmEngine\SynAuth\Models\User;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\VmEngine\SynAuth\Models\PasswordResetToken>
+ * @extends Factory<PasswordResetToken>
  */
 class PasswordResetTokenFactory extends Factory
 {

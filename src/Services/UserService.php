@@ -7,6 +7,7 @@ namespace VmEngine\SynAuth\Services;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Support\Traits\Macroable;
@@ -667,7 +668,7 @@ class UserService
     /**
      * Get all tokens for an API user.
      */
-    public function getApiUserTokens(User $user): \Illuminate\Database\Eloquent\Collection
+    public function getApiUserTokens(User $user): Collection
     {
         return $user->apiTokens()
             ->where('type', ApiToken::TYPE_PERMANENT)
@@ -906,7 +907,7 @@ class UserService
         ]);
 
         // Send verification email to NEW email address (not the user's current email)
-        \Illuminate\Support\Facades\Notification::route('mail', $newEmail)
+        Notification::route('mail', $newEmail)
             ->notify(new EmailChangeVerification($user->id, $user->name, $newEmail, $token));
 
         // Log activity

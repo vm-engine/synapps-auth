@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Livewire;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use VmEngine\SynAuth\Rules\RecaptchaRule;
 use VmEngine\SynAuth\Services\AuthService;
@@ -71,7 +72,7 @@ class Login extends Component
 
         try {
             $this->validate($rules);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             // Reset reCAPTCHA widget on validation failure (token was consumed by validation)
             if ($isRecaptchaEnabled) {
                 $this->recaptchaToken = '';

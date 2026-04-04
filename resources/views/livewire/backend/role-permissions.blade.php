@@ -4,6 +4,7 @@
         pageName: '{{ __('synauth::roles.permissions.title', ['name' => $role->name]) }}',
         isHome: false,
         permissions: @js($permissions),
+        moduleAcl: @js($moduleAcl),
 
         togglePermission(module, feature, subFeature, action) {
             const key = subFeature ?
@@ -61,9 +62,16 @@
 
         getModuleFeatures(module) {
             const features = [];
-            Object.keys(this.permissions).forEach(key => {
-                if (key.startsWith(module + '.')) {
-                    features.push({ key });
+            const moduleDef = this.moduleAcl[module];
+            if (!moduleDef) return features;
+
+            Object.keys(moduleDef).forEach(featureSlug => {
+                features.push({ key: `${module}.${featureSlug}` });
+                const featureData = moduleDef[featureSlug];
+                if (featureData.sub) {
+                    Object.keys(featureData.sub).forEach(subSlug => {
+                        features.push({ key: `${module}.${featureSlug}.${subSlug}` });
+                    });
                 }
             });
             return features;
@@ -114,7 +122,7 @@
         @forelse ($moduleAcl as $moduleId => $features)
             <div wire:key="module-{{ $moduleId }}" class="card">
                 <div class="card-header">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between w-full">
                         <h3 class="card-title">
                             <span
                                 class="{{ config('synapps.modules.' . $moduleId . '.acl_icon', 'fa-solid fa-cube') }}  mr-2"

@@ -3,6 +3,7 @@
 namespace VmEngine\SynAuth\Http\Middleware;
 
 use Illuminate\Support\Facades\Auth;
+use VmEngine\SynAuth\Models\User;
 
 class HasRole
 {
@@ -11,7 +12,7 @@ class HasRole
      */
     public function handle($request, \Closure $next, $roles)
     {
-        /** @var \VmEngine\SynAuth\Models\User|null $user */
+        /** @var User|null $user */
         $user = Auth::user();
 
         if (! $user) {

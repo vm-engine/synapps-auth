@@ -5,15 +5,20 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\HasApiTokens;
 use VmEngine\Synapse\Traits\WithDeleteToken;
+use VmEngine\SynAuth\Database\Factories\UserFactory;
+use VmEngine\SynAuth\Notifications\SendOtpCode;
+use VmEngine\SynAuth\Notifications\VerifyEmail;
 use VmEngine\SynAuth\Traits\HasExtensibleFields;
 use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
 
@@ -26,31 +31,31 @@ use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
  * @property string $password
  * @property string|null $pending_email
  * @property string|null $email_change_token
- * @property \Illuminate\Support\Carbon|null $email_change_requested_at
- * @property \Illuminate\Support\Carbon|null $email_verified_at
+ * @property Carbon|null $email_change_requested_at
+ * @property Carbon|null $email_verified_at
  * @property string|null $two_factor_secret
  * @property bool $two_factor_enabled
- * @property \Illuminate\Support\Carbon|null $two_factor_verified_at
+ * @property Carbon|null $two_factor_verified_at
  * @property string|null $totp_secret
  * @property bool $totp_enabled
- * @property \Illuminate\Support\Carbon|null $totp_activated_at
+ * @property Carbon|null $totp_activated_at
  * @property array|null $totp_backup_codes
  * @property array|null $totp_backup_codes_used
- * @property \Illuminate\Support\Carbon|null $blocked_until
+ * @property Carbon|null $blocked_until
  * @property int $failed_login_attempts
- * @property \Illuminate\Support\Carbon|null $last_failed_login_at
+ * @property Carbon|null $last_failed_login_at
  * @property int $status
- * @property \Illuminate\Support\Carbon|null $status_changed_at
+ * @property Carbon|null $status_changed_at
  * @property int|null $status_changed_by
  * @property string|null $status_reason
  * @property bool $is_api_user
  * @property string|null $remember_token
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property-read string $avatar_url
  * @property-read string $initials
  *
- * @mixin \Illuminate\Database\Eloquent\Builder
+ * @mixin Builder
  */
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -73,9 +78,9 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * Create a new factory instance for the model.
      */
-    protected static function newFactory(): \VmEngine\SynAuth\Database\Factories\UserFactory
+    protected static function newFactory(): UserFactory
     {
-        return \VmEngine\SynAuth\Database\Factories\UserFactory::new();
+        return UserFactory::new();
     }
 
     /**
@@ -382,7 +387,7 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new \VmEngine\SynAuth\Notifications\VerifyEmail);
+        $this->notify(new VerifyEmail);
     }
 
     /**
@@ -548,7 +553,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'two_factor_verified_at' => now()->addMinutes($otpExpiry),
         ]);
 
-        $this->notify(new \VmEngine\SynAuth\Notifications\SendOtpCode($otpCode, $otpExpiry));
+        $this->notify(new SendOtpCode($otpCode, $otpExpiry));
 
         return $otpCode;
     }

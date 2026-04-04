@@ -2,14 +2,17 @@
 
 declare(strict_types=1);
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
+use VmEngine\SynAuth\Models\Api2faSession;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\RolePermission;
 use VmEngine\SynAuth\Models\User;
 
-uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function () {
     // Configure for API testing
@@ -72,6 +75,14 @@ beforeEach(function () {
 
     Route::middleware(['api', 'auth:sanctum', 'api.auth', 'api.permission:blog.posts.update|blog.posts.delete'])
         ->put('/test/api/posts/1', fn () => response()->json(['success' => true]));
+
+    // Ensure the synfallback catch-all is treated as a true fallback (checked last),
+    // so dynamically registered test routes take priority over it.
+    foreach (app('router')->getRoutes()->getRoutesByMethod()['GET'] ?? [] as $route) {
+        if ($route->getName() === 'synfallback.dispatch') {
+            $route->isFallback = true;
+        }
+    }
 });
 
 // =====================================================
@@ -133,7 +144,7 @@ test('user with read permission can access read endpoint', function () {
 
 test('dev user bypasses all permission checks', function () {
     // Dev user login requires 2FA
-    \Illuminate\Support\Facades\Notification::fake();
+    Notification::fake();
 
     $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'dev@example.com',
@@ -143,7 +154,7 @@ test('dev user bypasses all permission checks', function () {
 
     // Get temp token and OTP
     $tempToken = $loginResponse->json('data.temp_token');
-    $session = \VmEngine\SynAuth\Models\Api2faSession::where('user_id', $this->devUser->id)->first();
+    $session = Api2faSession::where('user_id', $this->devUser->id)->first();
     $otpCode = $session->otp_code;
 
     // Verify 2FA
