@@ -13,6 +13,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasColumn('api_tokens', 'allowed_ips')) {
+            return;
+        }
+
         Schema::table('api_tokens', function (Blueprint $table) {
             $table->json('allowed_ips')->nullable()->after('expires_at');
         });
@@ -23,6 +27,10 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (! Schema::hasColumn('api_tokens', 'allowed_ips')) {
+            return;
+        }
+
         Schema::table('api_tokens', function (Blueprint $table) {
             $table->dropColumn('allowed_ips');
         });

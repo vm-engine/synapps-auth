@@ -13,6 +13,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasColumn('users', 'totp_secret')) {
+            return;
+        }
+
         Schema::table('users', function (Blueprint $table) {
             // TOTP Authenticator fields
             $table->text('totp_secret')->nullable()->after('two_factor_verified_at');
@@ -31,6 +35,10 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (! Schema::hasColumn('users', 'totp_secret')) {
+            return;
+        }
+
         Schema::table('users', function (Blueprint $table) {
             $table->dropIndex(['totp_enabled']);
 

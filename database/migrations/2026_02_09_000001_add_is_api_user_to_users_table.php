@@ -13,6 +13,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasColumn('users', 'is_api_user')) {
+            return;
+        }
+
         Schema::table('users', function (Blueprint $table) {
             $table->boolean('is_api_user')->default(false)->after('status_reason')->index();
         });
@@ -23,6 +27,10 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (! Schema::hasColumn('users', 'is_api_user')) {
+            return;
+        }
+
         Schema::table('users', function (Blueprint $table) {
             $table->dropIndex(['is_api_user']);
             $table->dropColumn('is_api_user');

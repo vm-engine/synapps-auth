@@ -13,6 +13,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasColumn('users', 'username')) {
+            return;
+        }
+
         Schema::table('users', function (Blueprint $table) {
             $table->string('username')->nullable()->unique()->after('email');
             $table->index('username');
@@ -24,6 +28,10 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (! Schema::hasColumn('users', 'username')) {
+            return;
+        }
+
         Schema::table('users', function (Blueprint $table) {
             $table->dropIndex(['username']);
             $table->dropColumn('username');

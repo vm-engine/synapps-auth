@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.6] - 2026-04-06
+
+### Changed
+- **Idempotent migrations**: All 17 migrations now guard against re-running on already-migrated databases
+  - Create-table migrations (`roles`, `role_permissions`, `role_user`, `login_attempts`, `user_activities`, `api_tokens`, `api_2fa_sessions`, `api_devices`) skip creation if the table already exists
+  - Add-column migrations guard each column group with `Schema::hasColumn()` checks before adding
+  - Add-index migration (`email_verified_at` index) checks via `Schema::getIndexListing()` before adding
+  - `down()` methods are also guarded to skip drops when the column/table/index is absent
+
 ## [2.0.5] - 2026-04-04
 
 ### Fixed

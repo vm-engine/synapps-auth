@@ -13,6 +13,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasColumn('users', 'pending_email')) {
+            return;
+        }
+
         Schema::table('users', function (Blueprint $table) {
             // Email change verification fields
             $table->string('pending_email')->nullable()->after('email');
@@ -29,6 +33,10 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (! Schema::hasColumn('users', 'pending_email')) {
+            return;
+        }
+
         Schema::table('users', function (Blueprint $table) {
             $table->dropIndex(['email_change_token']);
 
