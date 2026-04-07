@@ -437,6 +437,7 @@ class Security extends Component
     public function render(): View
     {
         return view('synauth::livewire.profile.security')
+            ->layout(theme_service()->resolveThemeLayout('frontend'))
             ->title(page_title(__('synauth::profile.security')));
     }
 }

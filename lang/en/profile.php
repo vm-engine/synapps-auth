@@ -17,6 +17,7 @@ return [
     'edit_profile' => 'Edit Profile',
     'security' => 'Security',
     'activity_log' => 'Activity Log',
+    'dashboard' => 'Dashboard',
 
     // Navigation
     'nav' => [
