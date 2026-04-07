@@ -23,12 +23,18 @@ class RoleCreate extends Component
 
     public string $description = '';
 
+    public bool $can_access_frontend = true;
+
+    public bool $can_access_backend = false;
+
     protected $rules = [
         'name' => 'required|string|max:255',
         'slug' => 'required|string|max:255|unique:roles,slug|regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
         'level' => 'required|integer|min:1|max:999',
         'based_on_id' => 'nullable|exists:roles,id',
         'description' => 'nullable|string|max:500',
+        'can_access_frontend' => 'boolean',
+        'can_access_backend' => 'boolean',
     ];
 
     protected function messages()
@@ -51,6 +57,17 @@ class RoleCreate extends Component
         }
     }
 
+    public function updatedBasedOnId(): void
+    {
+        if ($this->based_on_id) {
+            $parent = Role::find($this->based_on_id);
+            if ($parent) {
+                $this->can_access_frontend = (bool) ($parent->can_access_frontend ?? true);
+                $this->can_access_backend = (bool) ($parent->can_access_backend ?? false);
+            }
+        }
+    }
+
     public function save(): void
     {
         $this->validate();
@@ -63,6 +80,8 @@ class RoleCreate extends Component
                 'level' => $this->level,
                 'based_on_id' => $this->based_on_id,
                 'description' => $this->description,
+                'can_access_frontend' => $this->can_access_frontend,
+                'can_access_backend' => $this->can_access_backend,
             ]);
 
             // If role is based on another, copy its permissions

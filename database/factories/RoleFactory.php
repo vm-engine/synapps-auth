@@ -36,6 +36,8 @@ class RoleFactory extends Factory
             'level' => fake()->numberBetween(5, 15),
             'based_on_id' => null,
             'description' => fake()->sentence(),
+            'can_access_frontend' => true,
+            'can_access_backend' => false,
         ];
     }
 
@@ -50,6 +52,8 @@ class RoleFactory extends Factory
             'level' => 0,
             'based_on_id' => null,
             'description' => 'Developer/Superuser role with full access',
+            'can_access_frontend' => true,
+            'can_access_backend' => true,
         ]);
     }
 
@@ -64,6 +68,8 @@ class RoleFactory extends Factory
             'level' => 5,
             'based_on_id' => null,
             'description' => 'Administrator role with elevated privileges',
+            'can_access_frontend' => true,
+            'can_access_backend' => true,
         ]);
     }
 
@@ -78,6 +84,30 @@ class RoleFactory extends Factory
             'level' => 10,
             'based_on_id' => null,
             'description' => 'Standard user role',
+            'can_access_frontend' => true,
+            'can_access_backend' => false,
+        ]);
+    }
+
+    /**
+     * Indicate that this role can only access the backend (not the frontend).
+     */
+    public function backendOnly(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'can_access_frontend' => false,
+            'can_access_backend' => true,
+        ]);
+    }
+
+    /**
+     * Indicate that this role can only access the frontend (not the backend).
+     */
+    public function frontendOnly(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'can_access_frontend' => true,
+            'can_access_backend' => false,
         ]);
     }
 

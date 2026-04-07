@@ -162,6 +162,60 @@
                     @endif
                 </div>
             </div>
+
+            {{-- Access Control --}}
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">{{ __('synauth::roles.form.access_control') }}</h3>
+                </div>
+                <div class="card-body space-y-4">
+                    @if ($isDevRole)
+                        <div class="rounded-lg border border-warning/20 bg-warning/5 p-3">
+                            <p class="text-xs text-gray-600 dark:text-gray-400">
+                                {{ __('synauth::roles.info.dev_access_locked') }}
+                            </p>
+                        </div>
+                    @endif
+                    <div
+                        class="form-box"
+                        @if ($isDevRole) style="opacity: 0.6; pointer-events: none;" @endif
+                    >
+                        <div class="flex items-center justify-between gap-4">
+                            <div>
+                                <label class="text-sm font-medium">{{ __('synauth::roles.form.can_access_frontend') }}</label>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                    {{ __('synauth::roles.form.can_access_frontend_help') }}
+                                </p>
+                            </div>
+                            <x-synapse-toggler
+                                wire:model="can_access_frontend"
+                                id="can_access_frontend"
+                                name="can_access_frontend"
+                                activeColor="blue"
+                            />
+                        </div>
+                    </div>
+                    <div
+                        class="form-box"
+                        @if ($isDevRole) style="opacity: 0.6; pointer-events: none;" @endif
+                    >
+                        <div class="flex items-center justify-between gap-4">
+                            <div>
+                                <label class="text-sm font-medium">{{ __('synauth::roles.form.can_access_backend') }}</label>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                    {{ __('synauth::roles.form.can_access_backend_help') }}
+                                </p>
+                            </div>
+                            <x-synapse-toggler
+                                wire:model="can_access_backend"
+                                id="can_access_backend"
+                                name="can_access_backend"
+                                activeColor="green"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 

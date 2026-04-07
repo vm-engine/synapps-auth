@@ -161,6 +161,53 @@
                     </div>
                 </div>
             </div>
+
+            {{-- Access Control --}}
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">{{ __('synauth::roles.form.access_control') }}</h3>
+                </div>
+                <div class="card-body space-y-4">
+                    <div class="form-box">
+                        <div class="flex items-center justify-between gap-4">
+                            <div>
+                                <label class="text-sm font-medium">{{ __('synauth::roles.form.can_access_frontend') }}</label>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                    {{ __('synauth::roles.form.can_access_frontend_help') }}
+                                </p>
+                            </div>
+                            <x-synapse-toggler
+                                wire:model="can_access_frontend"
+                                id="can_access_frontend"
+                                name="can_access_frontend"
+                                activeColor="blue"
+                            />
+                        </div>
+                        @error('can_access_frontend')
+                            <p class="form-error-message">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div class="form-box">
+                        <div class="flex items-center justify-between gap-4">
+                            <div>
+                                <label class="text-sm font-medium">{{ __('synauth::roles.form.can_access_backend') }}</label>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                    {{ __('synauth::roles.form.can_access_backend_help') }}
+                                </p>
+                            </div>
+                            <x-synapse-toggler
+                                wire:model="can_access_backend"
+                                id="can_access_backend"
+                                name="can_access_backend"
+                                activeColor="green"
+                            />
+                        </div>
+                        @error('can_access_backend')
+                            <p class="form-error-message">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 

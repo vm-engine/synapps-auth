@@ -45,7 +45,7 @@ class Login extends Component
     {
         // Redirect if already authenticated
         if (Auth::check()) {
-            $this->redirectRoute(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true), navigate: true);
+            $this->redirectRoute($this->resolveAfterLoginRoute(), navigate: true);
         }
     }
 
@@ -89,7 +89,7 @@ class Login extends Component
 
         if ($result['success']) {
             session()->flash('success', $result['message']);
-            $this->redirectRoute(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true), navigate: true);
+            $this->redirectRoute($this->resolveAfterLoginRoute(), navigate: true);
 
             return;
         }
@@ -148,7 +148,7 @@ class Login extends Component
 
         if ($result['success']) {
             session()->flash('success', $result['message']);
-            $this->redirectRoute(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true), navigate: true);
+            $this->redirectRoute($this->resolveAfterLoginRoute(), navigate: true);
 
             return;
         }
@@ -210,6 +210,21 @@ class Login extends Component
         $this->errorMessage = null;
         $this->resendMessage = null;
         $this->password = '';
+    }
+
+    /**
+     * Resolve post-login redirect route name.
+     * Users without backend access are sent to the frontend home route — no error message.
+     */
+    private function resolveAfterLoginRoute(): string
+    {
+        $user = Auth::user();
+
+        if ($user && ! $user->isDev() && ! $user->canAccessBackend()) {
+            return config('synapps.auth.routes.after_login_frontend', 'auth.login');
+        }
+
+        return backend_route(config('synapps.auth.routes.after_login'), nameOnly: true);
     }
 
     /**

@@ -225,6 +225,32 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Check if user can access the frontend.
+     * Returns true if ANY assigned role grants frontend access, or user is dev.
+     */
+    public function canAccessFrontend(): bool
+    {
+        if ($this->isDev()) {
+            return true;
+        }
+
+        return $this->roles->contains(fn (Role $role) => $role->canAccessFrontend());
+    }
+
+    /**
+     * Check if user can access the backend admin area.
+     * Returns true if ANY assigned role grants backend access, or user is dev.
+     */
+    public function canAccessBackend(): bool
+    {
+        if ($this->isDev()) {
+            return true;
+        }
+
+        return $this->roles->contains(fn (Role $role) => $role->canAccessBackend());
+    }
+
+    /**
      * Check if user can perform an action on a module feature.
      *
      * @param  string  $abilities  Format: "module.feature.action" or "module.feature.subfeature.action"

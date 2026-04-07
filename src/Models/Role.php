@@ -22,6 +22,8 @@ use VmEngine\SynAuth\Database\Factories\RoleFactory;
  * @property int $level
  * @property int|null $based_on_id
  * @property string|null $description
+ * @property bool $can_access_frontend
+ * @property bool $can_access_backend
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  *
@@ -51,6 +53,8 @@ class Role extends Model
         'level',
         'based_on_id',
         'description',
+        'can_access_frontend',
+        'can_access_backend',
     ];
 
     /**
@@ -63,6 +67,8 @@ class Role extends Model
         return [
             'level' => 'integer',
             'based_on_id' => 'integer',
+            'can_access_frontend' => 'boolean',
+            'can_access_backend' => 'boolean',
         ];
     }
 
@@ -126,6 +132,32 @@ class Role extends Model
     public function isDev(): bool
     {
         return $this->slug === 'dev' && $this->level === 0;
+    }
+
+    /**
+     * Check if this role can access the frontend.
+     * Dev role (level 0) always has access regardless of stored value.
+     */
+    public function canAccessFrontend(): bool
+    {
+        if ($this->isDev()) {
+            return true;
+        }
+
+        return (bool) $this->can_access_frontend;
+    }
+
+    /**
+     * Check if this role can access the backend admin area.
+     * Dev role (level 0) always has access regardless of stored value.
+     */
+    public function canAccessBackend(): bool
+    {
+        if ($this->isDev()) {
+            return true;
+        }
+
+        return (bool) $this->can_access_backend;
     }
 
     /**

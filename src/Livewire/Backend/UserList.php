@@ -458,10 +458,15 @@ class UserList extends Component
 
     public function render(UserService $userService)
     {
-        // Cache roles list for 1 hour since roles rarely change
-        $roles = cache()->remember('auth.roles.list', 3600, function () {
-            return Role::orderBy('level', 'asc')->get();
+        // Cache roles as plain array to avoid Eloquent serialization issues
+        // with the database cache driver (unserialize can fail before autoloading)
+        $rolesArray = cache()->remember('auth.roles.list', 3600, function () {
+            return Role::orderBy('level', 'asc')
+                ->get()
+                ->map(fn (Role $r) => ['id' => $r->id, 'name' => $r->name])
+                ->all();
         });
+        $roles = collect($rolesArray)->map(fn (array $r) => (object) $r);
 
         $statusOptions = [
             'all' => __('synauth::users.filters.all'),

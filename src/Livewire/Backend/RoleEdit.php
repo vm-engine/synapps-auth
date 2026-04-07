@@ -27,6 +27,10 @@ class RoleEdit extends Component
 
     public bool $autoGenerateSlug = false;
 
+    public bool $can_access_frontend = true;
+
+    public bool $can_access_backend = false;
+
     public function rules()
     {
         return [
@@ -55,6 +59,8 @@ class RoleEdit extends Component
                 },
             ],
             'description' => 'nullable|string|max:500',
+            'can_access_frontend' => 'boolean',
+            'can_access_backend' => 'boolean',
         ];
     }
 
@@ -80,6 +86,8 @@ class RoleEdit extends Component
         $this->level = $role->level;
         $this->based_on_id = $role->based_on_id;
         $this->description = $role->description ?? '';
+        $this->can_access_frontend = (bool) ($role->can_access_frontend ?? true);
+        $this->can_access_backend = (bool) ($role->can_access_backend ?? false);
     }
 
     public function updatedName(): void
@@ -113,6 +121,8 @@ class RoleEdit extends Component
                     'level' => $this->level,
                     'based_on_id' => $this->based_on_id,
                     'description' => $this->description,
+                    'can_access_frontend' => $this->can_access_frontend,
+                    'can_access_backend' => $this->can_access_backend,
                 ]);
             }
 

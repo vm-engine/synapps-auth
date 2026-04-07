@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-04-07
+
+### Added
+- **`backend-access` middleware** (`BackendAccess`): New middleware that blocks authenticated users from accessing backend/admin routes if none of their roles have `can_access_backend = true`. Dev users always bypass this check. Registered as `backend-access` alias and automatically applied to all `web.backend.php` route groups.
+- **`can_access_frontend` / `can_access_backend` flags on roles**: Two new boolean columns on the `roles` table controlling which areas each role can access. Defaults: `can_access_frontend = true`, `can_access_backend = false`.
+- **Migration** `2026_04_07_000001_add_access_flags_to_roles_table`: Adds the two new columns with idempotency guards; backfills `dev` and `admin` roles with `can_access_backend = true`.
+- **`Role::canAccessFrontend()` / `Role::canAccessBackend()`**: New methods on the Role model; dev role (level 0) always returns `true` regardless of the stored column value.
+- **`User::canAccessFrontend()` / `User::canAccessBackend()`**: New methods on the User model; returns `true` if ANY assigned role grants the respective access, or the user is dev.
+- **Post-login frontend redirect**: Login component now calls `resolveAfterLoginRoute()`; users without backend access are silently redirected to the frontend home route (`after_login_frontend` config key, defaults to `auth.login`) instead of the backend dashboard.
+- **Role create/edit access flags UI**: `RoleCreate` and `RoleEdit` Livewire components now expose `can_access_frontend` and `can_access_backend` toggles. When a parent role is selected in create form, the flags inherit from the parent.
+- **`RoleFactory` states**: Added `backendOnly()` and `frontendOnly()` states; existing `dev()`, `admin()`, and `user()` states updated with correct access flag defaults.
+- **`BackendAccessTest`**: 13 new tests covering role-level and user-level access flag logic.
+
+### Fixed
+- **Roles list cache serialization**: `UserList` and `ApiUserList` now cache the roles list as a plain array (not Eloquent models) to prevent `unserialize()` failures when using the database cache driver before autoloading is complete. Values are re-wrapped as objects when passed to views.
+
 ## [2.0.6] - 2026-04-06
 
 ### Changed

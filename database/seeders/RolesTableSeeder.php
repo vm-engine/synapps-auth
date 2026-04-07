@@ -22,6 +22,8 @@ class RolesTableSeeder extends Seeder
                 'level' => 0,
                 'based_on_id' => null,
                 'description' => 'Developer/Superuser role with full access to all features',
+                'can_access_frontend' => true,
+                'can_access_backend' => true,
             ]
         );
 
@@ -33,6 +35,8 @@ class RolesTableSeeder extends Seeder
                 'level' => 5,
                 'based_on_id' => null,
                 'description' => 'Administrator role with elevated privileges',
+                'can_access_frontend' => true,
+                'can_access_backend' => true,
             ]
         );
 
@@ -44,6 +48,8 @@ class RolesTableSeeder extends Seeder
                 'level' => 10,
                 'based_on_id' => null,
                 'description' => 'Standard user role with basic permissions',
+                'can_access_frontend' => true,
+                'can_access_backend' => false,
             ]
         );
 
@@ -55,6 +61,8 @@ class RolesTableSeeder extends Seeder
                 'level' => 15,
                 'based_on_id' => null,
                 'description' => 'Guest role with minimal permissions',
+                'can_access_frontend' => true,
+                'can_access_backend' => false,
             ]
         );
     }

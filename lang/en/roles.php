@@ -44,6 +44,11 @@ return [
         'based_on_help' => 'Optional: Copy all permissions from an existing role as a starting point.',
         'description' => 'Description',
         'description_placeholder' => 'Enter role description (optional)',
+        'access_control' => 'Access Control',
+        'can_access_frontend' => 'Frontend Access',
+        'can_access_frontend_help' => 'Allow users with this role to access the gamification frontend.',
+        'can_access_backend' => 'Backend Access',
+        'can_access_backend_help' => 'Allow users with this role to access the admin backend (/admin/).',
     ],
 
     'info' => [
@@ -58,6 +63,7 @@ return [
         'active_role_message' => 'This role is currently assigned to :count user(s). Changes to permissions will affect all users with this role.',
         'role_info' => 'Assigned to :count user(s).',
         'role_info_none' => 'Not assigned to any users yet.',
+        'dev_access_locked' => 'The dev role always has full access. These flags are enforced by code.',
     ],
 
     'buttons' => [

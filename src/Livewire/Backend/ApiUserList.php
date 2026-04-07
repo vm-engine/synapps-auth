@@ -220,9 +220,13 @@ class ApiUserList extends Component
 
     public function render()
     {
-        $roles = cache()->remember('auth.roles.list', 3600, function () {
-            return Role::orderBy('level', 'asc')->get();
+        $rolesArray = cache()->remember('auth.roles.list', 3600, function () {
+            return Role::orderBy('level', 'asc')
+                ->get()
+                ->map(fn (Role $r) => ['id' => $r->id, 'name' => $r->name])
+                ->all();
         });
+        $roles = collect($rolesArray)->map(fn (array $r) => (object) $r);
 
         $statusOptions = [
             'all' => __('synauth::api_users.filters.all'),

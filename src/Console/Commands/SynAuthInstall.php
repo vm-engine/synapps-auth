@@ -371,6 +371,7 @@ class SynAuthInstall extends Command
                 'backend_prefix' => $backendPath,
                 'backend_name_prefix' => $backendNamePrefix,
                 'after_login' => 'home.dashboard',
+                'after_login_frontend' => 'home.landing',
                 'after_logout' => 'home.landing',
                 'middleware' => ['web'],
             ],

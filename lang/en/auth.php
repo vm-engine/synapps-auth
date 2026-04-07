@@ -13,6 +13,8 @@ return [
     |
     */
 
+    'backend_access_denied' => 'You do not have permission to access the admin area.',
+
     'login' => [
         'title' => 'Sign In',
         'subtitle' => 'Enter your email and password to sign in',

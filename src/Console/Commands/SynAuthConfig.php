@@ -309,6 +309,7 @@ class SynAuthConfig extends Command
                 'backend_prefix' => '/apps',
                 'backend_name_prefix' => 'backend',
                 'after_login' => 'home.dashboard',
+                'after_login_frontend' => 'home.landing',
                 'after_logout' => 'home.landing',
                 'middleware' => ['web'],
             ],
