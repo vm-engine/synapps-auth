@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use VmEngine\SynAuth\Http\Controllers\LogoutController;
 use VmEngine\SynAuth\Http\Controllers\ProfileEmailVerification;
 use VmEngine\SynAuth\Http\Controllers\VerifyEmail as ControllersVerifyEmail;
 use VmEngine\SynAuth\Livewire\ForgotPassword;
@@ -47,6 +48,9 @@ Route::group(['prefix' => $prefix, 'middleware' => ['guest']], function () {
 
 // Authenticated routes
 Route::group(['middleware' => ['auth']], function () {
+    // Frontend-accessible logout (no backend-access middleware required)
+    Route::post('/logout', LogoutController::class)->name('logout.frontend');
+
     // Profile management routes
     Route::livewire('/profile', EditProfile::class)->name('profile.edit');
     Route::livewire('/profile/security', Security::class)->name('profile.security');

@@ -825,8 +825,7 @@ class UserService
         $extension = match ($mimeType) {
             'image/jpeg' => '.jpg',
             'image/png' => '.png',
-            'image/webp' => '.webp',
-            default => '.jpg',
+            default => '.webp',
         };
 
         // Save to storage
@@ -843,8 +842,7 @@ class UserService
         $saved = match ($mimeType) {
             'image/jpeg' => imagejpeg($destImage, $fullPath, 90),
             'image/png' => imagepng($destImage, $fullPath, 8),
-            'image/webp' => imagewebp($destImage, $fullPath, 90),
-            default => imagejpeg($destImage, $fullPath, 90),
+            default => imagewebp($destImage, $fullPath, 90),
         };
 
         // Free memory

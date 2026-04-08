@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-04-08
+
+### Added
+- **Frontend logout route** (`POST /logout` → `auth.logout.frontend`): New route in `web.override.php` for users who cannot access the backend. The `LogoutController` now handles both backend and frontend logout paths.
+- **Smart logout button**: `logout.blade.php` component now directs to the appropriate logout route based on whether the current user has backend access (`canAccessBackend()`).
+
+### Fixed
+- **PHPStan**: Removed redundant `'image/webp'` match arms in `UserService::processAvatar()` that were always-true after `'image/jpeg'` and `'image/png'` arms (PHPStan `match.alwaysTrue`).
+
+## [2.1.1] - 2026-04-08
+
+### Added
+- **Indonesian (id) translations**: Added `lang/id/` translation files for all modules — `profile.php`, `recaptcha.php`, `roles.php`, `users.php`, `validation.php`.
+- **Frontend theme for profile pages**: `EditProfile`, `Security`, and `ActivityLog` Livewire components now use the frontend theme layout, allowing users without backend access to view their profile.
+- **`dashboard` translation key**: Added to profile lang files for both `en` and `id`.
+
 ## [2.1.0] - 2026-04-07
 
 ### Added
