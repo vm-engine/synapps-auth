@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
@@ -35,7 +36,7 @@ beforeEach(function () {
 function createRequest(string $uri, string $method = 'GET', array $headers = []): Request
 {
     $request = Request::create($uri, $method);
-    $request->setRouteResolver(fn () => new \Illuminate\Routing\Route($method, ltrim($uri, '/'), []));
+    $request->setRouteResolver(fn () => new Route($method, ltrim($uri, '/'), []));
 
     foreach ($headers as $key => $value) {
         $request->headers->set($key, $value);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
@@ -63,14 +64,14 @@ test('getUserOtpMethod returns email for user with email 2FA enabled', function 
 
 test('isRouteVerified returns false when no session data', function () {
     $request = Request::create('/sensitive-page');
-    $request->setRouteResolver(fn () => new \Illuminate\Routing\Route('GET', '/sensitive-page', []));
+    $request->setRouteResolver(fn () => new Route('GET', '/sensitive-page', []));
 
     expect($this->service->isRouteVerified($request, 15))->toBeFalse();
 });
 
 test('isRouteVerified returns true within remember window', function () {
     $request = Request::create('/sensitive-page');
-    $request->setRouteResolver(fn () => new \Illuminate\Routing\Route('GET', '/sensitive-page', []));
+    $request->setRouteResolver(fn () => new Route('GET', '/sensitive-page', []));
 
     $this->service->markRouteVerified($request);
 
@@ -79,7 +80,7 @@ test('isRouteVerified returns true within remember window', function () {
 
 test('isRouteVerified returns false when remember minutes is 0', function () {
     $request = Request::create('/sensitive-page');
-    $request->setRouteResolver(fn () => new \Illuminate\Routing\Route('GET', '/sensitive-page', []));
+    $request->setRouteResolver(fn () => new Route('GET', '/sensitive-page', []));
 
     $this->service->markRouteVerified($request);
 
@@ -88,10 +89,10 @@ test('isRouteVerified returns false when remember minutes is 0', function () {
 
 test('different routes have independent verification', function () {
     $request1 = Request::create('/page-one');
-    $request1->setRouteResolver(fn () => new \Illuminate\Routing\Route('GET', '/page-one', []));
+    $request1->setRouteResolver(fn () => new Route('GET', '/page-one', []));
 
     $request2 = Request::create('/page-two');
-    $request2->setRouteResolver(fn () => new \Illuminate\Routing\Route('GET', '/page-two', []));
+    $request2->setRouteResolver(fn () => new Route('GET', '/page-two', []));
 
     $this->service->markRouteVerified($request1);
 
