@@ -26,6 +26,7 @@ use VmEngine\SynAuth\Http\Middleware\Api\CheckTokenExpiry;
 use VmEngine\SynAuth\Http\Middleware\Authenticate;
 use VmEngine\SynAuth\Http\Middleware\BackendAccess;
 use VmEngine\SynAuth\Http\Middleware\HasRole;
+use VmEngine\SynAuth\Http\Middleware\OtpProtect;
 use VmEngine\SynAuth\Http\Middleware\Permission;
 use VmEngine\SynAuth\Livewire\Backend\ActivityLogViewer;
 use VmEngine\SynAuth\Livewire\Backend\ApiUserForm;
@@ -40,6 +41,8 @@ use VmEngine\SynAuth\Livewire\Backend\UserForm;
 use VmEngine\SynAuth\Livewire\Backend\UserList;
 use VmEngine\SynAuth\Livewire\ForgotPassword;
 use VmEngine\SynAuth\Livewire\Login;
+use VmEngine\SynAuth\Livewire\OtpChallenge;
+use VmEngine\SynAuth\Livewire\OtpVerifyAction;
 use VmEngine\SynAuth\Livewire\Profile\ActivityLog;
 use VmEngine\SynAuth\Livewire\Profile\EditProfile;
 use VmEngine\SynAuth\Livewire\Profile\Security;
@@ -52,6 +55,7 @@ use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Services\ComponentResolver;
 use VmEngine\SynAuth\Services\ExtensionManager;
+use VmEngine\SynAuth\Services\OtpProtectionService;
 
 class SynAuthServiceProvider extends ServiceProvider
 {
@@ -126,6 +130,9 @@ class SynAuthServiceProvider extends ServiceProvider
 
         // Register Component Resolver (singleton)
         $this->app->singleton(ComponentResolver::class);
+
+        // Register OTP Protection Service (singleton)
+        $this->app->singleton(OtpProtectionService::class);
     }
 
     protected function registerLivewireComponents()
@@ -151,6 +158,10 @@ class SynAuthServiceProvider extends ServiceProvider
         Livewire::component('synauth-backend.blocked-logins-list', $resolver->resolve(BlockedLoginsList::class));
         Livewire::component('synauth-backend.api-user-list', $resolver->resolve(ApiUserList::class));
         Livewire::component('synauth-backend.api-user-form', $resolver->resolve(ApiUserForm::class));
+
+        // OTP Protection components
+        Livewire::component('synauth-otp-challenge', $resolver->resolve(OtpChallenge::class));
+        Livewire::component('synauth-otp-verify-action', $resolver->resolve(OtpVerifyAction::class));
 
         // Profile management components
         Livewire::component('synauth-profile.edit-profile', $resolver->resolve(EditProfile::class));
@@ -186,6 +197,7 @@ class SynAuthServiceProvider extends ServiceProvider
         $router->aliasMiddleware('can-access', Permission::class);
         $router->aliasMiddleware('has-role', HasRole::class);
         $router->aliasMiddleware('backend-access', BackendAccess::class);
+        $router->aliasMiddleware('otp-protect', OtpProtect::class);
 
         // Register API middleware
         $router->aliasMiddleware('api.auth', Http\Middleware\Api\Authenticate::class);

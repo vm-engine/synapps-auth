@@ -1,0 +1,200 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VmEngine\SynAuth\Services;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use VmEngine\SynAuth\Models\User;
+
+class OtpProtectionService
+{
+    public function __construct(
+        protected TwoFactorService $twoFactorService,
+        protected AuthService $authService
+    ) {}
+
+    /**
+     * Get the user's available OTP method.
+     * Falls back to 'email' if no 2FA is configured and email fallback is enabled.
+     */
+    public function getUserOtpMethod(User $user): string
+    {
+        $method = $user->get2FAMethod();
+
+        if ($method === 'none' && config('synapps.auth.otp_protection.email_fallback', true)) {
+            return 'email';
+        }
+
+        return $method;
+    }
+
+    /**
+     * Check if a route has been OTP-verified within the remember window.
+     */
+    public function isRouteVerified(Request $request, int $minutes): bool
+    {
+        if ($minutes <= 0) {
+            return false;
+        }
+
+        $key = $this->getRouteSessionKey($request);
+        $verifiedAt = session($key);
+
+        if ($verifiedAt === null) {
+            return false;
+        }
+
+        $elapsed = now()->timestamp - (int) $verifiedAt;
+
+        return $elapsed < ($minutes * 60);
+    }
+
+    /**
+     * Mark a route as OTP-verified in the session.
+     */
+    public function markRouteVerified(Request $request): void
+    {
+        $key = $this->getRouteSessionKey($request);
+        session([$key => now()->timestamp]);
+    }
+
+    /**
+     * Get the session key for a route's OTP verification timestamp.
+     */
+    protected function getRouteSessionKey(Request $request): string
+    {
+        $uri = $request->route()?->uri() ?? $request->path();
+
+        return 'otp_verified_at.'.md5($uri);
+    }
+
+    /**
+     * Send OTP to user.
+     * For email method: generates and sends OTP via email.
+     * For TOTP method: no sending needed (user uses authenticator app).
+     */
+    public function sendOtp(User $user): array
+    {
+        $method = $this->getUserOtpMethod($user);
+
+        if ($method === 'totp') {
+            return [
+                'success' => true,
+                'method' => 'totp',
+                'message' => __('synauth::otp_protect.totp_instruction'),
+            ];
+        }
+
+        // Email OTP
+        $result = $this->twoFactorService->generateAndSendOTP($user->email);
+
+        return [
+            'success' => $result['success'],
+            'method' => 'email',
+            'message' => $result['message'],
+        ];
+    }
+
+    /**
+     * Verify OTP code for user.
+     * Supports TOTP, email OTP, and backup codes.
+     */
+    public function verifyOtp(User $user, string $code): bool
+    {
+        $method = $this->getUserOtpMethod($user);
+
+        // For TOTP users, use the unified verification (supports TOTP + backup codes)
+        if ($method === 'totp') {
+            return $this->twoFactorService->verifyUserTwoFactor($user, $code);
+        }
+
+        // For email OTP users (including fallback)
+        return $this->twoFactorService->verifyOTP($user->email, $code);
+    }
+
+    /**
+     * Generate a one-time, time-limited action verification token.
+     * Used by the embeddable OTP component to prove verification to the parent component.
+     */
+    public function generateActionToken(User $user, string $purpose = 'action'): string
+    {
+        $rawToken = Str::random(64);
+        $cacheKey = 'otp_action_token:'.hash('sha256', $rawToken);
+        $ttl = (int) config('synapps.auth.otp_protection.token_ttl', 120);
+
+        Cache::put($cacheKey, [
+            'user_id' => $user->id,
+            'purpose' => $purpose,
+            'created_at' => now()->timestamp,
+        ], $ttl);
+
+        return Crypt::encryptString($rawToken);
+    }
+
+    /**
+     * Validate and consume a one-time action verification token.
+     * Returns token data on success, false on failure.
+     *
+     * @return array{user_id: int, purpose: string, created_at: int}|false
+     */
+    public function validateActionToken(string $encryptedToken, ?int $userId = null): array|false
+    {
+        try {
+            $rawToken = Crypt::decryptString($encryptedToken);
+        } catch (\Exception $e) {
+            Log::debug('OTP action token decryption failed', ['error' => $e->getMessage()]);
+
+            return false;
+        }
+
+        $cacheKey = 'otp_action_token:'.hash('sha256', $rawToken);
+
+        // Atomic get-and-delete (one-time use)
+        $data = Cache::pull($cacheKey);
+
+        if ($data === null) {
+            return false;
+        }
+
+        // Validate user if provided
+        if ($userId !== null && $data['user_id'] !== $userId) {
+            Log::debug('OTP action token user mismatch', [
+                'expected' => $userId,
+                'actual' => $data['user_id'],
+            ]);
+
+            return false;
+        }
+
+        return $data;
+    }
+
+    /**
+     * Get the default remember duration from config.
+     */
+    public function getDefaultRememberMinutes(): int
+    {
+        return (int) config('synapps.auth.otp_protection.default_remember_minutes', 15);
+    }
+
+    /**
+     * Get the default challenge layout from config.
+     */
+    public function getDefaultChallengeLayout(): string
+    {
+        return config('synapps.auth.otp_protection.challenge_layout', 'guest');
+    }
+
+    /**
+     * Log OTP protection activity.
+     */
+    public function logActivity(int $userId, string $action, string $description): void
+    {
+        $this->authService->logActivity($userId, $action, $description, 'otp_protection');
+    }
+}

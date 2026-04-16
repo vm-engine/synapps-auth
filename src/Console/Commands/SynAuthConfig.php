@@ -246,6 +246,37 @@ class SynAuthConfig extends Command
             required: false,
         );
 
+        $this->newLine();
+        $this->components->info('OTP Protection Settings');
+        $this->newLine();
+
+        $config['otp_protection']['default_remember_minutes'] = (int) text(
+            label: 'Default OTP remember duration (minutes)',
+            default: (string) ($config['otp_protection']['default_remember_minutes'] ?? 15),
+            hint: 'How long to remember OTP verification before asking again (0 = always ask)',
+            validate: fn ($value) => is_numeric($value) && $value >= 0 ? null : 'Must be a non-negative number',
+        );
+
+        $config['otp_protection']['token_ttl'] = (int) text(
+            label: 'Action verification token TTL (seconds)',
+            default: (string) ($config['otp_protection']['token_ttl'] ?? 120),
+            hint: 'How long a one-time action verification token remains valid',
+            validate: fn ($value) => is_numeric($value) && $value > 0 ? null : 'Must be a positive number',
+        );
+
+        $config['otp_protection']['email_fallback'] = confirm(
+            label: 'Allow email OTP as fallback for users without 2FA?',
+            default: $config['otp_protection']['email_fallback'] ?? true,
+            hint: 'If enabled, users without TOTP can still be challenged via email OTP'
+        );
+
+        $challengeLayout = $this->choice(
+            'OTP challenge page layout',
+            ['guest', 'app', 'frontend'],
+            $config['otp_protection']['challenge_layout'] ?? 'guest'
+        );
+        $config['otp_protection']['challenge_layout'] = $challengeLayout;
+
         // Save config
         $this->saveConfig($config);
 
@@ -312,6 +343,12 @@ class SynAuthConfig extends Command
                 'after_login_frontend' => 'home.landing',
                 'after_logout' => 'home.landing',
                 'middleware' => ['web'],
+            ],
+            'otp_protection' => [
+                'default_remember_minutes' => 15,
+                'token_ttl' => 120,
+                'email_fallback' => true,
+                'challenge_layout' => 'guest',
             ],
         ];
     }

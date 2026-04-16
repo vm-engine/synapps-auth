@@ -375,6 +375,12 @@ class SynAuthInstall extends Command
                 'after_logout' => 'home.landing',
                 'middleware' => ['web'],
             ],
+            'otp_protection' => [
+                'default_remember_minutes' => 15,
+                'token_ttl' => 120,
+                'email_fallback' => true,
+                'challenge_layout' => 'guest',
+            ],
         ];
 
         // Save config

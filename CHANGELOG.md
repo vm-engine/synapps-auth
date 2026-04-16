@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **OTP Protection Middleware** (`otp-protect`): Route-level OTP verification middleware that gates sensitive routes behind OTP challenge. Supports configurable remember duration and layout parameter (`otp-protect:{minutes},{layout}`). Redirects to full-page OTP challenge for web requests, returns 403 JSON for AJAX/Livewire requests.
+- **OTP Challenge Page** (`OtpChallenge` Livewire component): Full-page OTP verification page used by the middleware redirect flow. Supports TOTP (Google Authenticator), email OTP, and backup codes. Layout is configurable per-route via middleware parameter or global config (`guest`, `app`, `frontend`).
+- **Reusable OTP Verify Action Component** (`OtpVerifyAction` Livewire component): Embeddable modal component that any module can use to protect sensitive actions with OTP. Dispatches `otp-verified` event with encrypted one-time action token on success. Parent components validate the token server-side via `OtpProtectionService::validateActionToken()`.
+- **OTP Protection Service** (`OtpProtectionService`): Core service layer for both route and action OTP protection. Handles session-based route verification, encrypted one-time action token generation/validation (using `Cache::pull()` for atomic single-use), OTP method detection with email fallback, and delegation to existing `TwoFactorService`.
+- **OTP Protection Config**: Added `otp_protection` section to `auth.json` config (managed by `synauth:install` and `synauth:config`) with settings for `default_remember_minutes`, `token_ttl`, `email_fallback`, and `challenge_layout`.
+- **Translations**: Added `lang/en/otp_protect.php` with all OTP protection UI strings.
+
 ## [2.1.2] - 2026-04-08
 
 ### Added

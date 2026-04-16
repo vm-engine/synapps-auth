@@ -8,6 +8,7 @@ use VmEngine\SynAuth\Http\Controllers\ProfileEmailVerification;
 use VmEngine\SynAuth\Http\Controllers\VerifyEmail as ControllersVerifyEmail;
 use VmEngine\SynAuth\Livewire\ForgotPassword;
 use VmEngine\SynAuth\Livewire\Login;
+use VmEngine\SynAuth\Livewire\OtpChallenge;
 use VmEngine\SynAuth\Livewire\Profile\ActivityLog;
 use VmEngine\SynAuth\Livewire\Profile\EditProfile;
 use VmEngine\SynAuth\Livewire\Profile\Security;
@@ -48,6 +49,9 @@ Route::group(['prefix' => $prefix, 'middleware' => ['guest']], function () {
 
 // Authenticated routes
 Route::group(['middleware' => ['auth']], function () {
+    // OTP Challenge page (used by otp-protect middleware)
+    Route::livewire('/otp-challenge', OtpChallenge::class)->name('otp-challenge');
+
     // Frontend-accessible logout (no backend-access middleware required)
     Route::post('/logout', LogoutController::class)->name('logout.frontend');
 
