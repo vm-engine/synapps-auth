@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-04-16
+
 ### Added
 - **OTP Protection Middleware** (`otp-protect`): Route-level OTP verification middleware that gates sensitive routes behind OTP challenge. Supports configurable remember duration and layout parameter (`otp-protect:{minutes},{layout}`). Redirects to full-page OTP challenge for web requests, returns 403 JSON for AJAX/Livewire requests.
 - **OTP Challenge Page** (`OtpChallenge` Livewire component): Full-page OTP verification page used by the middleware redirect flow. Supports TOTP (Google Authenticator), email OTP, and backup codes. Layout is configurable per-route via middleware parameter or global config (`guest`, `app`, `frontend`).
