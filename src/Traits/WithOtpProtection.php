@@ -14,8 +14,10 @@ use VmEngine\SynAuth\Services\OtpProtectionService;
  *   1. Use this trait in your Livewire component.
  *   2. Call $this->requireOtp('purpose-string') instead of performing the action directly.
  *   3. Add a #[On('otp-verified')] handler that checks $purpose and calls $this->validateOtpToken($token).
- *   4. Include <livewire:synauth::otp-verify-action /> in the blade template (on the parent page,
- *      not inside modals to avoid z-index conflicts).
+ *   4. Include <livewire:synauth-otp-verify-action /> in the blade template (on the parent page,
+ *      not inside modals to avoid z-index conflicts). Note the hyphen prefix — this package
+ *      deliberately registers components with 'synauth-' to work around a Livewire v4 Finder
+ *      bug triggered by the '::' namespace separator (see SynAuthServiceProvider).
  *
  * Example:
  *     public function save(): void
