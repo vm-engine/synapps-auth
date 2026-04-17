@@ -204,6 +204,7 @@ class SynAuthServiceProvider extends ServiceProvider
         $router->aliasMiddleware('api.permission', CheckPermission::class);
         $router->aliasMiddleware('api.role', CheckRole::class);
         $router->aliasMiddleware('api.token.expiry', CheckTokenExpiry::class);
+        $router->aliasMiddleware('api.signed', Http\Middleware\Api\VerifyRequestSignature::class);
     }
 
     protected function registerRoutes()

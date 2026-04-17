@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **HMAC Request Signing** (`api.signed` middleware): HMAC-SHA256 request signing for high-value API endpoints, providing integrity and replay protection beyond the bearer token. Clients sign `METHOD\nPATH\nX-Timestamp\nSHA256(BODY)` with a per-token signing secret; the server verifies in constant time, checks a timestamp tolerance window, and rejects `missing_signature_headers`, `invalid_timestamp`, `timestamp_expired`, `signing_not_configured`, or `invalid_signature`.
+  - Default tolerance 300s, configurable via `synapps.auth.api.signing.tolerance_seconds` (env `SYNAPPS_AUTH_SIGNING_TOLERANCE`) or per-route `api.signed:60`.
+  - Middleware validates `X-Timestamp` as strict ISO 8601 before parsing to block permissive Carbon formats.
+- **Per-token signing secrets**: New `signing_secret` column on `api_tokens` (Laravel `encrypted` cast, hidden from serialization alongside the bearer token). `ApiToken::generateSigningSecret()` stores and returns a 64-char plaintext once; `ApiToken::hasSigningSecret()` reports configuration state.
+- **Backend UI**: API-user token management now includes a Signing Secret column with Generate, Rotate (confirm-gated), and Clear (confirm-gated) actions. Newly generated or rotated secrets are displayed once via a dismissible modal — never recoverable afterward.
+- **Factory**: `ApiTokenFactory::permanent()` state for the API-user permanent-token flow.
+- **Tests**: 15 new tests covering signature verification (happy path, rejection paths, timestamp tolerance, constant-time comparison, empty-body GET) and the backend signing-secret Livewire actions.
+
+### Changed
+- **OTP challenge back-URL redirect**: The OTP challenge page now returns users to the page they came from after a Back / cancel action, instead of always routing to the configured `after_login` dashboard. `OtpProtect` middleware captures the originating `Referer` into session as `otp_protect.back_url`; `OtpChallenge` resolves it through a new `resolveBackUrl()` helper that only honours same-origin URLs and rejects the challenge page itself before falling back to `defaultRedirectUrl()`. The default redirect now routes through the `backend_route()` helper so the configured `after_login` route name resolves with the backend URL prefix.
+
 ## [2.2.1] - 2026-04-17
 
 ### Added

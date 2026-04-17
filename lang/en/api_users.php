@@ -76,6 +76,27 @@ return [
         'ips_updated' => 'Token IP whitelist updated.',
     ],
 
+    // Signing secret management
+    'signing_secret' => [
+        'column_label' => 'Signing Secret',
+        'generate' => 'Generate',
+        'rotate' => 'Rotate',
+        'clear' => 'Clear',
+        'configured' => 'Configured',
+        'not_configured' => 'Not configured',
+        'generated_title' => 'Signing Secret Generated',
+        'generated_warning' => 'This is the only time the signing secret will be shown. Copy it now and store it securely — it cannot be recovered later.',
+        'copy' => 'Copy Secret',
+        'dismiss' => 'I\'ve copied the secret',
+        'confirm_rotate_title' => 'Rotate Signing Secret',
+        'confirm_rotate_message' => 'Rotating will invalidate the current signing secret immediately. Any clients still using the old secret will fail signature verification until they switch to the new one. Continue?',
+        'confirm_clear_title' => 'Clear Signing Secret',
+        'confirm_clear_message' => 'Clearing will remove the signing secret from this token. Any signed requests using this token will be rejected with a "signing_not_configured" error until a new secret is generated. Continue?',
+        'secret_generated' => 'Signing secret generated successfully.',
+        'secret_rotated' => 'Signing secret rotated successfully.',
+        'secret_cleared' => 'Signing secret cleared successfully.',
+    ],
+
     // Token display modal
     'token_modal' => [
         'title' => 'API Token Generated',
