@@ -5,7 +5,7 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.3.0] - 2026-04-17
 
 ### Added
 - **HMAC Request Signing** (`api.signed` middleware): HMAC-SHA256 request signing for high-value API endpoints, providing integrity and replay protection beyond the bearer token. Clients sign `METHOD\nPATH\nX-Timestamp\nSHA256(BODY)` with a per-token signing secret; the server verifies in constant time, checks a timestamp tolerance window, and rejects `missing_signature_headers`, `invalid_timestamp`, `timestamp_expired`, `signing_not_configured`, or `invalid_signature`.
