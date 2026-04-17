@@ -118,4 +118,15 @@ class ApiTokenFactory extends Factory
             'tokenable_id' => $user->id,
         ]);
     }
+
+    /**
+     * Indicate that the token is a permanent (non-expiring) API user token.
+     */
+    public function permanent(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'type' => ApiToken::TYPE_PERMANENT,
+            'expires_at' => null,
+        ]);
+    }
 }

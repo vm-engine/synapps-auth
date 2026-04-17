@@ -1,4 +1,4 @@
-<div>
+<div class="mx-auto w-full max-w-md">
     <div class="mb-6 text-center">
         <h2 class="mb-2 text-2xl font-bold">
             {{ __('synauth::otp_protect.heading') }}
@@ -45,34 +45,38 @@
                         id="otpCode"
                         type="text"
                         wire:model="otpCode"
-                        @if ($showBackupCodeInput)
-                            placeholder="{{ __('synauth::otp_protect.backup_code_placeholder') }}"
+                        @if ($showBackupCodeInput) placeholder="{{ __('synauth::otp_protect.backup_code_placeholder') }}"
                         @else
                             inputmode="numeric"
                             pattern="[0-9]{6}"
                             maxlength="6"
-                            placeholder="{{ __('synauth::otp_protect.code_placeholder') }}"
-                        @endif
+                            placeholder="{{ __('synauth::otp_protect.code_placeholder') }}" @endif
                         required
                         autofocus
                     />
-                    @if (! $showBackupCodeInput)
+                    @if (!$showBackupCodeInput)
                         <button
                             class="btn secondary whitespace-nowrap"
                             type="button"
                             wire:click="sendOtp"
                             wire:loading.attr="disabled"
                         >
-                            <span wire:loading.remove wire:target="sendOtp">
+                            <span
+                                wire:loading.remove
+                                wire:target="sendOtp"
+                            >
                                 {{ $otpSent ? __('synauth::otp_protect.resend_otp') : __('synauth::otp_protect.send_otp') }}
                             </span>
-                            <span wire:loading wire:target="sendOtp">
+                            <span
+                                wire:loading
+                                wire:target="sendOtp"
+                            >
                                 {{ __('synauth::otp_protect.sending_otp') }}
                             </span>
                         </button>
                     @endif
                 </div>
-                @if (! $showBackupCodeInput)
+                @if (!$showBackupCodeInput)
                     <p class="mt-1 text-sm text-gray-500">{{ __('synauth::otp_protect.otp_help') }}</p>
                 @endif
             @else
@@ -82,14 +86,12 @@
                     id="otpCode"
                     type="text"
                     wire:model="otpCode"
-                    @if ($showBackupCodeInput)
-                        placeholder="{{ __('synauth::otp_protect.backup_code_placeholder') }}"
+                    @if ($showBackupCodeInput) placeholder="{{ __('synauth::otp_protect.backup_code_placeholder') }}"
                     @else
                         inputmode="numeric"
                         pattern="[0-9]{6}"
                         maxlength="6"
-                        placeholder="{{ __('synauth::otp_protect.code_placeholder') }}"
-                    @endif
+                        placeholder="{{ __('synauth::otp_protect.code_placeholder') }}" @endif
                     required
                     autofocus
                 />
@@ -113,10 +115,16 @@
                 type="submit"
                 wire:loading.attr="disabled"
             >
-                <span wire:loading.remove wire:target="verifyOtp">
+                <span
+                    wire:loading.remove
+                    wire:target="verifyOtp"
+                >
                     {{ __('synauth::otp_protect.verify') }}
                 </span>
-                <span wire:loading wire:target="verifyOtp">
+                <span
+                    wire:loading
+                    wire:target="verifyOtp"
+                >
                     {{ __('synauth::otp_protect.verifying') }}
                 </span>
             </button>

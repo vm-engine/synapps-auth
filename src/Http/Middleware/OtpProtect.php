@@ -53,6 +53,7 @@ class OtpProtect
             'otp_protect.intended_url' => $request->fullUrl(),
             'otp_protect.remember_minutes' => $minutes,
             'otp_protect.layout' => $resolvedLayout,
+            'otp_protect.back_url' => $request->headers->get('referer'),
         ]);
 
         // Handle Livewire/AJAX requests differently

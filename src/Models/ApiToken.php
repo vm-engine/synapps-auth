@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 use VmEngine\SynAuth\Database\Factories\ApiTokenFactory;
 
@@ -43,6 +44,20 @@ class ApiToken extends PersonalAccessToken
         'last_used_at',
         'expires_at',
         'allowed_ips',
+        'signing_secret',
+    ];
+
+    /**
+     * The attributes that should be hidden for serialization.
+     *
+     * Hides both the bearer token and the HMAC signing secret from JSON /
+     * array output. The parent Sanctum class hides `token`; we extend this
+     * to also hide `signing_secret` so the decrypted plaintext never leaks
+     * through model serialization.
+     */
+    protected $hidden = [
+        'token',
+        'signing_secret',
     ];
 
     /**
@@ -53,6 +68,7 @@ class ApiToken extends PersonalAccessToken
         return [
             'abilities' => 'json',
             'allowed_ips' => 'array',
+            'signing_secret' => 'encrypted',
             'last_used_at' => 'datetime',
             'expires_at' => 'datetime',
             'created_at' => 'datetime',
@@ -212,6 +228,28 @@ class ApiToken extends PersonalAccessToken
         $netmask = ~((1 << (32 - $mask)) - 1);
 
         return ($ipLong & $netmask) === ($subnetLong & $netmask);
+    }
+
+    /**
+     * Generate a new random signing secret, store it encrypted, and return the plaintext.
+     *
+     * The plaintext is returned once so it can be shown to the user; subsequent
+     * reads of the attribute will transparently decrypt and return the same value.
+     */
+    public function generateSigningSecret(): string
+    {
+        $secret = Str::random(64);
+        $this->forceFill(['signing_secret' => $secret])->save();
+
+        return $secret;
+    }
+
+    /**
+     * Check whether this token has a signing secret configured.
+     */
+    public function hasSigningSecret(): bool
+    {
+        return ! empty($this->signing_secret);
     }
 
     /**

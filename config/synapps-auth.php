@@ -38,6 +38,12 @@ return [
             'revoke_old_tokens_on_login' => env('SYNAPPS_AUTH_REVOKE_OLD_TOKENS_ON_LOGIN', true),
         ],
 
+        // Request signing configuration (api.signed middleware)
+        'signing' => [
+            // Maximum clock-skew tolerance for X-Timestamp header, in seconds
+            'tolerance_seconds' => env('SYNAPPS_AUTH_SIGNING_TOLERANCE', 300),
+        ],
+
         // Rate limiting configuration
         'rate_limiting' => [
             // Enable rate limiting

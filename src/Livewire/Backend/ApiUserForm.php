@@ -45,6 +45,10 @@ class ApiUserForm extends Component
 
     public string $editingTokenIps = '';
 
+    public ?string $generatedSigningSecret = null;
+
+    public ?int $generatedSigningSecretTokenId = null;
+
     public function rules(): array
     {
         $rules = [
@@ -317,6 +321,139 @@ class ApiUserForm extends Component
     {
         $this->generatedToken = null;
         $this->dispatch('close-modal-token-display');
+    }
+
+    /**
+     * Generate a new signing secret for the given token.
+     * The plaintext is shown once via a one-time display block.
+     */
+    public function generateSigningSecret(int $tokenId): void
+    {
+        $actor = Auth::user();
+
+        if (! $actor->can('auth.api_users.update')) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::api_users.messages.no_permission_update'),
+            ]);
+
+            return;
+        }
+
+        try {
+            $token = ApiToken::where('tokenable_id', $this->user->id)
+                ->where('tokenable_type', User::class)
+                ->findOrFail($tokenId);
+
+            $this->generatedSigningSecret = $token->generateSigningSecret();
+            $this->generatedSigningSecretTokenId = $tokenId;
+
+            $this->dispatch('open-modal-signing-secret-display');
+            $this->dispatch('notify', [
+                'variant' => 'success',
+                'title' => 'Success',
+                'message' => __('synauth::api_users.signing_secret.secret_generated'),
+            ]);
+        } catch (Exception $e) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Rotate (regenerate) the signing secret for the given token.
+     * The previous secret is overwritten; clients using it will fail verification.
+     */
+    public function rotateSigningSecret(int $tokenId): void
+    {
+        $actor = Auth::user();
+
+        if (! $actor->can('auth.api_users.update')) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::api_users.messages.no_permission_update'),
+            ]);
+
+            return;
+        }
+
+        try {
+            $token = ApiToken::where('tokenable_id', $this->user->id)
+                ->where('tokenable_type', User::class)
+                ->findOrFail($tokenId);
+
+            $this->generatedSigningSecret = $token->generateSigningSecret();
+            $this->generatedSigningSecretTokenId = $tokenId;
+
+            $this->dispatch('synapse-confirmed');
+            $this->dispatch('open-modal-signing-secret-display');
+            $this->dispatch('notify', [
+                'variant' => 'success',
+                'title' => 'Success',
+                'message' => __('synauth::api_users.signing_secret.secret_rotated'),
+            ]);
+        } catch (Exception $e) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Remove the signing secret from the given token.
+     * Signed requests using this token will be rejected until a new secret is generated.
+     */
+    public function clearSigningSecret(int $tokenId): void
+    {
+        $actor = Auth::user();
+
+        if (! $actor->can('auth.api_users.update')) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::api_users.messages.no_permission_update'),
+            ]);
+
+            return;
+        }
+
+        try {
+            $token = ApiToken::where('tokenable_id', $this->user->id)
+                ->where('tokenable_type', User::class)
+                ->findOrFail($tokenId);
+
+            $token->forceFill(['signing_secret' => null])->save();
+
+            $this->dispatch('synapse-confirmed');
+            $this->dispatch('notify', [
+                'variant' => 'success',
+                'title' => 'Success',
+                'message' => __('synauth::api_users.signing_secret.secret_cleared'),
+            ]);
+        } catch (Exception $e) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Dismiss the one-time signing secret display, clearing it from component state.
+     */
+    public function dismissGeneratedSigningSecret(): void
+    {
+        $this->generatedSigningSecret = null;
+        $this->generatedSigningSecretTokenId = null;
+        $this->dispatch('close-modal-signing-secret-display');
     }
 
     public function cancel(): void

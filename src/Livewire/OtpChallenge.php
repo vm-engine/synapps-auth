@@ -26,6 +26,8 @@ class OtpChallenge extends Component
 
     public ?string $intendedUrl = null;
 
+    public ?string $backUrl = null;
+
     protected string $challengeLayout = 'guest';
 
     public function mount(): void
@@ -37,6 +39,7 @@ class OtpChallenge extends Component
 
         $this->otpMethod = $service->getUserOtpMethod($user);
         $this->intendedUrl = session('otp_protect.intended_url');
+        $this->backUrl = session('otp_protect.back_url');
         $this->challengeLayout = session(
             'otp_protect.layout',
             $service->getDefaultChallengeLayout()
@@ -44,7 +47,7 @@ class OtpChallenge extends Component
 
         // If no intended URL, redirect to dashboard
         if (! $this->intendedUrl) {
-            $this->redirect(route(config('synapps.auth.routes.after_login', 'home.dashboard')));
+            $this->redirect($this->defaultRedirectUrl());
         }
     }
 
@@ -111,10 +114,11 @@ class OtpChallenge extends Component
             'otp_protect.intended_url',
             'otp_protect.remember_minutes',
             'otp_protect.layout',
+            'otp_protect.back_url',
         ]);
 
         // Redirect to intended URL
-        $this->redirect($this->intendedUrl ?? route(config('synapps.auth.routes.after_login', 'home.dashboard')));
+        $this->redirect($this->intendedUrl ?? $this->defaultRedirectUrl());
     }
 
     /**
@@ -132,14 +136,45 @@ class OtpChallenge extends Component
      */
     public function goBack(): void
     {
+        $backUrl = $this->backUrl;
+
         // Clean up session
         session()->forget([
             'otp_protect.intended_url',
             'otp_protect.remember_minutes',
             'otp_protect.layout',
+            'otp_protect.back_url',
         ]);
 
-        $this->redirect(url()->previous(route(config('synapps.auth.routes.after_login', 'home.dashboard'))));
+        $this->redirect($this->resolveBackUrl($backUrl));
+    }
+
+    /**
+     * Resolve a safe back URL, falling back to the default dashboard when
+     * the referer is missing, off-origin, or points at the challenge itself.
+     */
+    protected function resolveBackUrl(?string $backUrl): string
+    {
+        if ($backUrl && str_starts_with($backUrl, url('/'))) {
+            $challengeUrl = route('auth.otp-challenge');
+
+            if (rtrim($backUrl, '/') !== rtrim($challengeUrl, '/')) {
+                return $backUrl;
+            }
+        }
+
+        return $this->defaultRedirectUrl();
+    }
+
+    /**
+     * Build the default redirect URL using the `backend_route()` helper so the
+     * configured `after_login` route name resolves with the backend prefix.
+     */
+    protected function defaultRedirectUrl(): string
+    {
+        $routeName = config('synapps.auth.routes.after_login', 'home.dashboard');
+
+        return backend_route($routeName);
     }
 
     public function render(): View

@@ -176,6 +176,7 @@
                                         <tr>
                                             <th>{{ __('synauth::api_users.token.name') }}</th>
                                             <th>{{ __('synauth::api_users.token.allowed_ips') }}</th>
+                                            <th>{{ __('synauth::api_users.signing_secret.column_label') }}</th>
                                             <th>{{ __('synauth::api_users.token.created_at') }}</th>
                                             <th>{{ __('synauth::api_users.token.last_used') }}</th>
                                             <th></th>
@@ -224,11 +225,15 @@
                                                             @if ($token->hasIpRestriction())
                                                                 <div class="flex flex-wrap gap-1">
                                                                     @foreach ($token->allowed_ips as $ip)
-                                                                        <span wire:key="token-{{ $token->id }}-ip-{{ $loop->index }}" class="badge badge-sm bg-primary/10 text-primary">{{ $ip }}</span>
+                                                                        <span
+                                                                            wire:key="token-{{ $token->id }}-ip-{{ $loop->index }}"
+                                                                            class="badge badge-sm bg-primary/10 text-primary"
+                                                                        >{{ $ip }}</span>
                                                                     @endforeach
                                                                 </div>
                                                             @else
-                                                                <span class="text-sm text-gray-500 dark:text-gray-400">{{ __('synauth::api_users.token.all_ips') }}</span>
+                                                                <span
+                                                                    class="text-sm text-gray-500 dark:text-gray-400">{{ __('synauth::api_users.token.all_ips') }}</span>
                                                             @endif
                                                             <button
                                                                 class="btn-icon primary btn-xs has-tooltip group ml-1"
@@ -236,10 +241,68 @@
                                                                 wire:click="editTokenIps({{ $token->id }})"
                                                             >
                                                                 <span class="fa-solid fa-pen-to-square"></span>
-                                                                <span class="tooltip">{{ __('synauth::api_users.form.allowed_ips') }}</span>
+                                                                <span
+                                                                    class="tooltip">{{ __('synauth::api_users.form.allowed_ips') }}</span>
                                                             </button>
                                                         </div>
                                                     @endif
+                                                </td>
+                                                <td>
+                                                    <div class="flex items-center gap-1">
+                                                        @if ($token->hasSigningSecret())
+                                                            <span class="badge badge-sm bg-success/10 text-success">
+                                                                <span class="fa-solid fa-check mr-1"></span>
+                                                                {{ __('synauth::api_users.signing_secret.configured') }}
+                                                            </span>
+                                                            <button
+                                                                class="btn-icon primary btn-xs has-tooltip group ml-1"
+                                                                type="button"
+                                                                @click="$dispatch('confirm-dialog', {
+                                                                    title: '{{ __('synauth::api_users.signing_secret.confirm_rotate_title') }}',
+                                                                    message: '{{ __('synauth::api_users.signing_secret.confirm_rotate_message') }}',
+                                                                    confirmText: '{{ __('synauth::api_users.signing_secret.rotate') }}',
+                                                                    cancelText: '{{ __('synauth::api_users.cancel') }}',
+                                                                    confirmColor: 'primary',
+                                                                    icon: 'fa-solid fa-rotate',
+                                                                    onConfirm: () => { $wire.rotateSigningSecret({{ $token->id }}); }
+                                                                })"
+                                                            >
+                                                                <span class="fa-solid fa-rotate"></span>
+                                                                <span
+                                                                    class="tooltip">{{ __('synauth::api_users.signing_secret.rotate') }}</span>
+                                                            </button>
+                                                            <button
+                                                                class="btn-icon danger btn-xs has-tooltip group"
+                                                                type="button"
+                                                                @click="$dispatch('confirm-dialog', {
+                                                                    title: '{{ __('synauth::api_users.signing_secret.confirm_clear_title') }}',
+                                                                    message: '{{ __('synauth::api_users.signing_secret.confirm_clear_message') }}',
+                                                                    confirmText: '{{ __('synauth::api_users.signing_secret.clear') }}',
+                                                                    cancelText: '{{ __('synauth::api_users.cancel') }}',
+                                                                    confirmColor: 'danger',
+                                                                    icon: 'fa-solid fa-trash',
+                                                                    onConfirm: () => { $wire.clearSigningSecret({{ $token->id }}); }
+                                                                })"
+                                                            >
+                                                                <span class="fa-solid fa-trash"></span>
+                                                                <span
+                                                                    class="tooltip">{{ __('synauth::api_users.signing_secret.clear') }}</span>
+                                                            </button>
+                                                        @else
+                                                            <span class="text-sm text-gray-500 dark:text-gray-400">
+                                                                {{ __('synauth::api_users.signing_secret.not_configured') }}
+                                                            </span>
+                                                            <button
+                                                                class="btn-icon primary btn-xs has-tooltip group ml-1"
+                                                                type="button"
+                                                                wire:click="generateSigningSecret({{ $token->id }})"
+                                                            >
+                                                                <span class="fa-solid fa-key"></span>
+                                                                <span
+                                                                    class="tooltip">{{ __('synauth::api_users.signing_secret.generate') }}</span>
+                                                            </button>
+                                                        @endif
+                                                    </div>
                                                 </td>
                                                 <td>
                                                     <span class="text-sm text-gray-600 dark:text-gray-400">
@@ -268,7 +331,8 @@
                                                         })"
                                                     >
                                                         <span class="fa-solid fa-ban"></span>
-                                                        <span class="tooltip">{{ __('synauth::api_users.token.revoke') }}</span>
+                                                        <span
+                                                            class="tooltip">{{ __('synauth::api_users.token.revoke') }}</span>
                                                     </button>
                                                 </td>
                                             </tr>
@@ -466,6 +530,90 @@
                     wire:click="closeTokenModal"
                 >
                     {{ __('synauth::api_users.token_modal.close') }}
+                </button>
+            </div>
+        </div>
+    </x-synapse-modal>
+
+    <!-- Signing Secret Display Modal -->
+    <x-synapse-modal
+        name="signing-secret-display"
+        maxWidth="lg"
+    >
+        <div class="p-6">
+            <div class="mb-4 flex items-center gap-3">
+                <div class="bg-success/10 flex h-12 w-12 items-center justify-center rounded-full">
+                    <span class="fa-solid fa-signature text-success text-xl"></span>
+                </div>
+                <div>
+                    <h3 class="text-lg font-medium text-gray-900 dark:text-white">
+                        {{ __('synauth::api_users.signing_secret.generated_title') }}
+                    </h3>
+                </div>
+            </div>
+
+            @if ($generatedSigningSecret)
+                <div
+                    class="mb-4"
+                    x-data="{ copied: false }"
+                >
+                    <div class="bg-gray-100 dark:bg-gray-800 relative rounded-lg p-4 pr-12">
+                        <input
+                            class="sr-only"
+                            id="generated-signing-secret-value"
+                            type="text"
+                            value="{{ $generatedSigningSecret }}"
+                            readonly
+                        >
+                        <code
+                            class="break-all text-sm text-gray-800 dark:text-gray-200">{{ $generatedSigningSecret }}</code>
+                        <button
+                            class="btn-icon primary absolute right-2 top-2"
+                            type="button"
+                            @click="
+                                const input = document.getElementById('generated-signing-secret-value');
+                                if (navigator.clipboard && navigator.clipboard.writeText) {
+                                    navigator.clipboard.writeText(input.value).then(() => { copied = true; setTimeout(() => copied = false, 2000); });
+                                } else {
+                                    input.classList.remove('sr-only');
+                                    input.select();
+                                    document.execCommand('copy');
+                                    input.classList.add('sr-only');
+                                    copied = true;
+                                    setTimeout(() => copied = false, 2000);
+                                }
+                            "
+                        >
+                            <span
+                                x-show="!copied"
+                                class="fa-solid fa-copy"
+                            ></span>
+                            <span
+                                x-show="copied"
+                                x-cloak
+                                class="fa-solid fa-check text-success"
+                            ></span>
+                        </button>
+                    </div>
+                </div>
+            @endif
+
+            <div class="border-warning/20 bg-warning/5 mb-4 rounded-lg border p-3">
+                <div class="flex gap-2">
+                    <span class="fa-solid fa-triangle-exclamation text-warning mt-0.5"></span>
+                    <p class="text-sm text-gray-700 dark:text-gray-300">
+                        {{ __('synauth::api_users.signing_secret.generated_warning') }}
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex justify-end">
+                <button
+                    class="btn primary"
+                    type="button"
+                    wire:click="dismissGeneratedSigningSecret"
+                >
+                    {{ __('synauth::api_users.signing_secret.dismiss') }}
                 </button>
             </div>
         </div>
