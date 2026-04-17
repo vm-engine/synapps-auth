@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-04-17
+
+### Added
+- **`WithOtpProtection` Livewire trait** (`VmEngine\SynAuth\Traits\WithOtpProtection`): Reusable trait that encapsulates the action-level OTP verification pattern. Provides `requireOtp(string $purpose)` to dispatch the `request-otp-verification` event consumed by `OtpVerifyAction`, and `validateOtpToken(string $token)` to consume the one-time token against the currently authenticated user. Removes the event/dispatch/validate boilerplate previously required in every consumer component.
+
 ## [2.2.0] - 2026-04-16
 
 ### Added
