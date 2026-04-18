@@ -57,10 +57,19 @@ Advanced authentication package for Laravel 12 applications built on the Synapse
   - Dedicated API user accounts for server-to-server authentication
   - Permanent bearer tokens (never expire, no login flow required)
   - Per-token IP whitelist with CIDR range support (e.g. `10.0.0.0/24`)
-  - Token management UI (generate, revoke, list tokens, edit allowed IPs)
+  - Per-token HMAC signing secrets (encrypted at rest, one-time plaintext display)
+  - Token management UI (generate, revoke, list tokens, edit allowed IPs, Generate/Rotate/Clear signing secret)
   - One-time plaintext token display with copy-to-clipboard (HTTP fallback included)
   - Reuses existing role/permission system for API users
   - Separate admin interface from regular users
+
+- **HMAC Request Signing** (`api.signed` middleware)
+  - HMAC-SHA256 request signatures for high-value API endpoints (integrity + replay protection beyond the bearer token)
+  - Canonical `StringToSign`: `METHOD\nPATH\nX-Timestamp\nSHA256(BODY)`
+  - Configurable clock-skew tolerance via `synapps.auth.api.signing.tolerance_seconds` (default 300s) or per-route override (`api.signed:60`)
+  - Strict ISO 8601 validation on `X-Timestamp` — permissive Carbon formats are rejected
+  - Constant-time signature comparison (`hash_equals`) — immune to timing attacks
+  - Distinct error codes for each failure: `missing_signature_headers`, `invalid_timestamp`, `timestamp_expired`, `signing_not_configured`, `invalid_signature`
 
 - **Session-Based State Persistence**
   - All list/table components remember their search, filter, sort, and pagination state in the session via the `RemembersQueryParams` trait

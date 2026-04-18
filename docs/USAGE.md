@@ -10,7 +10,9 @@ Comprehensive guide for using the Synapse Authentication Module in your Laravel 
 -   [Role Management](#role-management)
 -   [User Management](#user-management)
 -   [API User Management](#api-user-management)
+-   [HMAC Request Signing](#hmac-request-signing)
 -   [Two-Factor Authentication](#two-factor-authentication)
+-   [OTP Protection (Route + Action)](#otp-protection-route--action)
 -   [Activity Logging](#activity-logging)
 -   [Advanced Usage](#advanced-usage)
 
@@ -1165,6 +1167,145 @@ if ($user->isApiUser()) {
 
 ---
 
+## HMAC Request Signing
+
+For high-value API endpoints, the bearer token alone is not always enough — you may want to guarantee that the request body has not been tampered with and that the request cannot be replayed later. The `api.signed` middleware adds HMAC-SHA256 request signing on top of Sanctum authentication.
+
+### Overview
+
+- Activated via the `api.signed` middleware alias on any authenticated route
+- Each API token has its own `signing_secret` (64 random chars, stored with Laravel's `encrypted` cast, hidden from serialization)
+- Clients sign a canonical string with the secret; the server recomputes the signature and compares in constant time
+- A configurable timestamp window (default 300s) blocks replayed requests
+
+### Protecting a Route
+
+```php
+// routes/api.php
+Route::middleware(['auth:sanctum', 'api.signed'])
+    ->post('/payments', [PaymentController::class, 'store']);
+
+// Per-route tolerance override (seconds)
+Route::middleware(['auth:sanctum', 'api.signed:60'])
+    ->post('/transfers', [TransferController::class, 'store']);
+```
+
+Global tolerance lives in `config/synapps-auth.php`:
+
+```php
+'api' => [
+    'signing' => [
+        // Maximum clock-skew window for X-Timestamp, in seconds
+        'tolerance_seconds' => env('SYNAPPS_AUTH_SIGNING_TOLERANCE', 300),
+    ],
+],
+```
+
+### Generating a Signing Secret
+
+**Via UI:** Open an API user → token manager → click **Generate** in the Signing Secret column. The plaintext is displayed once in a modal — copy it immediately.
+
+**Programmatically:**
+
+```php
+use VmEngine\SynAuth\Models\ApiToken;
+
+$token = ApiToken::find($tokenId);
+$plaintext = $token->generateSigningSecret(); // returns 64-char secret, stored encrypted
+
+$token->hasSigningSecret(); // true
+
+// Rotate (replace the current secret)
+$newPlaintext = $token->generateSigningSecret();
+
+// Clear (disable signing on this token)
+$token->forceFill(['signing_secret' => null])->save();
+```
+
+### Canonical String Format
+
+```
+METHOD\nPATH\nTIMESTAMP\nSHA256_HEX(BODY)
+```
+
+- **METHOD** — uppercase HTTP verb (`GET`, `POST`, ...)
+- **PATH** — request path without the query string, leading slash (e.g. `/api/v1/payments`). Query params are NOT part of the signature; if you need to integrity-protect query data, include it in the body instead.
+- **TIMESTAMP** — strict ISO 8601 string (matches `X-Timestamp` verbatim)
+- **SHA256(BODY)** — lowercase hex of the raw request body (empty string → hash of `""`)
+
+Signature: `base64(hmac_sha256(stringToSign, signing_secret))`
+
+### Client Example (PHP)
+
+```php
+$body = json_encode(['amount' => 10000, 'currency' => 'USD']);
+$timestamp = now()->toIso8601String();
+$path = '/api/v1/payments';
+$method = 'POST';
+
+$stringToSign = implode("\n", [
+    $method,
+    $path,
+    $timestamp,
+    hash('sha256', $body),
+]);
+$signature = base64_encode(hash_hmac('sha256', $stringToSign, $signingSecret, true));
+
+Http::withHeaders([
+    'Authorization' => "Bearer {$bearerToken}",
+    'X-Timestamp'   => $timestamp,
+    'X-Signature'   => $signature,
+    'Content-Type'  => 'application/json',
+])->post("https://your-app.com{$path}", json_decode($body, true));
+```
+
+### Client Example (Node.js)
+
+```javascript
+const crypto = require('crypto');
+
+const body = JSON.stringify({ amount: 10000, currency: 'USD' });
+const timestamp = new Date().toISOString();
+const path = '/api/v1/payments';
+const method = 'POST';
+
+const bodyHash = crypto.createHash('sha256').update(body).digest('hex');
+const stringToSign = `${method}\n${path}\n${timestamp}\n${bodyHash}`;
+const signature = crypto.createHmac('sha256', signingSecret).update(stringToSign).digest('base64');
+
+await fetch(`https://your-app.com${path}`, {
+    method,
+    headers: {
+        Authorization: `Bearer ${bearerToken}`,
+        'X-Timestamp': timestamp,
+        'X-Signature': signature,
+        'Content-Type': 'application/json',
+    },
+    body,
+});
+```
+
+### Error Responses
+
+All failures return a JSON body with `success: false`, a human-readable `message`, and a machine-readable `error` code:
+
+| HTTP | `error` | Meaning |
+|------|---------|---------|
+| 401 | `missing_signature_headers` | `X-Timestamp` or `X-Signature` header is absent |
+| 400 | `invalid_timestamp` | `X-Timestamp` is not a valid ISO 8601 string |
+| 401 | `timestamp_expired` | Timestamp is outside the tolerance window (too old or too far in the future) |
+| 403 | `signing_not_configured` | The bearer token has no `signing_secret` set |
+| 401 | `invalid_signature` | Signature does not match |
+
+### Operational Notes
+
+- **Rotation:** Issue a new secret via **Rotate**, roll it out to clients, then they'll fail verification until they switch over. Plan maintenance windows accordingly.
+- **Clearing:** Removing the secret causes every subsequent signed request with this token to return `signing_not_configured`. Clear when decommissioning a client.
+- **Clock skew:** Keep client machines on NTP. The default ±300s window accommodates normal drift but not badly misconfigured hosts.
+- **Query params:** Not signed. If your endpoint relies on query data for authorization, either move it into the body or switch to a signed-URL scheme.
+
+---
+
 ## Two-Factor Authentication
 
 ### Enabling 2FA for Users
@@ -1214,6 +1355,133 @@ $twoFactorService = app(TwoFactorService::class);
 
 $twoFactorService->disable($user);
 ```
+
+## OTP Protection (Route + Action)
+
+The module provides two complementary ways to gate a sensitive operation behind an OTP challenge:
+
+1. **Route-level protection** (`otp-protect` middleware) — gates an entire page or endpoint.
+2. **Action-level protection** (`WithOtpProtection` trait + `OtpVerifyAction` component) — gates a single Livewire action (e.g. "Save API credentials") without navigating away.
+
+Both paths share the same `OtpProtectionService`, so the OTP method resolution (TOTP → email fallback) and audit logging are identical.
+
+### Route-Level Protection (`otp-protect`)
+
+Gate a full route or route group behind an OTP challenge page:
+
+```php
+// Ask every time, default layout
+Route::middleware(['auth', 'otp-protect'])
+    ->get('/admin/sensitive', [Controller::class, 'sensitive']);
+
+// Remember for 30 minutes, default layout
+Route::middleware(['auth', 'otp-protect:30'])
+    ->get('/admin/billing', [Controller::class, 'billing']);
+
+// Ask every time, `app` layout
+Route::middleware(['auth', 'otp-protect:0,app'])
+    ->get('/admin/keys', [Controller::class, 'keys']);
+```
+
+**Signature:** `otp-protect:{rememberMinutes?},{layout?}`
+
+- `rememberMinutes` — `0` means ask every time; otherwise the verification is remembered for that many minutes. Falls back to `otp_protection.default_remember_minutes` from config.
+- `layout` — one of `guest`, `app`, `frontend`. Falls back to `otp_protection.challenge_layout` from config.
+
+On failure, web requests redirect to `/auth/otp-challenge`; Livewire / AJAX requests receive HTTP 403 JSON with a `redirect` field. After a successful OTP entry, the challenge page returns the user to `intended_url` (or, on cancel / back, to the captured `Referer` via the same-origin guard added in 2.3.0).
+
+### Action-Level Protection (`WithOtpProtection` trait)
+
+For protecting a single Livewire action, use the `WithOtpProtection` trait together with the embeddable `OtpVerifyAction` modal component. The trait replaces the event/dispatch/validate boilerplate that used to live in every consumer component.
+
+**1. Place the verify-action component on the parent page (once, outside modals):**
+
+```blade
+{{-- Blade template of a Livewire page that needs action-level OTP --}}
+<div>
+    {{-- ...your UI... --}}
+
+    <livewire:synauth-otp-verify-action />
+</div>
+```
+
+> Note the `synauth-` prefix. This package deliberately registers the component with a hyphen instead of the `::` namespace separator to work around a Livewire v4 Finder bug — see `SynAuthServiceProvider`.
+
+**2. Use the trait in your component:**
+
+```php
+use Livewire\Attributes\On;
+use Livewire\Component;
+use VmEngine\SynAuth\Traits\WithOtpProtection;
+
+class ProviderConfigForm extends Component
+{
+    use WithOtpProtection;
+
+    public string $apiKey = '';
+
+    public function save(): void
+    {
+        $this->validate([
+            'apiKey' => 'required|string|min:16',
+        ]);
+
+        // Instead of saving directly, request OTP verification for this action.
+        $this->requireOtp('save-provider-config');
+    }
+
+    #[On('otp-verified')]
+    public function handleOtpVerified(string $token, string $purpose): void
+    {
+        // Multiple actions on the same page can share the OtpVerifyAction
+        // component — discriminate by purpose.
+        if ($purpose !== 'save-provider-config') {
+            return;
+        }
+
+        if (! $this->validateOtpToken($token)) {
+            $this->dispatch('notify', variant: 'danger',
+                title: 'Error',
+                message: 'Invalid or expired verification.'
+            );
+            return;
+        }
+
+        // Proceed with the real save.
+        ProviderConfig::updateOrCreate(
+            ['user_id' => auth()->id()],
+            ['api_key' => encrypt($this->apiKey)]
+        );
+
+        $this->dispatch('notify', variant: 'success',
+            title: 'Saved',
+            message: 'Provider configuration updated.'
+        );
+    }
+}
+```
+
+#### How it works
+
+- `requireOtp($purpose)` dispatches a `request-otp-verification` browser event carrying the purpose string.
+- `OtpVerifyAction` catches the event, opens its modal, and runs the OTP flow (email OTP, TOTP, or backup code — whichever is available for the user).
+- On success, `OtpVerifyAction` mints a one-time encrypted action token via `OtpProtectionService::generateActionToken()` and dispatches `otp-verified` with `{ token, purpose }`.
+- Your `#[On('otp-verified')]` handler calls `validateOtpToken($token)` from the trait. The service uses `Cache::pull()` for atomic single-use: the same token never validates twice, and only matches the currently authenticated user.
+
+#### Trait surface
+
+| Method | Purpose |
+|--------|---------|
+| `requireOtp(string $purpose): void` | Dispatches the `request-otp-verification` event consumed by `OtpVerifyAction`. |
+| `validateOtpToken(string $token): bool` | Consumes the one-time token server-side against the authenticated user. Returns `true` exactly once per token. |
+
+#### When to use which
+
+| Scenario | Use |
+|----------|-----|
+| Whole page is sensitive (billing, secret key reveal) | `otp-protect` middleware |
+| One button on a shared page changes state | `WithOtpProtection` trait + `OtpVerifyAction` |
+| Mix of sensitive actions on one page | Trait — discriminate by `$purpose` inside the single handler |
 
 ## Activity Logging
 

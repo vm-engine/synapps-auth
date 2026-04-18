@@ -421,11 +421,13 @@ This document describes the API authentication system for the synapps-auth packa
 | `tokenable_type` | string | User model class (morph) |
 | `name` | string | Token/device description |
 | `token` | string(64) | SHA-256 hashed token |
-| `type` | string(20) | `access`, `refresh`, or `temporary` |
+| `type` | string(20) | `access`, `refresh`, `temporary`, or `permanent` |
 | `abilities` | text | JSON (unused, permissions from roles) |
 | `device_id` | string(64) | Link to api_devices |
 | `last_used_at` | timestamp | Last request timestamp |
-| `expires_at` | timestamp | Token expiry |
+| `expires_at` | timestamp | Token expiry (`null` for permanent tokens) |
+| `allowed_ips` | json nullable | IP/CIDR whitelist (null = any IP) |
+| `signing_secret` | text nullable | Encrypted HMAC signing secret (Laravel `encrypted` cast; hidden from serialization) |
 | `created_at` | timestamp | Created timestamp |
 | `updated_at` | timestamp | Updated timestamp |
 
@@ -840,6 +842,65 @@ Create → Active → Expired → Cleanup
 - Delete expired access tokens
 - Delete expired refresh tokens
 - Delete expired 2FA sessions
+
+---
+
+## HMAC Request Signing
+
+**Middleware:** `api.signed` (alias for `VmEngine\SynAuth\Http\Middleware\Api\VerifyRequestSignature`)
+
+For high-value endpoints you can require every request to be signed with a per-token HMAC-SHA256 secret in addition to the Sanctum bearer token. This guards against body tampering and replay attacks, even if the bearer token leaks over a short-lived channel.
+
+### Canonical String
+
+```
+METHOD\nPATH\nTIMESTAMP\nSHA256_HEX(BODY)
+```
+
+Signature header value: `base64(hmac_sha256(stringToSign, signing_secret))`
+
+- **PATH** excludes the query string.
+- **TIMESTAMP** is the verbatim `X-Timestamp` header, validated as strict ISO 8601.
+
+### Required Headers
+
+| Header | Example | Notes |
+|--------|---------|-------|
+| `Authorization` | `Bearer {token}` | Standard Sanctum bearer auth |
+| `X-Timestamp` | `2026-04-17T10:15:30+00:00` | Strict ISO 8601 only |
+| `X-Signature` | `base64-encoded HMAC` | Computed as above |
+
+### Applying the Middleware
+
+```php
+// Default tolerance from config (300s)
+Route::middleware(['auth:sanctum', 'api.signed'])
+    ->post('/api/v1/payments', [PaymentController::class, 'store']);
+
+// Per-route override (60s)
+Route::middleware(['auth:sanctum', 'api.signed:60'])
+    ->post('/api/v1/transfers', [TransferController::class, 'store']);
+```
+
+Global tolerance: `config('synapps.auth.api.signing.tolerance_seconds')` (env `SYNAPPS_AUTH_SIGNING_TOLERANCE`).
+
+### Error Responses
+
+| HTTP | `error` | Trigger |
+|------|---------|---------|
+| 401 | `missing_signature_headers` | `X-Timestamp` or `X-Signature` missing |
+| 400 | `invalid_timestamp` | `X-Timestamp` not ISO 8601 |
+| 401 | `timestamp_expired` | Outside tolerance window |
+| 403 | `signing_not_configured` | Token has no `signing_secret` |
+| 401 | `invalid_signature` | HMAC mismatch (constant-time compare) |
+
+### Managing Secrets
+
+- Generate/rotate/clear via the API Users admin UI (Signing Secret column on the token manager).
+- Programmatic API on `ApiToken`:
+  - `generateSigningSecret(): string` — creates a 64-char random secret, stores it encrypted, returns the plaintext exactly once.
+  - `hasSigningSecret(): bool` — whether this token currently has a secret configured.
+- The `signing_secret` attribute is listed in `$hidden` and will not appear in model serialization output.
 
 ---
 

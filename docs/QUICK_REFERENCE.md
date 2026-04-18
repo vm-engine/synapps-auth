@@ -355,7 +355,67 @@ Route::middleware(['has-role:admin'])
     ->group(function () {
         // Admin only routes
     });
+
+// HMAC request signing (high-value API endpoints)
+Route::middleware(['auth:sanctum', 'api.signed'])
+    ->post('/api/v1/payments', [PaymentController::class, 'store']);
+
+// Per-route tolerance override (seconds)
+Route::middleware(['auth:sanctum', 'api.signed:60'])
+    ->post('/api/v1/transfers', [TransferController::class, 'store']);
 ```
+
+## HMAC Request Signing
+
+```php
+use VmEngine\SynAuth\Models\ApiToken;
+
+// Generate / rotate (returns plaintext once, stored encrypted)
+$plaintext = ApiToken::find($id)->generateSigningSecret();
+
+// Configured?
+ApiToken::find($id)->hasSigningSecret();
+
+// Clear
+ApiToken::find($id)->forceFill(['signing_secret' => null])->save();
+```
+
+**Canonical string:** `METHOD\nPATH\nX-Timestamp\nSHA256_HEX(BODY)`
+**Signature header:** `base64(hmac_sha256(stringToSign, signing_secret))`
+**Required headers:** `Authorization: Bearer {token}`, `X-Timestamp` (ISO 8601), `X-Signature`
+**Error codes:** `missing_signature_headers`, `invalid_timestamp`, `timestamp_expired`, `signing_not_configured`, `invalid_signature`
+
+## OTP Protection
+
+```php
+// Route-level: gate a whole route behind an OTP challenge page
+Route::middleware(['auth', 'otp-protect:30,app'])
+    ->get('/admin/billing', [BillingController::class, 'show']);
+
+// Action-level: gate a single Livewire action with a modal OTP verify flow
+use VmEngine\SynAuth\Traits\WithOtpProtection;
+use Livewire\Attributes\On;
+
+class KeyRevealForm extends Component
+{
+    use WithOtpProtection;
+
+    public function reveal(): void
+    {
+        $this->requireOtp('reveal-api-key');
+    }
+
+    #[On('otp-verified')]
+    public function handleOtpVerified(string $token, string $purpose): void
+    {
+        if ($purpose !== 'reveal-api-key') return;
+        if (! $this->validateOtpToken($token)) { /* reject */ return; }
+        // proceed with reveal
+    }
+}
+```
+
+Place `<livewire:synauth-otp-verify-action />` once on the parent blade template (outside any modal).
 
 ## Facades
 
