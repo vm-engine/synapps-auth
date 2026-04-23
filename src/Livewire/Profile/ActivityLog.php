@@ -12,10 +12,12 @@ use Livewire\WithPagination;
 use VmEngine\Synapse\Traits\RemembersQueryParams;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
+use VmEngine\SynAuth\Traits\ResolvesPageLayout;
 
 class ActivityLog extends Component
 {
     use RemembersQueryParams;
+    use ResolvesPageLayout;
     use WithPagination;
 
     #[Url(as: 'search')]
@@ -128,7 +130,7 @@ class ActivityLog extends Component
         return view('synauth::livewire.profile.activity-log', [
             'activities' => $this->activities,
             'actionTypes' => $this->actionTypes,
-        ])->layout(theme_service()->resolveThemeLayout('frontend'))
+        ])->layout($this->layoutView())
             ->title(page_title(__('synauth::profile.activity_log')));
     }
 }

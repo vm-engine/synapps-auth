@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\RolePermission;
@@ -93,38 +95,73 @@ class RolePermissions extends Component
             : "{$module}.{$feature}";
     }
 
-    public function save(): void
+    /**
+     * Persist role permissions.
+     *
+     * The `$permissions` argument is the Alpine-held client state (source of
+     * truth during editing). The server property is synced so a failed redirect
+     * still re-renders the page with the values the user just submitted.
+     *
+     * @param  array<string, array{create: bool, read: bool, update: bool, delete: bool}>|null  $permissions
+     */
+    public function save(?array $permissions = null): void
     {
-        try {
-            // Delete all existing permissions for this role
-            $this->role->permissions()->delete();
+        $permissions = $permissions ?? $this->permissions;
+        $this->permissions = $permissions;
 
-            // Create new permissions
-            foreach ($this->permissions as $key => $actions) {
+        try {
+            $rows = [];
+            $now = now();
+
+            foreach ($permissions as $key => $actions) {
                 $parts = explode('.', $key);
                 $module = $parts[0];
-                $feature = $parts[1];
+                $feature = $parts[1] ?? null;
                 $subFeature = $parts[2] ?? null;
 
-                // Only save if at least one action is enabled
-                if ($actions['create'] || $actions['read'] || $actions['update'] || $actions['delete']) {
-                    RolePermission::create([
-                        'role_id' => $this->role->id,
-                        'module_slug' => $module,
-                        'feature_slug' => $feature,
-                        'sub_feature_slug' => $subFeature,
-                        'can_create' => $actions['create'],
-                        'can_read' => $actions['read'],
-                        'can_update' => $actions['update'],
-                        'can_delete' => $actions['delete'],
-                    ]);
+                if ($feature === null) {
+                    continue;
                 }
+
+                $create = (bool) ($actions['create'] ?? false);
+                $read = (bool) ($actions['read'] ?? false);
+                $update = (bool) ($actions['update'] ?? false);
+                $delete = (bool) ($actions['delete'] ?? false);
+
+                if (! $create && ! $read && ! $update && ! $delete) {
+                    continue;
+                }
+
+                $rows[] = [
+                    'role_id' => $this->role->id,
+                    'module_slug' => $module,
+                    'feature_slug' => $feature,
+                    'sub_feature_slug' => $subFeature,
+                    'can_create' => $create,
+                    'can_read' => $read,
+                    'can_update' => $update,
+                    'can_delete' => $delete,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
             }
+
+            DB::transaction(function () use ($rows) {
+                $this->role->permissions()->delete();
+
+                if ($rows !== []) {
+                    RolePermission::insert($rows);
+                }
+            });
 
             session()->flash('success', __('synauth::roles.messages.permissions_updated', ['name' => $this->role->name]));
 
             $this->redirectRoute(backend_route('auth.roles.index', nameOnly: true), navigate: true);
         } catch (\Exception $e) {
+            Log::error('Role permissions save failed', [
+                'role_id' => $this->role->id,
+                'exception' => $e,
+            ]);
             session()->flash('error', __('synauth::roles.messages.error'));
         }
     }

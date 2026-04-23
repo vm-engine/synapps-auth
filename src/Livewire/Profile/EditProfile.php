@@ -13,10 +13,12 @@ use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Rules\UsernameRule;
 use VmEngine\SynAuth\Services\UserService;
 use VmEngine\SynAuth\Traits\HasExtensibleProperties;
+use VmEngine\SynAuth\Traits\ResolvesPageLayout;
 
 class EditProfile extends Component
 {
     use HasExtensibleProperties;
+    use ResolvesPageLayout;
     use WithFileUploads;
 
     public string $name = '';
@@ -253,7 +255,7 @@ class EditProfile extends Component
     public function render(): View
     {
         return view('synauth::livewire.profile.edit-profile')
-            ->layout(theme_service()->resolveThemeLayout('frontend'))
+            ->layout($this->layoutView())
             ->title(page_title(__('synauth::profile.edit_profile')));
     }
 }

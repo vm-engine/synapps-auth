@@ -10,7 +10,7 @@
         <x-synapse-toastr />
 
         {{-- Profile Navigation --}}
-        @include('synauth::components.profile-nav', ['current' => 'security'])
+        @include('synauth::components.profile-nav', ['current' => 'security', 'layout' => $layout])
 
         {{-- Password Change Section --}}
         <div class="card mb-6">
@@ -447,7 +447,8 @@
                 </div>
 
                 <div class="mb-6 rounded-lg bg-gray-50 p-4">
-                    <p class="mb-2 text-sm font-medium text-gray-700">{{ __('synauth::profile.totp.manual_entry') }}</p>
+                    <p class="mb-2 text-sm font-medium text-gray-700">{{ __('synauth::profile.totp.manual_entry') }}
+                    </p>
                     <code class="block break-all text-sm text-gray-900">{{ $totpSecret }}</code>
                 </div>
 
@@ -524,7 +525,8 @@
                 {{-- Step 3: Backup Codes --}}
                 <h3 class="mb-2 text-lg font-semibold">{{ __('synauth::profile.totp.backup_codes_title') }}</h3>
                 <p class="mb-2 text-sm text-gray-600">{{ __('synauth::profile.totp.backup_codes_description') }}</p>
-                <p class="mb-6 text-sm font-semibold text-yellow-600">{{ __('synauth::profile.totp.backup_codes_warning') }}</p>
+                <p class="mb-6 text-sm font-semibold text-yellow-600">
+                    {{ __('synauth::profile.totp.backup_codes_warning') }}</p>
 
                 <div class="mb-6 grid grid-cols-2 gap-2 rounded-lg bg-gray-50 p-4">
                     @foreach ($totpBackupCodes as $code)
@@ -551,7 +553,8 @@
         <div class="p-6">
             <h3 class="mb-2 text-lg font-semibold">{{ __('synauth::profile.totp.disable_title') }}</h3>
             <p class="mb-2 text-sm text-gray-600">{{ __('synauth::profile.totp.disable_description') }}</p>
-            <p class="mb-6 text-sm font-semibold text-yellow-600">{{ __('synauth::profile.totp.disable_warning') }}</p>
+            <p class="mb-6 text-sm font-semibold text-yellow-600">{{ __('synauth::profile.totp.disable_warning') }}
+            </p>
 
             <form wire:submit="disableTotp">
                 <div class="form-box required mb-6">
@@ -607,7 +610,8 @@
             @if ($showBackupCodesModal)
                 {{-- Show new backup codes --}}
                 <h3 class="mb-2 text-lg font-semibold">{{ __('synauth::profile.totp.new_backup_codes_title') }}</h3>
-                <p class="mb-2 text-sm text-gray-600">{{ __('synauth::profile.totp.new_backup_codes_description') }}</p>
+                <p class="mb-2 text-sm text-gray-600">{{ __('synauth::profile.totp.new_backup_codes_description') }}
+                </p>
                 <p class="mb-6 text-sm font-semibold text-yellow-600">
                     {{ __('synauth::profile.totp.backup_codes_warning') }}
                 </p>
@@ -631,11 +635,13 @@
             @else
                 {{-- Request verification code --}}
                 <h3 class="mb-2 text-lg font-semibold">{{ __('synauth::profile.totp.regenerate_codes_title') }}</h3>
-                <p class="mb-6 text-sm text-gray-600">{{ __('synauth::profile.totp.regenerate_codes_description') }}</p>
+                <p class="mb-6 text-sm text-gray-600">{{ __('synauth::profile.totp.regenerate_codes_description') }}
+                </p>
 
                 <form wire:submit="regenerateBackupCodes">
                     <div class="form-box required mb-6">
-                        <label for="regenerateBackupCodesCode">{{ __('synauth::profile.totp.verification_code') }}</label>
+                        <label
+                            for="regenerateBackupCodesCode">{{ __('synauth::profile.totp.verification_code') }}</label>
                         <input
                             class="form-input @error('regenerateBackupCodesCode') has-error @enderror"
                             id="regenerateBackupCodesCode"
@@ -644,7 +650,8 @@
                             placeholder="{{ __('synauth::profile.totp.verification_code_placeholder') }}"
                             required
                         />
-                        <p class="mt-1 text-sm text-gray-500">{{ __('synauth::profile.totp.verification_code_help') }}</p>
+                        <p class="mt-1 text-sm text-gray-500">{{ __('synauth::profile.totp.verification_code_help') }}
+                        </p>
                         @error('regenerateBackupCodesCode')
                             <p class="form-error-message">{{ $message }}</p>
                         @enderror

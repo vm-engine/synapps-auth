@@ -3,14 +3,14 @@
     x-data="{
         pageName: '{{ __('synauth::roles.permissions.title', ['name' => $role->name]) }}',
         isHome: false,
-        permissions: @js($permissions),
+        permissions: @js((object) $permissions),
         moduleAcl: @js($moduleAcl),
-
+    
         togglePermission(module, feature, subFeature, action) {
             const key = subFeature ?
                 `${module}.${feature}.${subFeature}` :
                 `${module}.${feature}`;
-
+    
             if (!this.permissions[key]) {
                 this.permissions[key] = {
                     create: false,
@@ -19,21 +19,21 @@
                     delete: false
                 };
             }
-
+    
             this.permissions[key][action] = !this.permissions[key][action];
         },
-
+    
         isChecked(module, feature, subFeature, action) {
             const key = subFeature ?
                 `${module}.${feature}.${subFeature}` :
                 `${module}.${feature}`;
             return this.permissions[key]?.[action] ?? false;
         },
-
+    
         toggleAllInModule(module) {
             const moduleFeatures = this.getModuleFeatures(module);
             const allChecked = this.isModuleAllChecked(module);
-
+    
             moduleFeatures.forEach(({ key }) => {
                 if (!this.permissions[key]) {
                     this.permissions[key] = {
@@ -43,28 +43,28 @@
                         delete: false
                     };
                 }
-
+    
                 ['create', 'read', 'update', 'delete'].forEach(action => {
                     this.permissions[key][action] = !allChecked;
                 });
             });
         },
-
+    
         isModuleAllChecked(module) {
             const moduleFeatures = this.getModuleFeatures(module);
             if (moduleFeatures.length === 0) return false;
-
+    
             return moduleFeatures.every(({ key }) => {
                 const perms = this.permissions[key];
                 return perms && (perms.create || perms.read || perms.update || perms.delete);
             });
         },
-
+    
         getModuleFeatures(module) {
             const features = [];
             const moduleDef = this.moduleAcl[module];
             if (!moduleDef) return features;
-
+    
             Object.keys(moduleDef).forEach(featureSlug => {
                 features.push({ key: `${module}.${featureSlug}` });
                 const featureData = moduleDef[featureSlug];
@@ -76,10 +76,6 @@
             });
             return features;
         },
-
-        syncToWire() {
-            $wire.set('permissions', this.permissions);
-        }
     }"
 >
     @include('synapps::components.layouts.partials.breadcrumbs')
@@ -120,7 +116,10 @@
     <!-- Permissions by Module -->
     <div class="space-y-6 mb-20">
         @forelse ($moduleAcl as $moduleId => $features)
-            <div wire:key="module-{{ $moduleId }}" class="card">
+            <div
+                wire:key="module-{{ $moduleId }}"
+                class="card"
+            >
                 <div class="card-header">
                     <div class="flex items-center justify-between w-full">
                         <h3 class="card-title">
@@ -247,7 +246,10 @@
                                             @php
                                                 $subKey = $moduleId . '.' . $featureSlug . '.' . $subFeatureSlug;
                                             @endphp
-                                            <tr wire:key="sub-{{ $moduleId }}-{{ $featureSlug }}-{{ $subFeatureSlug }}" class="bg-gray-50 dark:bg-gray-800/50">
+                                            <tr
+                                                wire:key="sub-{{ $moduleId }}-{{ $featureSlug }}-{{ $subFeatureSlug }}"
+                                                class="bg-gray-50 dark:bg-gray-800/50"
+                                            >
                                                 <td>
                                                     <p class="text-sm pl-6 text-gray-600 dark:text-gray-400">
                                                         <span class="fa-solid fa-arrow-turn-down mr-2 text-xs"></span>
@@ -333,7 +335,7 @@
             <button
                 class="btn primary mr-2"
                 type="button"
-                @click="syncToWire(); $wire.save()"
+                @click="$wire.save(structuredClone(permissions))"
                 wire:loading.attr="disabled"
                 wire:target="save"
             >

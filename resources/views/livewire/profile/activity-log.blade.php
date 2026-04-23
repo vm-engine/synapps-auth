@@ -7,7 +7,7 @@
         </div>
 
         {{-- Profile Navigation --}}
-        @include('synauth::components.profile-nav', ['current' => 'activity'])
+        @include('synauth::components.profile-nav', ['current' => 'activity', 'layout' => $layout])
 
         {{-- Filters --}}
         <div class="card mb-6">
@@ -90,31 +90,49 @@
                         <table class="min-w-full divide-y divide-gray-200">
                             <thead class="bg-gray-50">
                                 <tr>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th
+                                        scope="col"
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                                    >
                                         {{ __('synauth::profile.activity.date') }}
                                     </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th
+                                        scope="col"
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                                    >
                                         {{ __('synauth::profile.activity.action') }}
                                     </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th
+                                        scope="col"
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                                    >
                                         {{ __('synauth::profile.activity.description') }}
                                     </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th
+                                        scope="col"
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                                    >
                                         {{ __('synauth::profile.activity.ip_address') }}
                                     </th>
                                 </tr>
                             </thead>
                             <tbody class="bg-white divide-y divide-gray-200">
                                 @foreach ($activities as $activity)
-                                    <tr wire:key="activity-{{ $activity->id }}" class="hover:bg-gray-50">
+                                    <tr
+                                        wire:key="activity-{{ $activity->id }}"
+                                        class="hover:bg-gray-50"
+                                    >
                                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                                             <div class="flex flex-col">
                                                 <span>{{ $activity->created_at->format('M d, Y') }}</span>
-                                                <span class="text-xs text-gray-500">{{ $activity->created_at->format('h:i A') }}</span>
+                                                <span
+                                                    class="text-xs text-gray-500">{{ $activity->created_at->format('h:i A') }}</span>
                                             </div>
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap">
-                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                            <span
+                                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
+                                            >
                                                 {{ __('synauth::profile.activity.actions.' . $activity->action, [], $activity->action) }}
                                             </span>
                                         </td>
@@ -138,8 +156,18 @@
                     </div>
                 @else
                     <div class="px-6 py-12 text-center">
-                        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        <svg
+                            class="mx-auto h-12 w-12 text-gray-400"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                            ></path>
                         </svg>
                         <p class="mt-4 text-sm text-gray-500">{{ __('synauth::profile.activity.empty') }}</p>
                     </div>

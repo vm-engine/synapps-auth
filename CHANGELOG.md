@@ -5,6 +5,22 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.2] - 2026-04-23
+
+### Added
+- **`ResolvesPageLayout` trait** (`src/Traits/ResolvesPageLayout.php`): provides a `?layout=` query parameter (via `#[Url]`) plus `resolvedLayoutType()` and `layoutView()` helpers. Lets profile pages render inside `app`, `frontend`, or `guest` theme layouts on demand (`apps` accepted as an alias for `app`; anything unknown falls back to `frontend`). Applied to `EditProfile`, `Security`, and `ActivityLog`.
+- **`components.profile-nav` `layout` prop**: tab links now preserve the active `?layout=` value so users stay in the same chrome while switching between Profile / Security / Activity Log.
+
+### Fixed
+- **Role permissions not persisting** (`src/Livewire/Backend/RolePermissions.php`, `resources/views/livewire/backend/role-permissions.blade.php`): Alpine's reactive `permissions` object was created from a PHP empty array (`@js([])`), so dynamically-added string keys were stored as non-indexed array properties that `JSON.stringify` skipped. The server received `[]`, showed a success flash, and no rows were written. Fix: cast the initial payload to an object (`@js((object) $permissions)`), pass a deep-cloned snapshot via `structuredClone(permissions)` on submit, and have `save()` accept the client state directly (`save(?array $permissions = null)`).
+- **Partial-write hazard in role permissions save**: `delete()` + per-row `create()` now run inside a single `DB::transaction()` with a bulk `RolePermission::insert()`, eliminating both the partial-wipe risk on mid-loop failures and the N+1 insert pattern.
+- **Exceptions during save are now logged** via `Log::error` instead of being swallowed by the toast.
+
+### Changed
+- `save()` in `RolePermissions` is hardened: `feature` slug is null-guarded, per-action flags are `(bool)`-cast, and rows with all actions false are skipped.
+- Removed the no-longer-used `syncToWire()` Alpine method from the role-permissions view.
+- Removed the `"version"` field from `composer.json` so the git tag is the single source of truth.
+
 ## [2.3.1] - 2026-04-18
 
 ### Documentation

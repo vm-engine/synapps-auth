@@ -10,7 +10,7 @@
         <x-synapse-toastr />
 
         {{-- Profile Navigation --}}
-        @include('synauth::components.profile-nav', ['current' => 'profile'])
+        @include('synauth::components.profile-nav', ['current' => 'profile', 'layout' => $layout])
 
         {{-- Pending Email Change Notice --}}
         @if ($hasPendingEmailChange)
@@ -63,7 +63,7 @@
                         $maxLength = config('synapps.auth.username.max_length', 20);
                     @endphp
 
-                    @if($usernameRequired)
+                    @if ($usernameRequired)
                         <div class="form-box {{ $loginMode === 'username' ? 'required' : '' }} mb-6">
                             <label for="username">{{ __('synauth::profile.profile.username') }}</label>
                             <input
@@ -187,9 +187,11 @@
 
                     {{-- Extension Point: Profile Fields --}}
                     @php
-                        $hooks = \VmEngine\SynAuth\Facades\SynAuthExtension::getFormHooks(\VmEngine\SynAuth\Livewire\Profile\EditProfile::class);
+                        $hooks = \VmEngine\SynAuth\Facades\SynAuthExtension::getFormHooks(
+                            \VmEngine\SynAuth\Livewire\Profile\EditProfile::class,
+                        );
                     @endphp
-                    @foreach($hooks as $hookIndex => $hook)
+                    @foreach ($hooks as $hookIndex => $hook)
                         <div wire:key="profile-hook-{{ $hookIndex }}">
                             {!! $hook($this) !!}
                         </div>

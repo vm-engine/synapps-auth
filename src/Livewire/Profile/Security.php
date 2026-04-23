@@ -11,9 +11,12 @@ use Livewire\Component;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\TwoFactorService;
 use VmEngine\SynAuth\Services\UserService;
+use VmEngine\SynAuth\Traits\ResolvesPageLayout;
 
 class Security extends Component
 {
+    use ResolvesPageLayout;
+
     // Password Change
     public string $newPassword = '';
 
@@ -437,7 +440,7 @@ class Security extends Component
     public function render(): View
     {
         return view('synauth::livewire.profile.security')
-            ->layout(theme_service()->resolveThemeLayout('frontend'))
+            ->layout($this->layoutView())
             ->title(page_title(__('synauth::profile.security')));
     }
 }
