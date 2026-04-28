@@ -5,6 +5,15 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.4] - 2026-04-28
+
+### Changed
+- **`SendOtpCode` notification is now translatable** (`src/Notifications/SendOtpCode.php`):
+  - All hardcoded English strings (subject, greeting, body lines, salutation) wrapped with `__()` so consumer apps can translate them via `lang/{locale}.json`.
+  - Subject `'Two-Factor Authentication Code'`, greeting `'Hello :name,'`, the four body `->line(...)` calls, and the trailing `'Thank you,'` are all translation keys now.
+  - Brand name in the salutation now resolves from `config('synapps.apps.app_name', config('app.name'))` instead of `config('app.name')` directly, so consumer apps that override the app name in synapps config (Synapse convention) get the proper brand without needing to touch `.env`.
+  - `:minutes` placeholder in the expiry line lets the translation hold the format ("This code will expire in :minutes minutes." → "Kode ini akan kedaluwarsa dalam :minutes menit.").
+
 ## [2.3.3] - 2026-04-28
 
 ### Added

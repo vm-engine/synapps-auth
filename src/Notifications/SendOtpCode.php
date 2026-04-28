@@ -32,15 +32,17 @@ class SendOtpCode extends Notification
      */
     public function toMail(object $notifiable): MailMessage
     {
+        $brand = config('synapps.apps.app_name', config('app.name'));
+
         return (new MailMessage)
-            ->subject('Two-Factor Authentication Code')
-            ->greeting('Hello '.$notifiable->name.',')
-            ->line('You have requested to log in to your account.')
-            ->line('Your verification code is:')
+            ->subject(__('Two-Factor Authentication Code'))
+            ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
+            ->line(__('You have requested to log in to your account.'))
+            ->line(__('Your verification code is:'))
             ->line('**'.$this->code.'**')
-            ->line("This code will expire in {$this->expiryMinutes} minutes.")
-            ->line('If you did not attempt to log in, please ignore this email and ensure your account is secure.')
-            ->salutation('Thank you,<br>'.config('app.name'));
+            ->line(__('This code will expire in :minutes minutes.', ['minutes' => $this->expiryMinutes]))
+            ->line(__('If you did not attempt to log in, please ignore this email and ensure your account is secure.'))
+            ->salutation(__('Thank you,').'<br>'.$brand);
     }
 
     /**
