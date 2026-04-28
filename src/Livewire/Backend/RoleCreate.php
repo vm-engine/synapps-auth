@@ -7,6 +7,7 @@ namespace VmEngine\SynAuth\Livewire\Backend;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
+use VmEngine\SynAuth\Facades\SynAuth;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\RoleService;
@@ -106,6 +107,20 @@ class RoleCreate extends Component
 
             // Clear roles cache
             cache()->forget('auth.roles.list');
+
+            SynAuth::logActivity(
+                Auth::id(),
+                'role.created',
+                "Created role: {$role->name} ({$role->slug}): \n"
+                    .json_encode([
+                        'role_id' => $role->id,
+                        'level' => $role->level,
+                        'based_on_id' => $role->based_on_id,
+                        'can_access_frontend' => $role->can_access_frontend,
+                        'can_access_backend' => $role->can_access_backend,
+                    ], JSON_PRETTY_PRINT),
+                'auth.roles',
+            );
 
             session()->flash('success', __('synauth::roles.messages.created', ['name' => $role->name]));
 

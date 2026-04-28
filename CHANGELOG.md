@@ -5,6 +5,19 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.3] - 2026-04-28
+
+### Added
+- **Role CRUD activity logs** — `RoleCreate::save`, `RoleEdit::save`, `RolePermissions::save`, and `RoleService::delete` now emit `role.created`, `role.updated`, `role.permissions_updated`, and `role.deleted` actions (feature `auth.roles`). `role.permissions_updated` includes the full old/new permission rows so the diff is auditable.
+- **API user activity log** — `ApiUserForm::clearSigningSecret` emits `api_user.signing_secret_cleared` (feature `auth.api_users`).
+- **Profile activity log** — `Security::cancelTotpSetup` emits `totp.setup_cancelled` only when a pending TOTP secret was actually cleared (feature `auth.profile`).
+- **OTP activity logs** in `TwoFactorService`:
+  - `generateAndSendOTP` now logs `otp.sent` after the email is dispatched.
+  - `verifyOTP` failure paths now log `otp.verify_failed` with the reason (`no OTP pending`, `code expired`, or `invalid code`).
+
+### Fixed
+- **`synauth:dev-user` hangs at "Seeding"** (`src/Console/Commands/SynAuthDevUser.php`): the command used `callSilently('db:seed', …)`, which routes seed-command output to `NullOutput`. When `APP_ENV=production` (or unset, which defaults to production), Laravel's `db:seed` runs `confirmToProceed()` and waits on `confirm('Are you sure you want to run this command?')` from `stdin`. The prompt was hidden but `stdin` was still being read, so the command hung indefinitely. Fix: pass `--force => true` so `confirmToProceed()` short-circuits, and switch from `callSilently` to `call` so seeder progress is visible to the operator.
+
 ## [2.3.2] - 2026-04-23
 
 ### Added

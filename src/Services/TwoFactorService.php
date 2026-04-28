@@ -241,6 +241,13 @@ class TwoFactorService
         // Send OTP via email
         $user->notify(new SendOtpCode($otpCode, $otpExpiry));
 
+        $this->authService->logActivity(
+            $user->id,
+            'otp.sent',
+            "Sent OTP to {$user->email} (expires in {$otpExpiry} minutes)",
+            'auth.profile'
+        );
+
         return [
             'success' => true,
             'message' => 'A verification code has been sent to your email.',
@@ -261,6 +268,13 @@ class TwoFactorService
 
         // Check if OTP exists
         if (empty($user->two_factor_secret)) {
+            $this->authService->logActivity(
+                $user->id,
+                'otp.verify_failed',
+                'OTP verification failed: no OTP pending',
+                'auth.profile'
+            );
+
             return false;
         }
 
@@ -272,11 +286,25 @@ class TwoFactorService
                 'two_factor_verified_at' => null,
             ]);
 
+            $this->authService->logActivity(
+                $user->id,
+                'otp.verify_failed',
+                'OTP verification failed: code expired',
+                'auth.profile'
+            );
+
             return false;
         }
 
         // Verify code
         if ($user->two_factor_secret !== $code) {
+            $this->authService->logActivity(
+                $user->id,
+                'otp.verify_failed',
+                'OTP verification failed: invalid code',
+                'auth.profile'
+            );
+
             return false;
         }
 

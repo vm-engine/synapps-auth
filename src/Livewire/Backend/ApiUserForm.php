@@ -8,6 +8,7 @@ use Exception;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
+use VmEngine\SynAuth\Facades\SynAuth;
 use VmEngine\SynAuth\Models\ApiToken;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
@@ -430,6 +431,13 @@ class ApiUserForm extends Component
                 ->findOrFail($tokenId);
 
             $token->forceFill(['signing_secret' => null])->save();
+
+            SynAuth::logActivity(
+                Auth::id(),
+                'api_user.signing_secret_cleared',
+                "Cleared HMAC signing secret for token '{$token->name}' of API user: {$this->user->name} ({$this->user->email})",
+                'auth.api_users'
+            );
 
             $this->dispatch('synapse-confirmed');
             $this->dispatch('notify', [

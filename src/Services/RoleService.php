@@ -7,6 +7,7 @@ namespace VmEngine\SynAuth\Services;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Traits\Macroable;
+use VmEngine\SynAuth\Facades\SynAuth;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\RolePermission;
 use VmEngine\SynAuth\Models\User;
@@ -121,6 +122,14 @@ class RoleService
             ];
         }
 
+        $deletedData = [
+            'role_id' => $role->id,
+            'name' => $role->name,
+            'slug' => $role->slug,
+            'level' => $role->level,
+            'based_on_id' => $role->based_on_id,
+        ];
+
         // Delete permissions first
         $role->permissions()->delete();
 
@@ -129,6 +138,14 @@ class RoleService
 
         // Clear roles cache
         cache()->forget('auth.roles.list');
+
+        SynAuth::logActivity(
+            Auth::id(),
+            'role.deleted',
+            "Deleted role: {$deletedData['name']} ({$deletedData['slug']}): \n"
+                .json_encode($deletedData, JSON_PRETTY_PRINT),
+            'auth.roles',
+        );
 
         return [
             'success' => true,

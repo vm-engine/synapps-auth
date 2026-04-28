@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
+use VmEngine\SynAuth\Facades\SynAuth;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\TwoFactorService;
 use VmEngine\SynAuth\Services\UserService;
@@ -332,8 +333,19 @@ class Security extends Component
         $user = Auth::user();
 
         // If TOTP setup was initiated but not completed, clear the secret
+        $cleared = false;
         if ($this->totpSetupStep === 'qr' || $this->totpSetupStep === 'verify') {
             $user->update(['totp_secret' => null]);
+            $cleared = true;
+        }
+
+        if ($cleared) {
+            SynAuth::logActivity(
+                $user->id,
+                'totp.setup_cancelled',
+                'Cancelled TOTP setup at step: '.$this->totpSetupStep,
+                'auth.profile'
+            );
         }
 
         $this->reset([

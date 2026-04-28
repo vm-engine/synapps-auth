@@ -91,8 +91,9 @@ class SynAuthDevUser extends Command
         );
 
         $this->components->info('Seeding');
-        $this->callSilently('db:seed', [
+        $this->call('db:seed', [
             '--class' => '\\VmEngine\\SynAuth\\Database\\Seeders\\SynAuthSeeder',
+            '--force' => true,
         ]);
 
         // Create dev user

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
+use VmEngine\SynAuth\Facades\SynAuth;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Services\RoleService;
 
@@ -108,6 +109,16 @@ class RoleEdit extends Component
         $this->validate();
 
         try {
+            $oldData = [
+                'name' => $this->role->name,
+                'slug' => $this->role->slug,
+                'level' => $this->role->level,
+                'based_on_id' => $this->role->based_on_id,
+                'description' => $this->role->description,
+                'can_access_frontend' => $this->role->can_access_frontend,
+                'can_access_backend' => $this->role->can_access_backend,
+            ];
+
             // Dev role protection
             if ($this->role->level === 0) {
                 // Only allow updating description for dev role
@@ -128,6 +139,26 @@ class RoleEdit extends Component
 
             // Clear roles cache
             cache()->forget('auth.roles.list');
+
+            SynAuth::logActivity(
+                Auth::id(),
+                'role.updated',
+                "Updated role: {$this->role->name} ({$this->role->slug}): \n"
+                    .json_encode([
+                        'role_id' => $this->role->id,
+                        'old_data' => $oldData,
+                        'new_data' => [
+                            'name' => $this->role->name,
+                            'slug' => $this->role->slug,
+                            'level' => $this->role->level,
+                            'based_on_id' => $this->role->based_on_id,
+                            'description' => $this->role->description,
+                            'can_access_frontend' => $this->role->can_access_frontend,
+                            'can_access_backend' => $this->role->can_access_backend,
+                        ],
+                    ], JSON_PRETTY_PRINT),
+                'auth.roles',
+            );
 
             session()->flash('success', __('synauth::roles.messages.updated', ['name' => $this->role->name]));
             $this->redirectRoute(backend_route('auth.roles.index', nameOnly: true), navigate: true);

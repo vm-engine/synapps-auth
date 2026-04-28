@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Livewire\Component;
+use VmEngine\SynAuth\Facades\SynAuth;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\RolePermission;
 use VmEngine\SynAuth\Services\AuthService;
@@ -146,6 +147,11 @@ class RolePermissions extends Component
                 ];
             }
 
+            $oldPermissions = $this->role->permissions()
+                ->get(['module_slug', 'feature_slug', 'sub_feature_slug', 'can_create', 'can_read', 'can_update', 'can_delete'])
+                ->map(fn ($p) => $p->toArray())
+                ->all();
+
             DB::transaction(function () use ($rows) {
                 $this->role->permissions()->delete();
 
@@ -153,6 +159,31 @@ class RolePermissions extends Component
                     RolePermission::insert($rows);
                 }
             });
+
+            SynAuth::logActivity(
+                Auth::id(),
+                'role.permissions_updated',
+                "Updated permissions for role: {$this->role->name} ({$this->role->slug})\n"
+                    .json_encode([
+                        'role_id' => $this->role->id,
+                        'old_count' => count($oldPermissions),
+                        'new_count' => count($rows),
+                        'old_permissions' => $oldPermissions,
+                        'new_permissions' => array_map(
+                            fn (array $r) => [
+                                'module_slug' => $r['module_slug'],
+                                'feature_slug' => $r['feature_slug'],
+                                'sub_feature_slug' => $r['sub_feature_slug'],
+                                'can_create' => $r['can_create'],
+                                'can_read' => $r['can_read'],
+                                'can_update' => $r['can_update'],
+                                'can_delete' => $r['can_delete'],
+                            ],
+                            $rows
+                        ),
+                    ], JSON_PRETTY_PRINT),
+                'auth.roles',
+            );
 
             session()->flash('success', __('synauth::roles.messages.permissions_updated', ['name' => $this->role->name]));
 
