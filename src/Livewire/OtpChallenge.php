@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Services\OtpProtectionService;
 
 class OtpChallenge extends Component
@@ -95,29 +96,30 @@ class OtpChallenge extends Component
             return;
         }
 
-        // Mark route as verified in session
-        $rememberMinutes = (int) session('otp_protect.remember_minutes', $service->getDefaultRememberMinutes());
+        $intendedUrl = session('otp_protect.intended_url');
+        $isSessionRefresh = session('otp_protect.session_refresh') === true;
 
-        if ($rememberMinutes > 0) {
-            // We need to reconstruct the request to get the route hash
-            // Store with the intended URL's route hash
-            $intendedUrl = session('otp_protect.intended_url');
-            $routeHash = md5(parse_url($intendedUrl, PHP_URL_PATH) ?? '');
-            session(['otp_verified_at.'.$routeHash => now()->timestamp]);
+        if ($isSessionRefresh) {
+            app(AuthService::class)->stamp2FAVerified($user);
+            $service->logActivity($user->id, 'otp_session_refresh_verified', 'OTP session refresh verified');
+        } else {
+            $rememberMinutes = (int) session('otp_protect.remember_minutes', $service->getDefaultRememberMinutes());
+
+            if ($rememberMinutes > 0 && is_string($intendedUrl) && $intendedUrl !== '') {
+                $service->markIntendedUrlVerified($intendedUrl);
+            }
+
+            $service->logActivity($user->id, 'otp_challenge_verified', 'OTP challenge verified for route access');
         }
 
-        // Log activity
-        $service->logActivity($user->id, 'otp_challenge_verified', 'OTP challenge verified for route access');
-
-        // Clean up session
         session()->forget([
             'otp_protect.intended_url',
             'otp_protect.remember_minutes',
             'otp_protect.layout',
             'otp_protect.back_url',
+            'otp_protect.session_refresh',
         ]);
 
-        // Redirect to intended URL
         $this->redirect($this->intendedUrl ?? $this->defaultRedirectUrl());
     }
 
@@ -144,6 +146,7 @@ class OtpChallenge extends Component
             'otp_protect.remember_minutes',
             'otp_protect.layout',
             'otp_protect.back_url',
+            'otp_protect.session_refresh',
         ]);
 
         $this->redirect($this->resolveBackUrl($backUrl));

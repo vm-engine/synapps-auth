@@ -619,6 +619,26 @@ class AuthService
         if (request()->hasSession()) {
             request()->session()->regenerate();
         }
+
+        $this->stamp2FAVerified($user);
+    }
+
+    /**
+     * Record that the user just completed login-time 2FA (or password-only login when
+     * 2FA is not required) and prime the session so the Refresh2FA middleware does not
+     * re-prompt within the same session.
+     */
+    public function stamp2FAVerified(User $user): void
+    {
+        $user->forceFill(['last_2fa_at' => now()])->save();
+
+        if (request()->hasSession()) {
+            request()->session()->put([
+                '2fa_session_initialized' => true,
+                '2fa_session_validated' => true,
+                'session_via_remember' => false,
+            ]);
+        }
     }
 
     /**

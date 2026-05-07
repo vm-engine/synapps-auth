@@ -5,6 +5,45 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.5] - 2026-05-07
+
+### Added
+- **Session 2FA refresh middleware** (`src/Http/Middleware/Refresh2FA.php`, alias `2fa-refresh`):
+  - Forces OTP re-verification on `Auth::viaRemember()`-restored sessions after a configurable interval, so an attacker who steals the remember-me cookie cannot pivot into the backend without a fresh OTP.
+  - Wired into the backend route group in `SynAuthServiceProvider::registerRoutes()` after `auth` and before `backend-access`.
+  - Per-scope toggles: `dev` and `users` scopes can be enabled independently with their own `interval_hours`. `interval_hours = 0` forces a challenge on every restored session.
+  - First-request-of-session detection: stores `2fa_session_initialized` and `session_via_remember` once, then short-circuits on `2fa_session_validated` for subsequent requests.
+  - Returns JSON 403 (`{message, redirect}`) for Livewire/JSON requests so SPA-style flows can intercept the challenge; full-page requests get a 302 to `auth.otp-challenge`.
+  - Layout for the challenge is configurable via `synapps.auth.two_factor.session_refresh.challenge_layout`.
+- **`last_2fa_at` user column** (migration `2026_05_07_000001_add_last_2fa_at_to_users_table.php`):
+  - Nullable `timestamp` column added after `two_factor_verified_at`.
+  - Stamped by `AuthService::stamp2FAVerified()` on successful login (and on session-refresh OTP completion). Drives the freshness window in `Refresh2FA`.
+  - `User::$casts` and `@property` block updated.
+- **`AuthService::stamp2FAVerified(User $user)`** (now public): marks the user/session as 2FA-verified for the current session — sets `last_2fa_at`, primes `2fa_session_initialized`, `2fa_session_validated`, and `session_via_remember` in the session bag. Reused from both the login path and the session-refresh OTP-challenge path.
+- **`OtpProtectionService::markIntendedUrlVerified(string $intendedUrl)`**: resolves the intended URL through the router and marks the matched route's session key as OTP-verified. Replaces the prior inline `parse_url` + `md5(path)` logic in `OtpChallenge`, which produced a different key from what the per-route middleware later checked for parameterised routes.
+- **Install/config command prompts** (`SynAuthInstall`, `SynAuthConfig`):
+  - New "Session 2FA Refresh" prompt block: enable toggle, challenge layout choice, dev/users scope toggles with interval-hours input.
+  - When session refresh is enabled, both 2FA and email OTP are auto-enabled to guarantee every user has an OTP delivery path.
+  - Default config emitted by `SynAuthConfig::getDefaultConfig()` includes the new `session_refresh` block.
+- **Tests:**
+  - `tests/Feature/Refresh2FAMiddlewareTest.php` — 12 cases covering feature toggles, scope toggles, fresh/stale `last_2fa_at`, fresh-login bypass, `interval_hours = 0`, null timestamp, Livewire JSON 403, and validated-session short-circuit.
+  - `tests/Feature/OtpProtectionServiceTest.php` — adds two cases for `markIntendedUrlVerified`: parameterised-route verification recognised by the middleware, and per-route-pattern isolation.
+
+### Changed
+- **`OtpChallenge::verifyOtp()`** now branches on `otp_protect.session_refresh`:
+  - **Session-refresh path:** delegates to `AuthService::stamp2FAVerified()` (so the user, the column, and all three session keys stay in sync) and emits a new `otp_session_refresh_verified` activity.
+  - **Per-route OtpProtect path:** calls `OtpProtectionService::markIntendedUrlVerified()` instead of computing the session key inline, fixing the parameterised-route bug below.
+  - Cleans `otp_protect.session_refresh` from the session alongside the other `otp_protect.*` keys on both verify and goBack.
+
+### Fixed
+- **Per-route OtpProtect verification on parameterised routes** (`OtpChallenge` + `OtpProtectionService`): previously, after a successful OTP challenge for a route like `/client/{clientId}/providers/{id}/edit`, `OtpChallenge` stored the verification timestamp under `md5(parse_url(intendedUrl, PATH))` (e.g. `md5('/client/5/providers/10/edit')`). The middleware on the next request keys by `md5($request->route()->uri())` (e.g. `md5('client/{clientId}/providers/{id}/edit')`), so the keys didn't match and the user was challenged again. Both paths now share the route URI pattern via `markIntendedUrlVerified()`.
+
+### Internal
+- `Refresh2FA` defines `SCOPE_DEV` / `SCOPE_USERS` constants instead of inline strings for the dev/users scope keys.
+- `OtpProtectionService::markIntendedUrlVerified` narrows the route-match catch to `NotFoundHttpException|MethodNotAllowedHttpException` (was `\Exception`).
+
+> Tests not run for this release: the synapps-auth Pest suite cannot bootstrap because the main app's `synapps/modules/home/database/migrations/2026_03_04_105704_rename_clients_transaction_id_on_api_outgoing_logs_table.php` migration unconditionally renames a column on `api_outgoing_logs` (which doesn't exist on a fresh `:memory:` SQLite DB). PHPStan (level 5, full package config) and Pint pass cleanly. Tests will be runnable again once the main-repo migration is guarded.
+
 ## [2.3.4] - 2026-04-28
 
 ### Changed

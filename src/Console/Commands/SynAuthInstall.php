@@ -116,6 +116,62 @@ class SynAuthInstall extends Command
             validate: fn ($value) => is_numeric($value) && $value > 0 ? null : 'Must be a positive number',
         ) : 8;
 
+        $this->newLine();
+        $this->components->info('Session 2FA Refresh');
+        $this->newLine();
+
+        $sessionRefreshEnabled = confirm(
+            label: 'Force OTP re-verification on remember-me restored sessions?',
+            default: false,
+            hint: 'Even with remember-me, OTP is asked after the configured interval'
+        );
+
+        $sessionRefreshLayout = 'app';
+        $sessionRefreshDevEnabled = true;
+        $sessionRefreshDevInterval = 24;
+        $sessionRefreshUsersEnabled = true;
+        $sessionRefreshUsersInterval = 24;
+
+        if ($sessionRefreshEnabled) {
+            // Force email OTP on so every user has an OTP delivery path.
+            $twoFactor = true;
+            $emailOtp = true;
+            $this->components->info('Email OTP has been auto-enabled to ensure all users have a delivery path.');
+
+            $sessionRefreshLayout = $this->choice(
+                'Layout for the session-refresh OTP challenge page',
+                ['guest', 'app', 'frontend'],
+                'app'
+            );
+
+            $sessionRefreshDevEnabled = confirm(
+                label: 'Apply session refresh to dev role users?',
+                default: true,
+            );
+
+            if ($sessionRefreshDevEnabled) {
+                $sessionRefreshDevInterval = (int) text(
+                    label: 'Dev refresh interval (hours, 0 = always)',
+                    default: '24',
+                    validate: fn ($value) => is_numeric($value) && $value >= 0 ? null : 'Must be non-negative',
+                );
+            }
+
+            $sessionRefreshUsersEnabled = confirm(
+                label: 'Apply session refresh to non-dev users?',
+                default: true,
+                hint: 'Email OTP fallback is used for users without TOTP'
+            );
+
+            if ($sessionRefreshUsersEnabled) {
+                $sessionRefreshUsersInterval = (int) text(
+                    label: 'User refresh interval (hours, 0 = always)',
+                    default: '24',
+                    validate: fn ($value) => is_numeric($value) && $value >= 0 ? null : 'Must be non-negative',
+                );
+            }
+        }
+
         $rememberMe = confirm(
             label: 'Enable remember me?',
             default: true,
@@ -355,6 +411,18 @@ class SynAuthInstall extends Command
                     'window' => 1,
                     'backup_codes_count' => $backupCodesCount,
                     'backup_code_length' => 8,
+                ],
+                'session_refresh' => [
+                    'enabled' => $sessionRefreshEnabled,
+                    'challenge_layout' => $sessionRefreshLayout,
+                    'dev' => [
+                        'enabled' => $sessionRefreshDevEnabled,
+                        'interval_hours' => $sessionRefreshDevInterval,
+                    ],
+                    'users' => [
+                        'enabled' => $sessionRefreshUsersEnabled,
+                        'interval_hours' => $sessionRefreshUsersInterval,
+                    ],
                 ],
             ],
             'security' => [

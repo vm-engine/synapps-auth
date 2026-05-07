@@ -101,6 +101,49 @@ test('different routes have independent verification', function () {
 });
 
 // ============================================
+// markIntendedUrlVerified
+// ============================================
+
+test('markIntendedUrlVerified uses the route URI pattern so the middleware recognises the verification', function () {
+    // Register a parameterised route the same way application code does.
+    \Illuminate\Support\Facades\Route::get('/client/{clientId}/providers/{id}/edit', fn () => 'ok')
+        ->name('test.client.provider.edit');
+
+    $intendedUrl = url('/client/5/providers/10/edit');
+
+    $this->service->markIntendedUrlVerified($intendedUrl);
+
+    // Simulate the subsequent request arriving at the middleware.
+    $request = Request::create($intendedUrl);
+    $matchedRoute = \Illuminate\Support\Facades\Route::getRoutes()->match($request);
+    $request->setRouteResolver(fn () => $matchedRoute);
+
+    expect($this->service->isRouteVerified($request, 15))->toBeTrue();
+});
+
+test('markIntendedUrlVerified stores independent verification per route pattern', function () {
+    \Illuminate\Support\Facades\Route::get('/alpha/{id}', fn () => 'ok')->name('test.alpha');
+    \Illuminate\Support\Facades\Route::get('/beta/{id}', fn () => 'ok')->name('test.beta');
+
+    $this->service->markIntendedUrlVerified(url('/alpha/1'));
+
+    $alphaRequest = Request::create(url('/alpha/99'));
+    $alphaRequest->setRouteResolver(
+        fn () => \Illuminate\Support\Facades\Route::getRoutes()->match($alphaRequest)
+    );
+
+    $betaRequest = Request::create(url('/beta/1'));
+    $betaRequest->setRouteResolver(
+        fn () => \Illuminate\Support\Facades\Route::getRoutes()->match($betaRequest)
+    );
+
+    // Same route pattern (different IDs) counts as verified.
+    expect($this->service->isRouteVerified($alphaRequest, 15))->toBeTrue();
+    // Different route pattern does not.
+    expect($this->service->isRouteVerified($betaRequest, 15))->toBeFalse();
+});
+
+// ============================================
 // generateActionToken / validateActionToken
 // ============================================
 

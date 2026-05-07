@@ -129,6 +129,57 @@ class SynAuthConfig extends Command
         $config['two_factor']['email_otp']['enabled'] = $config['features']['email_otp'];
         $config['two_factor']['totp']['enabled'] = $config['features']['totp'];
 
+        $this->newLine();
+        $this->components->info('Session 2FA Refresh');
+        $this->newLine();
+
+        $config['two_factor']['session_refresh']['enabled'] = confirm(
+            label: 'Force OTP re-verification on remember-me restored sessions?',
+            default: $config['two_factor']['session_refresh']['enabled'] ?? false,
+            hint: 'Even with remember-me, OTP is asked after the configured interval'
+        );
+
+        if ($config['two_factor']['session_refresh']['enabled']) {
+            // Force email OTP on so every user has an OTP delivery path.
+            $config['features']['two_factor'] = true;
+            $config['features']['email_otp'] = true;
+            $config['two_factor']['email_otp']['enabled'] = true;
+            $this->components->info('Email OTP has been auto-enabled to ensure all users have a delivery path.');
+
+            $config['two_factor']['session_refresh']['challenge_layout'] = $this->choice(
+                'Layout for the session-refresh OTP challenge page',
+                ['guest', 'app', 'frontend'],
+                $config['two_factor']['session_refresh']['challenge_layout'] ?? 'app'
+            );
+
+            $config['two_factor']['session_refresh']['dev']['enabled'] = confirm(
+                label: 'Apply session refresh to dev role users?',
+                default: $config['two_factor']['session_refresh']['dev']['enabled'] ?? true,
+            );
+
+            if ($config['two_factor']['session_refresh']['dev']['enabled']) {
+                $config['two_factor']['session_refresh']['dev']['interval_hours'] = (int) text(
+                    label: 'Dev refresh interval (hours, 0 = always)',
+                    default: (string) ($config['two_factor']['session_refresh']['dev']['interval_hours'] ?? 24),
+                    validate: fn ($value) => is_numeric($value) && $value >= 0 ? null : 'Must be non-negative',
+                );
+            }
+
+            $config['two_factor']['session_refresh']['users']['enabled'] = confirm(
+                label: 'Apply session refresh to non-dev users?',
+                default: $config['two_factor']['session_refresh']['users']['enabled'] ?? true,
+                hint: 'Email OTP fallback is used for users without TOTP'
+            );
+
+            if ($config['two_factor']['session_refresh']['users']['enabled']) {
+                $config['two_factor']['session_refresh']['users']['interval_hours'] = (int) text(
+                    label: 'User refresh interval (hours, 0 = always)',
+                    default: (string) ($config['two_factor']['session_refresh']['users']['interval_hours'] ?? 24),
+                    validate: fn ($value) => is_numeric($value) && $value >= 0 ? null : 'Must be non-negative',
+                );
+            }
+        }
+
         $config['features']['remember_me'] = confirm(
             label: 'Enable remember me?',
             default: $config['features']['remember_me'] ?? true,
@@ -323,6 +374,18 @@ class SynAuthConfig extends Command
                     'window' => 1,
                     'backup_codes_count' => 8,
                     'backup_code_length' => 8,
+                ],
+                'session_refresh' => [
+                    'enabled' => false,
+                    'challenge_layout' => 'app',
+                    'dev' => [
+                        'enabled' => true,
+                        'interval_hours' => 24,
+                    ],
+                    'users' => [
+                        'enabled' => true,
+                        'interval_hours' => 24,
+                    ],
                 ],
             ],
             'security' => [

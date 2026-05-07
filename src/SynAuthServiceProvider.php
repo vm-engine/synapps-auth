@@ -28,6 +28,7 @@ use VmEngine\SynAuth\Http\Middleware\BackendAccess;
 use VmEngine\SynAuth\Http\Middleware\HasRole;
 use VmEngine\SynAuth\Http\Middleware\OtpProtect;
 use VmEngine\SynAuth\Http\Middleware\Permission;
+use VmEngine\SynAuth\Http\Middleware\Refresh2FA;
 use VmEngine\SynAuth\Livewire\Backend\ActivityLogViewer;
 use VmEngine\SynAuth\Livewire\Backend\ApiUserForm;
 use VmEngine\SynAuth\Livewire\Backend\ApiUserList;
@@ -198,6 +199,7 @@ class SynAuthServiceProvider extends ServiceProvider
         $router->aliasMiddleware('has-role', HasRole::class);
         $router->aliasMiddleware('backend-access', BackendAccess::class);
         $router->aliasMiddleware('otp-protect', OtpProtect::class);
+        $router->aliasMiddleware('2fa-refresh', Refresh2FA::class);
 
         // Register API middleware
         $router->aliasMiddleware('api.auth', Http\Middleware\Api\Authenticate::class);
@@ -225,7 +227,7 @@ class SynAuthServiceProvider extends ServiceProvider
             );
             $routesPath = rtrim($path, DS).DS.'routes'.DS;
             if (file_exists($routesPath.DS.'web.backend.php')) {
-                Route::middleware(['web', 'auth', 'backend-access'])
+                Route::middleware(['web', 'auth', '2fa-refresh', 'backend-access'])
                     ->name($backendNamePrefix.'.'.$id.'.')
                     ->prefix($backendPrefix.'/'.$modulePrefix)
                     ->group($routesPath.'web.backend.php');

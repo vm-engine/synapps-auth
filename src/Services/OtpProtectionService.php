@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use VmEngine\SynAuth\Models\User;
 
 class OtpProtectionService
@@ -61,6 +63,27 @@ class OtpProtectionService
     {
         $key = $this->getRouteSessionKey($request);
         session([$key => now()->timestamp]);
+    }
+
+    /**
+     * Mark the intended URL's route as OTP-verified.
+     *
+     * Resolves the URL against the router so the same session key is used
+     * as when the middleware later checks verification on that route.
+     */
+    public function markIntendedUrlVerified(string $intendedUrl): void
+    {
+        $request = Request::create($intendedUrl);
+
+        try {
+            $matchedRoute = app('router')->getRoutes()->match($request);
+            $request->setRouteResolver(fn () => $matchedRoute);
+        } catch (NotFoundHttpException|MethodNotAllowedHttpException) {
+            // No registered route matches the URL; fall through so
+            // getRouteSessionKey() uses the raw path as fallback.
+        }
+
+        $this->markRouteVerified($request);
     }
 
     /**

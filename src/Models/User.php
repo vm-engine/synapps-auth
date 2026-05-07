@@ -36,6 +36,7 @@ use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
  * @property string|null $two_factor_secret
  * @property bool $two_factor_enabled
  * @property Carbon|null $two_factor_verified_at
+ * @property Carbon|null $last_2fa_at
  * @property string|null $totp_secret
  * @property bool $totp_enabled
  * @property Carbon|null $totp_activated_at
@@ -152,6 +153,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_change_requested_at' => 'datetime',
             'two_factor_enabled' => 'boolean',
             'two_factor_verified_at' => 'datetime',
+            'last_2fa_at' => 'datetime',
             'totp_enabled' => 'boolean',
             'totp_activated_at' => 'datetime',
             'totp_backup_codes' => 'array',
