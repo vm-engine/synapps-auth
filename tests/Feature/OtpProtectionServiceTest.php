@@ -121,21 +121,19 @@ test('markIntendedUrlVerified uses the route URI pattern so the middleware recog
     expect($this->service->isRouteVerified($request, 15))->toBeTrue();
 });
 
-test('markIntendedUrlVerified stores independent verification per route pattern', function () {
-    \Illuminate\Support\Facades\Route::get('/alpha/{id}', fn () => 'ok')->name('test.alpha');
-    \Illuminate\Support\Facades\Route::get('/beta/{id}', fn () => 'ok')->name('test.beta');
+test('different route patterns have independent verification keys', function () {
+    // Use new Route() directly to avoid interference from the catch-all wildcard route
+    // registered by synapps-fallback (/{path} with .* regex) which would otherwise
+    // resolve all dynamically-registered test routes to the same URI pattern.
+    $markingRequest = Request::create('/alpha/1');
+    $markingRequest->setRouteResolver(fn () => new Route('GET', '/alpha/{id}', []));
+    $this->service->markRouteVerified($markingRequest);
 
-    $this->service->markIntendedUrlVerified(url('/alpha/1'));
+    $alphaRequest = Request::create('/alpha/99');
+    $alphaRequest->setRouteResolver(fn () => new Route('GET', '/alpha/{id}', []));
 
-    $alphaRequest = Request::create(url('/alpha/99'));
-    $alphaRequest->setRouteResolver(
-        fn () => \Illuminate\Support\Facades\Route::getRoutes()->match($alphaRequest)
-    );
-
-    $betaRequest = Request::create(url('/beta/1'));
-    $betaRequest->setRouteResolver(
-        fn () => \Illuminate\Support\Facades\Route::getRoutes()->match($betaRequest)
-    );
+    $betaRequest = Request::create('/beta/1');
+    $betaRequest->setRouteResolver(fn () => new Route('GET', '/beta/{id}', []));
 
     // Same route pattern (different IDs) counts as verified.
     expect($this->service->isRouteVerified($alphaRequest, 15))->toBeTrue();

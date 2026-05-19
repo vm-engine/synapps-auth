@@ -50,6 +50,7 @@ use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
  * @property int|null $status_changed_by
  * @property string|null $status_reason
  * @property bool $is_api_user
+ * @property string|null $employee_code
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at

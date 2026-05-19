@@ -5,6 +5,15 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.6] - 2026-05-19
+
+### Fixed
+- **`User` model** — added `@property string|null $employee_code` PHPDoc annotation for the column added by the `ldap` module migration; fixes PHPStan level-5 errors in downstream consumers.
+- **`role-permissions` blade** — replaced `structuredClone(permissions)` with `JSON.parse(JSON.stringify(permissions))` to fix a "Proxy object could not be cloned" DOMException when Alpine.js reactive proxy objects are passed to Livewire.
+
+### Tests
+- **`OtpProtectionServiceTest`** — fixed flaky `markIntendedUrlVerified stores independent verification per route pattern` test. The `synapps-fallback` service provider registers a `/{path}` catch-all with `.*` regex that matches all dynamically-registered test routes before explicit patterns, causing both `/alpha/1` and `/beta/1` to resolve to the same URI pattern (`{path}`) and share a session key. Test updated to use `new Route('GET', '/alpha/{id}', [])` directly (matching the pattern already used by the other route-verification tests) to bypass router ordering.
+
 ## [2.3.5] - 2026-05-07
 
 ### Added

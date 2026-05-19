@@ -335,7 +335,7 @@
             <button
                 class="btn primary mr-2"
                 type="button"
-                @click="$wire.save(structuredClone(permissions))"
+                @click="$wire.save(JSON.parse(JSON.stringify(permissions)))"
                 wire:loading.attr="disabled"
                 wire:target="save"
             >
