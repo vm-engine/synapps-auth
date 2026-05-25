@@ -180,6 +180,22 @@ class SynAuthConfig extends Command
             }
         }
 
+        $this->newLine();
+        $this->components->info('API Authentication');
+        $this->newLine();
+
+        $config['two_factor']['api']['enabled'] = confirm(
+            label: 'Enable 2FA for API authentication?',
+            default: $config['two_factor']['api']['enabled'] ?? true,
+            hint: 'When disabled, API clients skip the 2FA challenge even if the user has 2FA enabled'
+        );
+
+        $config['two_factor']['api']['require_for_dev'] = $config['two_factor']['api']['enabled'] ? confirm(
+            label: 'Require 2FA for dev role users on API?',
+            default: $config['two_factor']['api']['require_for_dev'] ?? true,
+            hint: 'Dev users will be forced through 2FA on API login when enabled'
+        ) : false;
+
         $config['features']['remember_me'] = confirm(
             label: 'Enable remember me?',
             default: $config['features']['remember_me'] ?? true,
@@ -386,6 +402,10 @@ class SynAuthConfig extends Command
                         'enabled' => true,
                         'interval_hours' => 24,
                     ],
+                ],
+                'api' => [
+                    'enabled' => true,
+                    'require_for_dev' => true,
                 ],
             ],
             'security' => [

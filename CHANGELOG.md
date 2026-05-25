@@ -5,6 +5,19 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.7] - 2026-05-25
+
+### Added
+- **API-specific 2FA config** (`two_factor.api` block in `auth.json`):
+  - `two_factor.api.enabled` — master switch that disables 2FA entirely for the API login channel. When `false`, users receive access/refresh tokens directly even if their account has 2FA enabled.
+  - `two_factor.api.require_for_dev` — controls whether dev-role users are forced through 2FA on API login. Falls back to `security.require_2fa_for_dev` for backward compatibility.
+  - Both keys default to `true`, so existing deployments without the new config behave identically to before.
+- **`synauth:install`** — new "API Authentication" interactive section prompts for `two_factor.api.enabled` and `two_factor.api.require_for_dev` and writes them to `auth.json`.
+- **`synauth:config`** — same two prompts added to the interactive update flow; `getDefaultConfig()` updated with the new keys so `--no-prompts` also fills them.
+
+### Tests
+- **`AuthTest` (API)** — two new cases: *api 2FA disabled skips 2FA for user with two_factor_enabled* and *api 2FA require_for_dev disabled skips forced 2FA for dev user*.
+
 ## [2.3.6] - 2026-05-19
 
 ### Fixed

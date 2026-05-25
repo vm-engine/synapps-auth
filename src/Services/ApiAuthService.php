@@ -100,12 +100,20 @@ class ApiAuthService
             ];
         }
 
-        // Check if 2FA is required (dev role OR user has 2FA enabled)
-        $requireOtp = config('synapps.auth.security.require_2fa_for_dev', true) && $user->isDev();
-        $require2FA = $user->two_factor_enabled || $requireOtp;
+        // Check if 2FA is required for the API channel
+        $api2faEnabled = config('synapps.auth.two_factor.api.enabled', true);
 
-        if ($require2FA) {
-            return $this->initiate2FA($user, $deviceInfo);
+        if ($api2faEnabled) {
+            $requireForDev = config(
+                'synapps.auth.two_factor.api.require_for_dev',
+                config('synapps.auth.security.require_2fa_for_dev', true)
+            );
+            $requireOtp = $requireForDev && $user->isDev();
+            $require2FA = $user->two_factor_enabled || $requireOtp;
+
+            if ($require2FA) {
+                return $this->initiate2FA($user, $deviceInfo);
+            }
         }
 
         // Successful login without 2FA - issue tokens

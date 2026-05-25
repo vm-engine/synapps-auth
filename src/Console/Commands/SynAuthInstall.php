@@ -172,6 +172,22 @@ class SynAuthInstall extends Command
             }
         }
 
+        $this->newLine();
+        $this->components->info('API Authentication');
+        $this->newLine();
+
+        $api2faEnabled = confirm(
+            label: 'Enable 2FA for API authentication?',
+            default: true,
+            hint: 'When disabled, API clients skip the 2FA challenge even if the user has 2FA enabled'
+        );
+
+        $api2faRequireDev = $api2faEnabled ? confirm(
+            label: 'Require 2FA for dev role users on API?',
+            default: true,
+            hint: 'Dev users will be forced through 2FA on API login when enabled'
+        ) : false;
+
         $rememberMe = confirm(
             label: 'Enable remember me?',
             default: true,
@@ -423,6 +439,10 @@ class SynAuthInstall extends Command
                         'enabled' => $sessionRefreshUsersEnabled,
                         'interval_hours' => $sessionRefreshUsersInterval,
                     ],
+                ],
+                'api' => [
+                    'enabled' => $api2faEnabled,
+                    'require_for_dev' => $api2faRequireDev,
                 ],
             ],
             'security' => [

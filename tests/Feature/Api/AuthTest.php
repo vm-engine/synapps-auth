@@ -182,6 +182,45 @@ test('dev user login requires 2FA', function () {
     Notification::assertSentTo($this->devUser, SendOtpCode::class);
 });
 
+test('api 2FA disabled skips 2FA for user with two_factor_enabled', function () {
+    Config::set('synapps.auth.two_factor.api.enabled', false);
+
+    $response = $this->postJson('/api/auth/login', [
+        'credential' => '2fa@example.com',
+        'password' => 'password123',
+        'device_name' => 'Test Device',
+    ]);
+
+    $response->assertSuccessful()
+        ->assertJsonStructure(['data' => ['access_token', 'refresh_token']]);
+
+    expect($response->json('requires_2fa'))->toBeFalsy();
+});
+
+test('api 2FA require_for_dev disabled skips forced 2FA for dev user', function () {
+    Config::set('synapps.auth.two_factor.api.enabled', true);
+    Config::set('synapps.auth.two_factor.api.require_for_dev', false);
+
+    // Dev user without personal 2FA — would normally be forced by role
+    $devUserNo2FA = User::factory()->create([
+        'email' => 'dev-no2fa@example.com',
+        'password' => Hash::make('password123'),
+        'two_factor_enabled' => false,
+    ]);
+    $devUserNo2FA->roles()->attach($this->devRole);
+
+    $response = $this->postJson('/api/auth/login', [
+        'credential' => 'dev-no2fa@example.com',
+        'password' => 'password123',
+        'device_name' => 'Test Device',
+    ]);
+
+    $response->assertSuccessful()
+        ->assertJsonStructure(['data' => ['access_token', 'refresh_token']]);
+
+    expect($response->json('requires_2fa'))->toBeFalsy();
+});
+
 // =====================================================
 // 2FA Verification Tests
 // =====================================================

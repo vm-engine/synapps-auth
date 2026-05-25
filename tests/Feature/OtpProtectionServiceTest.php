@@ -106,7 +106,7 @@ test('different routes have independent verification', function () {
 
 test('markIntendedUrlVerified uses the route URI pattern so the middleware recognises the verification', function () {
     // Register a parameterised route the same way application code does.
-    \Illuminate\Support\Facades\Route::get('/client/{clientId}/providers/{id}/edit', fn () => 'ok')
+    Illuminate\Support\Facades\Route::get('/client/{clientId}/providers/{id}/edit', fn () => 'ok')
         ->name('test.client.provider.edit');
 
     $intendedUrl = url('/client/5/providers/10/edit');
@@ -115,7 +115,7 @@ test('markIntendedUrlVerified uses the route URI pattern so the middleware recog
 
     // Simulate the subsequent request arriving at the middleware.
     $request = Request::create($intendedUrl);
-    $matchedRoute = \Illuminate\Support\Facades\Route::getRoutes()->match($request);
+    $matchedRoute = Illuminate\Support\Facades\Route::getRoutes()->match($request);
     $request->setRouteResolver(fn () => $matchedRoute);
 
     expect($this->service->isRouteVerified($request, 15))->toBeTrue();
