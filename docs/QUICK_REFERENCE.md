@@ -221,6 +221,34 @@ $regularUsers = User::regularUsers()->get();
 $user->isApiUser(); // bool
 ```
 
+### Generate Client Token (Login Credential)
+
+Client tokens gate `POST /api/v1/auth/login` — every login request must carry one as
+`X-App-Token`. They inherit IP restrictions from the API User's permanent tokens.
+
+```php
+$result = app(UserService::class)->generateClientToken($apiUser, 'hrms-prod');
+$clientToken = $result['plain_text_token']; // Store securely, shown once
+```
+
+Via admin panel: **API Users → Edit → Client Tokens → Generate Login Credential**.
+
+#### Login via API requires X-App-Token
+
+```http
+POST /api/v1/auth/login
+X-App-Token: <client-token>
+Content-Type: application/json
+
+{ "credential": "user@example.com", "password": "...", "device_name": "..." }
+```
+
+| Error | HTTP | Meaning |
+|-------|------|---------|
+| `client_token_required` | 401 | Header missing |
+| `invalid_client_token` | 401 | Unknown or wrong-type token |
+| `ip_not_allowed` | 403 | Caller IP not in API User's whitelist |
+
 ### Use Token for API Calls
 
 ```bash

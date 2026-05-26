@@ -487,8 +487,36 @@ This document describes the API authentication system for the synapps-auth packa
 ### Authentication Endpoints
 
 #### 1. Login
+
+##### Required header: `X-App-Token`
+
+Every `POST /api/v1/auth/login` request **must** include the `X-App-Token` header containing
+a valid client token. Without it the endpoint returns `401 client_token_required`.
+
+Client tokens are issued per API User account from the admin panel
+(`/admin/api-users/{id}/edit` → **Client Tokens** section).
+They act as an application-level credential that identifies the calling server.
+
+IP validation for this header uses the owning API User's **permanent token** `allowed_ips`
+list — not a list on the client token itself. If the API User has permanent tokens with IP
+restrictions and the request IP is not in any of those lists, the response is
+`403 ip_not_allowed`.
+
+```
+X-App-Token: <client-token-plaintext>
+```
+
+**Error responses from `ValidateClientToken` middleware:**
+
+| HTTP | `error` field | Meaning |
+|------|--------------|---------|
+| 401 | `client_token_required` | `X-App-Token` header absent |
+| 401 | `invalid_client_token` | Token not found or wrong type |
+| 403 | `ip_not_allowed` | Caller IP not in the API User's whitelist |
+
 ```http
 POST /api/v1/auth/login
+X-App-Token: <client-token>
 Content-Type: application/json
 
 {
@@ -815,8 +843,11 @@ sequenceDiagram
 | **Refresh Token** | 30-90 days | Renew access token | ✅ Yes |
 | **Temporary Token** | 10 minutes | 2FA verification only | ❌ Auto-deleted |
 | **Permanent Token** | Never expires | Server-to-server API authentication | ✅ Yes |
+| **Client Token** | Never expires | `X-App-Token` gate on `POST /api/v1/auth/login` | ✅ Yes |
 
-> **Permanent Tokens** are used by API users for host-to-host authentication. They are created via the admin panel's API Users management interface. Unlike other token types, permanent tokens have `expires_at = null` and do not require a login flow. The `ApiToken::isExpired()` method returns `false` for permanent tokens.
+> **Permanent Tokens** are used by API users for host-to-host authentication.
+
+> **Client Tokens** (`TYPE_CLIENT`) are issued exclusively to `is_api_user` accounts from the admin panel. They have no IP list of their own — IP validation at login time reads the owning API User's permanent token `allowed_ips` dynamically. Generate and manage them at `/admin/api-users/{id}/edit` → **Client Tokens** section. They are created via the admin panel's API Users management interface. Unlike other token types, permanent tokens have `expires_at = null` and do not require a login flow. The `ApiToken::isExpired()` method returns `false` for permanent tokens.
 
 ### Token Storage
 
@@ -1206,6 +1237,8 @@ fun storeTokens(accessToken: String, refreshToken: String) {
 | `invalid_2fa_code` | 401 | Incorrect OTP code |
 | `token_expired` | 401 | Access token has expired, refresh needed |
 | `token_invalid` | 401 | Token is invalid or revoked |
+| `client_token_required` | 401 | `X-App-Token` header missing on `POST /api/v1/auth/login` |
+| `invalid_client_token` | 401 | `X-App-Token` value is not a known client token |
 | `rate_limit_exceeded` | 429 | Too many requests, slow down |
 | `unauthenticated` | 401 | No valid token provided |
 | `forbidden` | 403 | Permission denied |

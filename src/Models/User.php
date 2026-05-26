@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -54,6 +55,7 @@ use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read Collection<int, Role> $roles
  * @property-read string $avatar_url
  * @property-read string $initials
  *
@@ -88,7 +90,7 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * The attributes that are mass assignable.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [
         'name',
@@ -120,7 +122,7 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * The attributes that should be hidden for serialization.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $hidden = [
         'password',
@@ -134,7 +136,7 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * The accessors to append to the model's array form.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $appends = [
         'avatar_url',
@@ -203,7 +205,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function highestRole(): ?Role
     {
-        return $this->roles()->orderBy('level', 'asc')->first();
+        return $this->roles->sortBy('level')->first();
     }
 
     /**

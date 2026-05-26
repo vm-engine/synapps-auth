@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
+use VmEngine\SynAuth\Http\Middleware\Api\ValidateClientToken;
 use VmEngine\SynAuth\Models\ApiDevice;
 use VmEngine\SynAuth\Models\ApiToken;
 use VmEngine\SynAuth\Models\Role;
@@ -27,13 +28,15 @@ beforeEach(function () {
     ]);
     $this->user->roles()->attach($this->userRole);
 
+    $this->clientToken = makeClientToken();
+
     // Login to get access token
     $loginResponse = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
         'device_id' => 'test-device-1',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $this->accessToken = $loginResponse->json('data.access_token');
 });
@@ -49,14 +52,14 @@ test('user can list their devices', function () {
         'password' => 'password123',
         'device_name' => 'iPhone 15',
         'device_id' => 'device-ios',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Android Phone',
         'device_id' => 'device-android',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response = $this->getJson('/api/auth/devices', [
         'Authorization' => 'Bearer '.$this->accessToken,
@@ -121,7 +124,7 @@ test('user can revoke a specific device', function () {
         'password' => 'password123',
         'device_name' => 'Device to Revoke',
         'device_id' => $deviceId,
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $deviceToken = $loginResponse->json('data.access_token');
 
@@ -152,7 +155,7 @@ test('revoking device removes all its tokens', function () {
         'password' => 'password123',
         'device_name' => 'Test Device',
         'device_id' => $deviceId,
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     // Verify tokens exist
     $tokensCount = ApiToken::where('device_id', $deviceId)->count();
@@ -208,7 +211,7 @@ test('device information is captured on login', function () {
         'os_version' => '17.2',
         'app_version' => '1.0.0',
         'device_type' => 'phone',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response->assertSuccessful();
 
@@ -230,7 +233,7 @@ test('device last_active_at is updated on token refresh', function () {
         'password' => 'password123',
         'device_name' => 'Test Device',
         'device_id' => 'test-device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $device = ApiDevice::where('device_id', 'test-device')->first();
     $originalLastActive = $device->last_active_at;
@@ -257,7 +260,7 @@ test('device info is updated on subsequent login', function () {
         'device_name' => 'Old Device Name',
         'device_id' => $deviceId,
         'app_version' => '1.0.0',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $device = ApiDevice::where('device_id', $deviceId)->first();
     expect($device->device_name)->toBe('Old Device Name');
@@ -270,7 +273,7 @@ test('device info is updated on subsequent login', function () {
         'device_name' => 'New Device Name',
         'device_id' => $deviceId,
         'app_version' => '2.0.0',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $device->refresh();
     expect($device->device_name)->toBe('New Device Name');
@@ -290,7 +293,7 @@ test('user can have multiple devices', function () {
             'password' => 'password123',
             'device_name' => "Device {$deviceId}",
             'device_id' => $deviceId,
-        ]);
+        ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
     }
 
     $userDevicesCount = ApiDevice::where('user_id', $this->user->id)->count();
@@ -345,7 +348,7 @@ test('device has correct relationship with tokens', function () {
         'password' => 'password123',
         'device_name' => 'Test Device',
         'device_id' => $deviceId,
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $device = ApiDevice::where('device_id', $deviceId)->first();
     $tokens = $device->tokens;

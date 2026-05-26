@@ -524,6 +524,7 @@ const TYPE_ACCESS = 'access';       // Short-lived access tokens (24h)
 const TYPE_REFRESH = 'refresh';     // Long-lived refresh tokens (30-90 days)
 const TYPE_TEMPORARY = 'temporary'; // Temporary tokens for 2FA flow
 const TYPE_PERMANENT = 'permanent'; // Permanent tokens for API users (never expire)
+const TYPE_CLIENT = 'client';       // Login credential — sent as X-App-Token on POST /api/v1/auth/login
 ```
 
 #### Scopes
@@ -531,6 +532,9 @@ const TYPE_PERMANENT = 'permanent'; // Permanent tokens for API users (never exp
 ```php
 // Query permanent tokens only
 ApiToken::permanent()->get();
+
+// Query client tokens only
+ApiToken::client()->get();
 
 // Query valid (non-expired) tokens
 ApiToken::valid()->get();
@@ -716,6 +720,25 @@ Revoke (delete) a specific API token.
 
 ```php
 $userService->revokeToken($token);
+```
+
+**generateClientToken(User $apiUser, string $tokenName): array**
+
+Generate a client (`TYPE_CLIENT`) token for an API user. Client tokens are sent as the
+`X-App-Token` header on `POST /api/v1/auth/login`. Only callable for `is_api_user` accounts —
+throws `\InvalidArgumentException` otherwise. Returns `['token' => ApiToken, 'plain_text_token' => string]`.
+
+```php
+$result = $userService->generateClientToken($apiUser, 'hrms-prod');
+$plainTextToken = $result['plain_text_token']; // Show once — store securely
+```
+
+**getApiUserClientTokens(User $user): Collection**
+
+Get all `TYPE_CLIENT` tokens for an API user, ordered newest first.
+
+```php
+$clientTokens = $userService->getApiUserClientTokens($apiUser);
 ```
 
 **getApiUserTokens(User $user): Collection**

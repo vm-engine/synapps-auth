@@ -97,6 +97,24 @@ return [
         'secret_cleared' => 'Signing secret cleared successfully.',
     ],
 
+    // Client token management
+    'client_token' => [
+        'section_title' => 'Client Tokens (Login Credentials)',
+        'section_help' => 'Client tokens are required as the X-App-Token header on every POST /api/v1/login request. They inherit IP restrictions from this API User\'s API tokens. Store them securely — they are shown only once.',
+        'name' => 'Token Name',
+        'name_placeholder' => 'Enter a name for this login credential (e.g., hrms-prod)',
+        'generate_new' => 'Generate Login Credential',
+        'created_at' => 'Created',
+        'last_used' => 'Last Used',
+        'no_tokens' => 'No client tokens generated yet.',
+        'revoke' => 'Revoke',
+        'revoke_title' => 'Revoke Client Token',
+        'revoke_message' => 'Are you sure you want to revoke the client token ":name"? The application using it will no longer be able to initiate logins.',
+        'revoke_confirm' => 'Revoke',
+        'revoked' => 'Client token revoked successfully.',
+        'generated' => 'New client token generated successfully.',
+    ],
+
     // Token display modal
     'token_modal' => [
         'title' => 'API Token Generated',
@@ -126,6 +144,8 @@ return [
         'delete_failed' => 'Failed to delete API user.',
         'save_failed' => 'Failed to save API user',
         'ip_not_allowed' => 'Request IP is not in the token\'s whitelist.',
+        'client_token_required' => 'A valid X-App-Token header is required to authenticate.',
+        'invalid_client_token' => 'The provided client token is invalid.',
         'user_not_found' => 'API user not found.',
         'cannot_modify_user' => 'You do not have permission to modify this API user.',
         'status_toggled' => 'API user status updated successfully.',

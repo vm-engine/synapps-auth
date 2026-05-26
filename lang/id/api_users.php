@@ -76,6 +76,24 @@ return [
         'ips_updated' => 'Daftar putih IP token diperbarui.',
     ],
 
+    // Manajemen client token
+    'client_token' => [
+        'section_title' => 'Client Token (Kredensial Login)',
+        'section_help' => 'Client token wajib disertakan sebagai header X-App-Token pada setiap permintaan POST /api/v1/login. Token ini mewarisi pembatasan IP dari token API milik Pengguna API ini. Simpan dengan aman — token hanya ditampilkan sekali.',
+        'name' => 'Nama Token',
+        'name_placeholder' => 'Masukkan nama untuk kredensial login ini (misalnya, hrms-prod)',
+        'generate_new' => 'Buat Kredensial Login',
+        'created_at' => 'Dibuat',
+        'last_used' => 'Terakhir Digunakan',
+        'no_tokens' => 'Belum ada client token yang dibuat.',
+        'revoke' => 'Cabut',
+        'revoke_title' => 'Cabut Client Token',
+        'revoke_message' => 'Apakah Anda yakin ingin mencabut client token ":name"? Aplikasi yang menggunakannya tidak akan dapat memulai proses login lagi.',
+        'revoke_confirm' => 'Cabut',
+        'revoked' => 'Client token berhasil dicabut.',
+        'generated' => 'Client token baru berhasil dibuat.',
+    ],
+
     // Modal tampilan token
     'token_modal' => [
         'title' => 'Token API Dibuat',
@@ -105,6 +123,8 @@ return [
         'delete_failed' => 'Gagal menghapus pengguna API.',
         'save_failed' => 'Gagal menyimpan pengguna API',
         'ip_not_allowed' => 'IP permintaan tidak ada dalam daftar putih token.',
+        'client_token_required' => 'Header X-App-Token yang valid diperlukan untuk melakukan autentikasi.',
+        'invalid_client_token' => 'Client token yang diberikan tidak valid.',
         'user_not_found' => 'Pengguna API tidak ditemukan.',
         'cannot_modify_user' => 'Anda tidak memiliki izin untuk mengubah pengguna API ini.',
         'status_toggled' => 'Status pengguna API berhasil diperbarui.',

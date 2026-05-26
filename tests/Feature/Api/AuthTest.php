@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use VmEngine\SynAuth\Http\Middleware\Api\ValidateClientToken;
 use VmEngine\SynAuth\Models\Api2faSession;
 use VmEngine\SynAuth\Models\ApiDevice;
 use VmEngine\SynAuth\Models\ApiToken;
@@ -20,6 +21,8 @@ beforeEach(function () {
     Config::set('synapps.auth.login_credential', 'both'); // Allow email or username
     Config::set('synapps.auth.features.email_verification', false);
     Config::set('synapps.auth.features.two_factor', true); // Enable for 2FA tests
+    Config::set('synapps.auth.two_factor.api.enabled', true);
+    Config::set('synapps.auth.two_factor.api.require_for_dev', true);
 
     // Create test users
     $this->userRole = Role::factory()->user()->create();
@@ -43,6 +46,8 @@ beforeEach(function () {
         'password' => Hash::make('password123'),
     ]);
     $this->devUser->roles()->attach($this->devRole);
+
+    $this->clientToken = makeClientToken();
 });
 
 // =====================================================
@@ -55,7 +60,7 @@ test('login without 2FA returns access and refresh tokens', function () {
         'password' => 'password123',
         'device_name' => 'Test Device',
         'device_id' => 'test-device-123',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response->assertSuccessful()
         ->assertJsonStructure([
@@ -82,7 +87,7 @@ test('login with 2FA returns temporary token and sends OTP', function () {
         'credential' => '2fa@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response->assertSuccessful()
         ->assertJsonStructure([
@@ -105,7 +110,7 @@ test('login with invalid credentials returns 401', function () {
         'credential' => 'test@example.com',
         'password' => 'wrongpassword',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response->assertUnauthorized()
         ->assertJson([
@@ -122,7 +127,7 @@ test('login with blocked user returns 403', function () {
         'credential' => $blockedUser->email,
         'password' => 'password',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response->assertForbidden()
         ->assertJson([
@@ -139,7 +144,7 @@ test('login with banned user returns 403', function () {
         'credential' => $bannedUser->email,
         'password' => 'password',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response->assertForbidden()
         ->assertJson([
@@ -156,7 +161,7 @@ test('login with inactive user returns 403', function () {
         'credential' => $inactiveUser->email,
         'password' => 'password',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response->assertForbidden()
         ->assertJson([
@@ -172,7 +177,7 @@ test('dev user login requires 2FA', function () {
         'credential' => 'dev@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response->assertSuccessful()
         ->assertJson([
@@ -189,7 +194,7 @@ test('api 2FA disabled skips 2FA for user with two_factor_enabled', function () 
         'credential' => '2fa@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response->assertSuccessful()
         ->assertJsonStructure(['data' => ['access_token', 'refresh_token']]);
@@ -213,7 +218,7 @@ test('api 2FA require_for_dev disabled skips forced 2FA for dev user', function 
         'credential' => 'dev-no2fa@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response->assertSuccessful()
         ->assertJsonStructure(['data' => ['access_token', 'refresh_token']]);
@@ -233,7 +238,7 @@ test('verify 2FA with valid OTP returns tokens', function () {
         'credential' => '2fa@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $tempToken = $loginResponse->json('data.temp_token');
 
@@ -267,7 +272,7 @@ test('verify 2FA with invalid OTP returns 401', function () {
         'credential' => '2fa@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $tempToken = $loginResponse->json('data.temp_token');
 
@@ -303,7 +308,7 @@ test('refresh token returns new access token', function () {
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $refreshToken = $loginResponse->json('data.refresh_token');
 
@@ -348,7 +353,7 @@ test('logout revokes current token', function () {
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $accessToken = $loginResponse->json('data.access_token');
 
@@ -378,7 +383,7 @@ test('logout with device_id revokes all device tokens', function () {
         'password' => 'password123',
         'device_name' => 'Test Device',
         'device_id' => $deviceId,
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $accessToken = $loginResponse->json('data.access_token');
 
@@ -400,7 +405,7 @@ test('revoke all tokens removes all user tokens', function () {
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $accessToken = $loginResponse->json('data.access_token');
 
@@ -422,7 +427,7 @@ test('accessing protected endpoint with token succeeds', function () {
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $accessToken = $loginResponse->json('data.access_token');
 
@@ -473,7 +478,7 @@ test('login creates device record', function () {
         'device_id' => 'device-123',
         'platform' => 'iOS',
         'os_version' => '17.2',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response->assertSuccessful();
 
@@ -490,7 +495,7 @@ test('subsequent login with same device updates device info', function () {
         'password' => 'password123',
         'device_name' => 'iPhone 14',
         'device_id' => 'device-123',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     // Second login with updated device name
     $response = $this->postJson('/api/auth/login', [
@@ -498,7 +503,7 @@ test('subsequent login with same device updates device info', function () {
         'password' => 'password123',
         'device_name' => 'iPhone 15 Pro',
         'device_id' => 'device-123',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response->assertSuccessful();
 

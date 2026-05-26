@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
+use VmEngine\SynAuth\Http\Middleware\Api\ValidateClientToken;
 use VmEngine\SynAuth\Models\Api2faSession;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\RolePermission;
@@ -19,6 +20,8 @@ beforeEach(function () {
     Config::set('synapps.auth.login_credential', 'both');
     Config::set('synapps.auth.features.email_verification', false);
     Config::set('synapps.auth.features.two_factor', false);
+    Config::set('synapps.auth.two_factor.api.enabled', true);
+    Config::set('synapps.auth.two_factor.api.require_for_dev', true);
 
     // Create roles with different permission levels
     $this->adminRole = Role::factory()->admin()->create();
@@ -66,6 +69,8 @@ beforeEach(function () {
     ]);
     $this->devUser->roles()->attach($this->devRole);
 
+    $this->clientToken = makeClientToken();
+
     // Create test routes
     Route::middleware(['api', 'auth:sanctum', 'api.auth', 'api.permission:blog.posts.create'])
         ->post('/test/api/posts/create', fn () => response()->json(['success' => true]));
@@ -94,7 +99,7 @@ test('admin user can access endpoint with required permission', function () {
         'credential' => 'admin@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $accessToken = $loginResponse->json('data.access_token');
 
@@ -110,7 +115,7 @@ test('user without permission gets 403', function () {
         'credential' => 'user@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $accessToken = $loginResponse->json('data.access_token');
 
@@ -131,7 +136,7 @@ test('user with read permission can access read endpoint', function () {
         'credential' => 'user@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $accessToken = $loginResponse->json('data.access_token');
 
@@ -150,7 +155,7 @@ test('dev user bypasses all permission checks', function () {
         'credential' => 'dev@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     // Get temp token and OTP
     $tempToken = $loginResponse->json('data.temp_token');
@@ -188,7 +193,7 @@ test('user with update permission can access endpoint requiring update OR delete
         'credential' => 'user@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $accessToken = $loginResponse->json('data.access_token');
 
@@ -211,7 +216,7 @@ test('user with delete permission can access endpoint requiring update OR delete
         'credential' => 'user@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $accessToken = $loginResponse->json('data.access_token');
 
@@ -227,7 +232,7 @@ test('user with neither permission cannot access endpoint requiring update OR de
         'credential' => 'user@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $accessToken = $loginResponse->json('data.access_token');
 
@@ -251,7 +256,7 @@ test('role middleware allows users with correct role', function () {
         'credential' => 'admin@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $accessToken = $loginResponse->json('data.access_token');
 
@@ -270,7 +275,7 @@ test('role middleware denies users without correct role', function () {
         'credential' => 'user@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $accessToken = $loginResponse->json('data.access_token');
 
@@ -297,7 +302,7 @@ test('role middleware supports OR logic with pipes', function () {
         'credential' => 'editor@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $accessToken = $loginResponse->json('data.access_token');
 

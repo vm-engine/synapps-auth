@@ -50,6 +50,8 @@ class ApiUserForm extends Component
 
     public ?int $generatedSigningSecretTokenId = null;
 
+    public string $newClientTokenName = '';
+
     public function rules(): array
     {
         $rules = [
@@ -324,6 +326,52 @@ class ApiUserForm extends Component
         $this->dispatch('close-modal-token-display');
     }
 
+    public function generateClientToken(UserService $userService): void
+    {
+        $this->validate([
+            'newClientTokenName' => 'required|string|max:255',
+        ]);
+
+        try {
+            $result = $userService->generateClientToken($this->user, $this->newClientTokenName);
+            $this->generatedToken = $result['plain_text_token'];
+            $this->newClientTokenName = '';
+
+            $this->dispatch('open-modal-token-display');
+        } catch (Exception $e) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    public function revokeClientToken(int $tokenId, UserService $userService): void
+    {
+        try {
+            $token = ApiToken::where('tokenable_id', $this->user->id)
+                ->where('tokenable_type', User::class)
+                ->where('type', ApiToken::TYPE_CLIENT)
+                ->findOrFail($tokenId);
+
+            $userService->revokeToken($token);
+
+            $this->dispatch('synapse-confirmed');
+            $this->dispatch('notify', [
+                'variant' => 'success',
+                'title' => 'Success',
+                'message' => __('synauth::api_users.client_token.revoked'),
+            ]);
+        } catch (Exception $e) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
     /**
      * Generate a new signing secret for the given token.
      * The plaintext is shown once via a one-time display block.
@@ -481,8 +529,10 @@ class ApiUserForm extends Component
         ];
 
         $tokens = [];
+        $clientTokens = [];
         if ($this->isEditMode && $this->user) {
             $tokens = $userService->getApiUserTokens($this->user);
+            $clientTokens = $userService->getApiUserClientTokens($this->user);
         }
 
         synav()->setActiveMenu('auth.api_users');
@@ -502,6 +552,7 @@ class ApiUserForm extends Component
             'availableRoles' => $availableRoles,
             'statusOptions' => $statusOptions,
             'tokens' => $tokens,
+            'clientTokens' => $clientTokens,
             'breadcrumbs' => $breadcrumbs,
         ])->title(page_title($this->isEditMode ? __('synauth::api_users.edit_api_user') : __('synauth::api_users.create_api_user')));
     }

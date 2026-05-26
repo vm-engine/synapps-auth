@@ -625,6 +625,50 @@ class UserService
     }
 
     /**
+     * Generate a client (login-credential) token for an API user.
+     *
+     * Client tokens are used as the X-App-Token header on POST /api/v1/login.
+     * They can only be issued to is_api_user accounts. IP validation at login
+     * time uses the owning API User's permanent-token allowed_ips, not a list
+     * stored on the client token itself.
+     *
+     * @return array{token: ApiToken, plain_text_token: string}
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function generateClientToken(User $apiUser, string $tokenName): array
+    {
+        if (! $apiUser->is_api_user) {
+            throw new \InvalidArgumentException(
+                'Client tokens can only be generated for API users.'
+            );
+        }
+
+        $newAccessToken = $apiUser->createToken($tokenName, ['*']);
+        $plainTextToken = $newAccessToken->plainTextToken;
+
+        /** @var ApiToken $token */
+        $token = $newAccessToken->accessToken;
+        $token->update([
+            'type' => ApiToken::TYPE_CLIENT,
+            'expires_at' => null,
+            'allowed_ips' => null,
+        ]);
+
+        $this->authService->logActivity(
+            Auth::id(),
+            'api_user.client_token_generated',
+            "Generated client token '{$tokenName}' for API user: {$apiUser->name} ({$apiUser->email})",
+            'auth.api_users'
+        );
+
+        return [
+            'token' => $token,
+            'plain_text_token' => $plainTextToken,
+        ];
+    }
+
+    /**
      * Revoke a specific API token.
      */
     public function revokeToken(ApiToken $token): bool
@@ -672,6 +716,17 @@ class UserService
     {
         return $user->apiTokens()
             ->where('type', ApiToken::TYPE_PERMANENT)
+            ->orderBy('created_at', 'desc')
+            ->get();
+    }
+
+    /**
+     * Get all client tokens for an API user.
+     */
+    public function getApiUserClientTokens(User $user): Collection
+    {
+        return $user->apiTokens()
+            ->where('type', ApiToken::TYPE_CLIENT)
             ->orderBy('created_at', 'desc')
             ->get();
     }

@@ -25,6 +25,8 @@ class ApiToken extends PersonalAccessToken
 
     public const TYPE_PERMANENT = 'permanent';
 
+    public const TYPE_CLIENT = 'client';
+
     /**
      * The table associated with the model.
      */
@@ -170,6 +172,14 @@ class ApiToken extends PersonalAccessToken
     public function scopePermanent($query)
     {
         return $query->where('type', self::TYPE_PERMANENT);
+    }
+
+    /**
+     * Scope a query to only include client (login-credential) tokens.
+     */
+    public function scopeClient($query)
+    {
+        return $query->where('type', self::TYPE_CLIENT);
     }
 
     /**

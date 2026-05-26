@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
+use VmEngine\SynAuth\Http\Middleware\Api\ValidateClientToken;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
 
@@ -24,6 +25,8 @@ beforeEach(function () {
         'two_factor_enabled' => false,
     ]);
     $this->user->roles()->attach($this->userRole);
+
+    $this->clientToken = makeClientToken();
 });
 
 // =====================================================
@@ -39,7 +42,7 @@ test('login rate limit blocks after configured attempts', function () {
             'credential' => 'test@example.com',
             'password' => 'password123',
             'device_name' => 'Test Device',
-        ]);
+        ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
     }
 
     // 6th attempt should be rate limited
@@ -47,7 +50,7 @@ test('login rate limit blocks after configured attempts', function () {
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response->assertStatus(429)
         ->assertJson([
@@ -72,7 +75,7 @@ test('login rate limit is per credential and IP', function () {
             'credential' => 'test@example.com',
             'password' => 'password123',
             'device_name' => 'Test Device',
-        ]);
+        ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
     }
 
     // 4th attempt for user1 should be blocked
@@ -80,7 +83,7 @@ test('login rate limit is per credential and IP', function () {
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response1->assertStatus(429);
 
@@ -89,7 +92,7 @@ test('login rate limit is per credential and IP', function () {
         'credential' => 'user2@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response2->assertSuccessful();
 });
@@ -103,7 +106,7 @@ test('failed login attempts count toward rate limit', function () {
             'credential' => 'test@example.com',
             'password' => 'wrongpassword',
             'device_name' => 'Test Device',
-        ]);
+        ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
     }
 
     // 6th attempt should be rate limited even with correct password
@@ -111,7 +114,7 @@ test('failed login attempts count toward rate limit', function () {
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response->assertStatus(429);
 });
@@ -128,7 +131,7 @@ test('api endpoints have rate limiting', function () {
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $accessToken = $loginResponse->json('data.access_token');
 
@@ -164,7 +167,7 @@ test('rate limit resets after decay period', function () {
             'credential' => 'test@example.com',
             'password' => 'password123',
             'device_name' => 'Test Device',
-        ]);
+        ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
     }
 
     // 3rd attempt should be blocked
@@ -172,7 +175,7 @@ test('rate limit resets after decay period', function () {
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response1->assertStatus(429);
 
@@ -185,7 +188,7 @@ test('rate limit resets after decay period', function () {
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response2->assertSuccessful();
 })->skip('This test requires actual time to pass');
@@ -199,14 +202,14 @@ test('rate limit returns proper JSON error response', function () {
             'credential' => 'test@example.com',
             'password' => 'password123',
             'device_name' => 'Test Device',
-        ]);
+        ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
     }
 
     $response = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response->assertStatus(429)
         ->assertJsonStructure([
@@ -234,7 +237,7 @@ test('authenticated API requests are rate limited per user', function () {
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $token1 = $loginResponse1->json('data.access_token');
 
@@ -249,7 +252,7 @@ test('authenticated API requests are rate limited per user', function () {
         'credential' => 'user2@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $token2 = $loginResponse2->json('data.access_token');
 
@@ -283,7 +286,7 @@ test('unauthenticated requests are rate limited per credential and IP', function
             'credential' => 'any@example.com',
             'password' => 'anypassword',
             'device_name' => 'Test Device',
-        ]);
+        ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
     }
 
     // 4th request with same credential should be rate limited
@@ -291,7 +294,7 @@ test('unauthenticated requests are rate limited per credential and IP', function
         'credential' => 'any@example.com',
         'password' => 'password',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response->assertStatus(429)
         ->assertJson([
@@ -313,14 +316,14 @@ test('rate limit response includes retry-after header', function () {
             'credential' => 'test@example.com',
             'password' => 'password123',
             'device_name' => 'Test Device',
-        ]);
+        ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
     }
 
     $response = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response->assertStatus(429);
     expect($response->headers->has('Retry-After') || $response->headers->has('X-RateLimit-Reset'))->toBeTrue();
@@ -340,7 +343,7 @@ test('rate limit configuration can be customized', function () {
             'credential' => 'test@example.com',
             'password' => 'password123',
             'device_name' => 'Test Device',
-        ]);
+        ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
         // Should not be rate limited yet
         expect($response->status())->not->toBe(429);
@@ -351,7 +354,7 @@ test('rate limit configuration can be customized', function () {
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $response->assertStatus(429);
 });

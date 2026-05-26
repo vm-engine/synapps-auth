@@ -23,6 +23,7 @@ use VmEngine\SynAuth\Console\Commands\SynAuthInstall;
 use VmEngine\SynAuth\Http\Middleware\Api\CheckPermission;
 use VmEngine\SynAuth\Http\Middleware\Api\CheckRole;
 use VmEngine\SynAuth\Http\Middleware\Api\CheckTokenExpiry;
+use VmEngine\SynAuth\Http\Middleware\Api\ValidateClientToken;
 use VmEngine\SynAuth\Http\Middleware\Authenticate;
 use VmEngine\SynAuth\Http\Middleware\BackendAccess;
 use VmEngine\SynAuth\Http\Middleware\HasRole;
@@ -207,6 +208,7 @@ class SynAuthServiceProvider extends ServiceProvider
         $router->aliasMiddleware('api.role', CheckRole::class);
         $router->aliasMiddleware('api.token.expiry', CheckTokenExpiry::class);
         $router->aliasMiddleware('api.signed', Http\Middleware\Api\VerifyRequestSignature::class);
+        $router->aliasMiddleware('api.client.token', ValidateClientToken::class);
     }
 
     protected function registerRoutes()

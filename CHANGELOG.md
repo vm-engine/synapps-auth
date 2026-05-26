@@ -5,6 +5,28 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.8] - 2026-05-26
+
+### Added
+- **API Client Token Gate** (`ValidateClientToken` middleware, alias `api.client.token`):
+  - `POST /api/auth/login` now requires an `X-App-Token` header containing a valid `TYPE_CLIENT` token. Requests without the header receive `401 client_token_required`; invalid tokens receive `401 invalid_client_token`.
+  - IP validation at login time inherits the owning API User's permanent-token `allowed_ips`. If no permanent tokens are configured, the check is skipped (fail-open). IPs not in the whitelist receive `403 ip_not_allowed`.
+  - Sanctum `{id}|{token}` format handled correctly — the middleware strips the ID prefix before hashing to match the stored SHA-256 value.
+- **`ApiToken::TYPE_CLIENT` constant** (`'client'`) and `scopeClient()` query scope.
+- **`UserService::generateClientToken(User $apiUser, string $tokenName)`** — creates a `TYPE_CLIENT` permanent token for an API user. Throws `InvalidArgumentException` for non-API-user accounts. Activity-logged.
+- **`UserService::getApiUserClientTokens(User $user)`** — returns all `TYPE_CLIENT` tokens for an API user, newest first.
+- **Admin UI — Client Tokens section** on the API User edit form: generate new login credentials, list existing client tokens (name, created, last used), revoke individual tokens. Both the permanent-token card and the new client-token card are rendered full-width below the 2-column info grid.
+- **Language keys** (`en` + `id`): `client_token.*` block (section title, help, labels, messages) and `messages.client_token_required` / `messages.invalid_client_token`.
+
+### Changed
+- `routes/api.php` — login route now carries `['api.client.token', 'throttle:api-login']` middleware stack.
+- `SynAuthServiceProvider` — `api.client.token` alias registered in `registerMiddleware()`.
+- All existing API feature tests updated to supply a valid `X-App-Token` header via `makeClientToken()` test helper.
+
+### Tests
+- **`ClientTokenGateTest`** — 8 new cases covering: missing header, invalid token value, permanent token rejected as client token, IP whitelist rejection, CIDR match pass, fail-open with no permanent tokens, fail-open with unrestricted permanent token, `last_used_at` timestamp update.
+- **`tests/Pest.php`** — `makeClientToken()` helper added for use across all API test files.
+
 ## [2.3.7] - 2026-05-25
 
 ### Added

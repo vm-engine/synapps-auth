@@ -26,7 +26,7 @@ Route::group([], function () {
     // Login (initial authentication)
     Route::post('/login', [AuthController::class, 'login'])
         ->name('login')
-        ->middleware('throttle:api-login');
+        ->middleware(['api.client.token', 'throttle:api-login']);
 
     // Verify 2FA code
     Route::post('/verify-2fa', [AuthController::class, 'verify2FA'])

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
+use VmEngine\SynAuth\Http\Middleware\Api\ValidateClientToken;
 use VmEngine\SynAuth\Models\ApiToken;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
@@ -25,6 +26,8 @@ beforeEach(function () {
         'two_factor_enabled' => false,
     ]);
     $this->user->roles()->attach($this->userRole);
+
+    $this->clientToken = makeClientToken();
 });
 
 // =====================================================
@@ -77,7 +80,7 @@ test('revoked token cannot be used', function () {
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $accessToken = $loginResponse->json('data.access_token');
 
@@ -97,7 +100,7 @@ test('last_used_at updates on token usage', function () {
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $accessToken = $loginResponse->json('data.access_token');
 
@@ -126,7 +129,7 @@ test('refresh token rotation when enabled', function () {
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $oldRefreshToken = $loginResponse->json('data.refresh_token');
 
@@ -148,7 +151,7 @@ test('old refresh token is invalidated after rotation', function () {
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Test Device',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $oldRefreshToken = $loginResponse->json('data.refresh_token');
 
@@ -176,7 +179,7 @@ test('user can have multiple access tokens from different devices', function () 
         'password' => 'password123',
         'device_name' => 'iPhone',
         'device_id' => 'device-1',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     // Login from device 2
     $device2Response = $this->postJson('/api/auth/login', [
@@ -184,7 +187,7 @@ test('user can have multiple access tokens from different devices', function () 
         'password' => 'password123',
         'device_name' => 'Android',
         'device_id' => 'device-2',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     expect($device1Response->json('data.access_token'))->not->toBe($device2Response->json('data.access_token'));
 
@@ -202,14 +205,14 @@ test('revoking one device does not affect other devices', function () {
         'password' => 'password123',
         'device_name' => 'iPhone',
         'device_id' => 'device-1',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $device2Response = $this->postJson('/api/auth/login', [
         'credential' => 'test@example.com',
         'password' => 'password123',
         'device_name' => 'Android',
         'device_id' => 'device-2',
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $device1Token = $device1Response->json('data.access_token');
     $device2Token = $device2Response->json('data.access_token');
@@ -248,8 +251,9 @@ test('cleanup command removes expired tokens', function () {
     $expiredCount = ApiToken::expired()->count();
     expect($expiredCount)->toBe(0);
 
-    // Valid tokens should remain
-    $validCount = ApiToken::valid()->count();
+    // Valid tokens should remain (scoped to test user to exclude the client token
+    // created in beforeEach for the API gate, which belongs to a separate API user)
+    $validCount = ApiToken::valid()->where('tokenable_id', $this->user->id)->count();
     expect($validCount)->toBe(3);
 });
 
@@ -294,7 +298,8 @@ test('token scopes work correctly', function () {
     expect(ApiToken::access()->count())->toBe(3);
     expect(ApiToken::refreshTokens()->count())->toBe(2);
     expect(ApiToken::temporary()->count())->toBe(1);
-    expect(ApiToken::valid()->count())->toBe(6);
+    // valid() is global; subtract the 1 client token created in beforeEach for the API gate
+    expect(ApiToken::valid()->where('tokenable_id', $this->user->id)->count())->toBe(6);
 });
 
 // =====================================================
@@ -312,7 +317,7 @@ test('revoke old tokens on login when enabled', function () {
         'password' => 'password123',
         'device_name' => 'iPhone',
         'device_id' => $deviceId,
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     $oldTokensCount = ApiToken::where('device_id', $deviceId)->count();
 
@@ -322,7 +327,7 @@ test('revoke old tokens on login when enabled', function () {
         'password' => 'password123',
         'device_name' => 'iPhone',
         'device_id' => $deviceId,
-    ]);
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
     // Old tokens should be revoked
     $newTokensCount = ApiToken::where('device_id', $deviceId)->count();

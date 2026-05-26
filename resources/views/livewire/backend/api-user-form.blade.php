@@ -115,239 +115,6 @@
                 </div>
             </div>
 
-            <!-- Token Management (Edit mode only) -->
-            @if ($isEditMode)
-                <div class="card">
-                    <div class="card-header">
-                        <div class="flex items-center justify-between">
-                            <h3 class="card-title">{{ __('synauth::api_users.token.section_title') }}</h3>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <!-- Generate New Token -->
-                        <div class="mb-4">
-                            <div class="flex gap-2">
-                                <div class="flex-1">
-                                    <input
-                                        class="form-input @error('newTokenName') has-error @enderror"
-                                        id="newTokenName"
-                                        name="newTokenName"
-                                        type="text"
-                                        placeholder="{{ __('synauth::api_users.form.token_name_placeholder') }}"
-                                        wire:model="newTokenName"
-                                    >
-                                </div>
-                                <button
-                                    class="btn primary"
-                                    type="button"
-                                    wire:click="generateNewToken"
-                                    wire:loading.attr="disabled"
-                                >
-                                    <span class="fa-solid fa-key mr-1"></span>
-                                    {{ __('synauth::api_users.token.generate_new') }}
-                                </button>
-                            </div>
-                            @error('newTokenName')
-                                <p class="form-error-message">{{ $message }}</p>
-                            @enderror
-                            <div class="mt-2">
-                                <textarea
-                                    class="form-input @error('newTokenAllowedIps') has-error @enderror"
-                                    id="newTokenAllowedIps"
-                                    name="newTokenAllowedIps"
-                                    rows="2"
-                                    placeholder="{{ __('synauth::api_users.form.allowed_ips_placeholder') }}"
-                                    wire:model="newTokenAllowedIps"
-                                ></textarea>
-                                <p class="form-hint">
-                                    {{ __('synauth::api_users.form.allowed_ips_help') }}
-                                </p>
-                                @error('newTokenAllowedIps')
-                                    <p class="form-error-message">{{ $message }}</p>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <!-- Token List -->
-                        @if (count($tokens) > 0)
-                            <div class="overflow-x-auto">
-                                <table class="datatable min-w-full">
-                                    <thead>
-                                        <tr>
-                                            <th>{{ __('synauth::api_users.token.name') }}</th>
-                                            <th>{{ __('synauth::api_users.token.allowed_ips') }}</th>
-                                            <th>{{ __('synauth::api_users.signing_secret.column_label') }}</th>
-                                            <th>{{ __('synauth::api_users.token.created_at') }}</th>
-                                            <th>{{ __('synauth::api_users.token.last_used') }}</th>
-                                            <th></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach ($tokens as $token)
-                                            <tr wire:key="token-{{ $token->id }}">
-                                                <td>
-                                                    <div class="flex items-center gap-2">
-                                                        <span class="fa-solid fa-key text-primary"></span>
-                                                        <span class="font-medium">{{ $token->name }}</span>
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    @if ($editingTokenId === $token->id)
-                                                        <div class="flex flex-col gap-1">
-                                                            <textarea
-                                                                class="form-input text-xs @error('editingTokenIps') has-error @enderror"
-                                                                rows="3"
-                                                                placeholder="{{ __('synauth::api_users.form.allowed_ips_placeholder') }}"
-                                                                wire:model="editingTokenIps"
-                                                            ></textarea>
-                                                            @error('editingTokenIps')
-                                                                <p class="form-error-message">{{ $message }}</p>
-                                                            @enderror
-                                                            <div class="flex gap-1">
-                                                                <button
-                                                                    class="btn-xs primary"
-                                                                    type="button"
-                                                                    wire:click="updateTokenIps"
-                                                                >
-                                                                    <span class="fa-solid fa-check"></span>
-                                                                </button>
-                                                                <button
-                                                                    class="btn-xs secondary"
-                                                                    type="button"
-                                                                    wire:click="cancelEditTokenIps"
-                                                                >
-                                                                    <span class="fa-solid fa-times"></span>
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                    @else
-                                                        <div class="flex items-center gap-1">
-                                                            @if ($token->hasIpRestriction())
-                                                                <div class="flex flex-wrap gap-1">
-                                                                    @foreach ($token->allowed_ips as $ip)
-                                                                        <span
-                                                                            wire:key="token-{{ $token->id }}-ip-{{ $loop->index }}"
-                                                                            class="badge badge-sm bg-primary/10 text-primary"
-                                                                        >{{ $ip }}</span>
-                                                                    @endforeach
-                                                                </div>
-                                                            @else
-                                                                <span
-                                                                    class="text-sm text-gray-500 dark:text-gray-400">{{ __('synauth::api_users.token.all_ips') }}</span>
-                                                            @endif
-                                                            <button
-                                                                class="btn-icon primary btn-xs has-tooltip group ml-1"
-                                                                type="button"
-                                                                wire:click="editTokenIps({{ $token->id }})"
-                                                            >
-                                                                <span class="fa-solid fa-pen-to-square"></span>
-                                                                <span
-                                                                    class="tooltip">{{ __('synauth::api_users.form.allowed_ips') }}</span>
-                                                            </button>
-                                                        </div>
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    <div class="flex items-center gap-1">
-                                                        @if ($token->hasSigningSecret())
-                                                            <span class="badge badge-sm bg-success/10 text-success">
-                                                                <span class="fa-solid fa-check mr-1"></span>
-                                                                {{ __('synauth::api_users.signing_secret.configured') }}
-                                                            </span>
-                                                            <button
-                                                                class="btn-icon primary btn-xs has-tooltip group ml-1"
-                                                                type="button"
-                                                                @click="$dispatch('confirm-dialog', {
-                                                                    title: '{{ __('synauth::api_users.signing_secret.confirm_rotate_title') }}',
-                                                                    message: '{{ __('synauth::api_users.signing_secret.confirm_rotate_message') }}',
-                                                                    confirmText: '{{ __('synauth::api_users.signing_secret.rotate') }}',
-                                                                    cancelText: '{{ __('synauth::api_users.cancel') }}',
-                                                                    confirmColor: 'primary',
-                                                                    icon: 'fa-solid fa-rotate',
-                                                                    onConfirm: () => { $wire.rotateSigningSecret({{ $token->id }}); }
-                                                                })"
-                                                            >
-                                                                <span class="fa-solid fa-rotate"></span>
-                                                                <span
-                                                                    class="tooltip">{{ __('synauth::api_users.signing_secret.rotate') }}</span>
-                                                            </button>
-                                                            <button
-                                                                class="btn-icon danger btn-xs has-tooltip group"
-                                                                type="button"
-                                                                @click="$dispatch('confirm-dialog', {
-                                                                    title: '{{ __('synauth::api_users.signing_secret.confirm_clear_title') }}',
-                                                                    message: '{{ __('synauth::api_users.signing_secret.confirm_clear_message') }}',
-                                                                    confirmText: '{{ __('synauth::api_users.signing_secret.clear') }}',
-                                                                    cancelText: '{{ __('synauth::api_users.cancel') }}',
-                                                                    confirmColor: 'danger',
-                                                                    icon: 'fa-solid fa-trash',
-                                                                    onConfirm: () => { $wire.clearSigningSecret({{ $token->id }}); }
-                                                                })"
-                                                            >
-                                                                <span class="fa-solid fa-trash"></span>
-                                                                <span
-                                                                    class="tooltip">{{ __('synauth::api_users.signing_secret.clear') }}</span>
-                                                            </button>
-                                                        @else
-                                                            <span class="text-sm text-gray-500 dark:text-gray-400">
-                                                                {{ __('synauth::api_users.signing_secret.not_configured') }}
-                                                            </span>
-                                                            <button
-                                                                class="btn-icon primary btn-xs has-tooltip group ml-1"
-                                                                type="button"
-                                                                wire:click="generateSigningSecret({{ $token->id }})"
-                                                            >
-                                                                <span class="fa-solid fa-key"></span>
-                                                                <span
-                                                                    class="tooltip">{{ __('synauth::api_users.signing_secret.generate') }}</span>
-                                                            </button>
-                                                        @endif
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <span class="text-sm text-gray-600 dark:text-gray-400">
-                                                        {{ $token->created_at->format('Y-m-d H:i') }}
-                                                    </span>
-                                                </td>
-                                                <td>
-                                                    <span class="text-sm text-gray-600 dark:text-gray-400">
-                                                        {{ $token->last_used_at ? $token->last_used_at->format('Y-m-d H:i') : __('synauth::api_users.token.never_used') }}
-                                                    </span>
-                                                </td>
-                                                <td>
-                                                    <button
-                                                        class="btn-icon danger has-tooltip group"
-                                                        type="button"
-                                                        @click="$dispatch('confirm-dialog', {
-                                                            title: '{{ __('synauth::api_users.token.revoke_title') }}',
-                                                            message: '{{ __('synauth::api_users.token.revoke_message', ['name' => $token->name]) }}',
-                                                            confirmText: '{{ __('synauth::api_users.token.revoke_confirm') }}',
-                                                            cancelText: '{{ __('synauth::api_users.cancel') }}',
-                                                            confirmColor: 'danger',
-                                                            icon: 'fa-solid fa-key',
-                                                            onConfirm: () => {
-                                                                $wire.revokeToken({{ $token->id }});
-                                                            }
-                                                        })"
-                                                    >
-                                                        <span class="fa-solid fa-ban"></span>
-                                                        <span
-                                                            class="tooltip">{{ __('synauth::api_users.token.revoke') }}</span>
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        @else
-                            <p class="py-4 text-center text-sm text-gray-500 dark:text-gray-400">
-                                {{ __('synauth::api_users.token.no_tokens') }}
-                            </p>
-                        @endif
-                    </div>
-                </div>
-            @endif
         </div>
 
         <!-- Right Column: Roles & Settings -->
@@ -414,6 +181,317 @@
             </div>
         </div>
     </div>
+
+    @if ($isEditMode)
+        <!-- API Tokens (Full Width) -->
+        <div class="mb-6 card">
+            <div class="card-header">
+                <div class="flex items-center justify-between">
+                    <h3 class="card-title">{{ __('synauth::api_users.token.section_title') }}</h3>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Generate New Token -->
+                <div class="mb-6">
+                    <div class="flex flex-col gap-3 sm:flex-row">
+                        <div class="flex-1">
+                            <input
+                                class="form-input @error('newTokenName') has-error @enderror"
+                                id="newTokenName"
+                                name="newTokenName"
+                                type="text"
+                                placeholder="{{ __('synauth::api_users.form.token_name_placeholder') }}"
+                                wire:model="newTokenName"
+                            >
+                            @error('newTokenName')
+                                <p class="form-error-message">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div class="flex-1">
+                            <textarea
+                                class="form-input @error('newTokenAllowedIps') has-error @enderror"
+                                id="newTokenAllowedIps"
+                                name="newTokenAllowedIps"
+                                rows="1"
+                                placeholder="{{ __('synauth::api_users.form.allowed_ips_placeholder') }}"
+                                wire:model="newTokenAllowedIps"
+                            ></textarea>
+                            @error('newTokenAllowedIps')
+                                <p class="form-error-message">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div class="flex-shrink-0">
+                            <button
+                                class="btn primary w-full sm:w-auto"
+                                type="button"
+                                wire:click="generateNewToken"
+                                wire:loading.attr="disabled"
+                            >
+                                <span class="fa-solid fa-plus mr-1"></span>
+                                {{ __('synauth::api_users.token.generate_new') }}
+                            </button>
+                        </div>
+                    </div>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                        {{ __('synauth::api_users.form.allowed_ips_help') }}
+                    </p>
+                </div>
+
+                <!-- Token List -->
+                @if (count($tokens) > 0)
+                    <div class="overflow-x-auto">
+                        <table class="datatable min-w-full">
+                            <thead>
+                                <tr>
+                                    <th>{{ __('synauth::api_users.token.name') }}</th>
+                                    <th>{{ __('synauth::api_users.token.allowed_ips') }}</th>
+                                    <th>{{ __('synauth::api_users.signing_secret.column_label') }}</th>
+                                    <th>{{ __('synauth::api_users.token.created_at') }}</th>
+                                    <th>{{ __('synauth::api_users.token.last_used') }}</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($tokens as $token)
+                                    <tr wire:key="token-{{ $token->id }}">
+                                        <td>
+                                            <div class="flex items-center gap-2">
+                                                <span class="fa-solid fa-key text-primary"></span>
+                                                <span class="font-medium">{{ $token->name }}</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            @if ($editingTokenId === $token->id)
+                                                <div class="flex items-center gap-2">
+                                                    <textarea
+                                                        class="form-input text-xs @error('editingTokenIps') has-error @enderror"
+                                                        rows="2"
+                                                        wire:model="editingTokenIps"
+                                                    ></textarea>
+                                                    <div class="flex flex-col gap-1">
+                                                        <button
+                                                            class="btn-icon success btn-xs"
+                                                            type="button"
+                                                            wire:click="updateTokenIps"
+                                                        >
+                                                            <span class="fa-solid fa-check"></span>
+                                                        </button>
+                                                        <button
+                                                            class="btn-icon secondary btn-xs"
+                                                            type="button"
+                                                            wire:click="cancelEditTokenIps"
+                                                        >
+                                                            <span class="fa-solid fa-xmark"></span>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                @error('editingTokenIps')
+                                                    <p class="form-error-message">{{ $message }}</p>
+                                                @enderror
+                                            @else
+                                                <button
+                                                    class="group flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                                                    type="button"
+                                                    wire:click="editTokenIps({{ $token->id }})"
+                                                >
+                                                    <span
+                                                        class="fa-solid fa-pen-to-square text-xs opacity-0 transition group-hover:opacity-100"
+                                                    ></span>
+                                                    @if ($token->allowed_ips && count($token->allowed_ips) > 0)
+                                                        {{ implode(', ', $token->allowed_ips) }}
+                                                    @else
+                                                        {{ __('synauth::api_users.token.all_ips') }}
+                                                    @endif
+                                                </button>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            @if ($token->hasSigningSecret())
+                                                <div class="flex items-center gap-1">
+                                                    <span class="badge success text-xs">
+                                                        {{ __('synauth::api_users.signing_secret.configured') }}
+                                                    </span>
+                                                    <button
+                                                        class="btn-icon warning btn-xs has-tooltip group"
+                                                        type="button"
+                                                        @click="$dispatch('confirm-dialog', {
+                                                            title: '{{ __('synauth::api_users.signing_secret.confirm_rotate_title') }}',
+                                                            message: '{{ __('synauth::api_users.signing_secret.confirm_rotate_message') }}',
+                                                            confirmText: '{{ __('synauth::api_users.signing_secret.rotate') }}',
+                                                            cancelText: '{{ __('synauth::api_users.buttons.cancel') }}',
+                                                            confirmColor: 'warning',
+                                                            icon: 'fa-solid fa-rotate',
+                                                            onConfirm: () => { $wire.rotateSigningSecret({{ $token->id }}); }
+                                                        })"
+                                                    >
+                                                        <span class="fa-solid fa-rotate"></span>
+                                                        <span
+                                                            class="tooltip">{{ __('synauth::api_users.signing_secret.rotate') }}</span>
+                                                    </button>
+                                                    <button
+                                                        class="btn-icon danger btn-xs has-tooltip group"
+                                                        type="button"
+                                                        @click="$dispatch('confirm-dialog', {
+                                                            title: '{{ __('synauth::api_users.signing_secret.confirm_clear_title') }}',
+                                                            message: '{{ __('synauth::api_users.signing_secret.confirm_clear_message') }}',
+                                                            confirmText: '{{ __('synauth::api_users.signing_secret.clear') }}',
+                                                            cancelText: '{{ __('synauth::api_users.buttons.cancel') }}',
+                                                            confirmColor: 'danger',
+                                                            icon: 'fa-solid fa-trash',
+                                                            onConfirm: () => { $wire.clearSigningSecret({{ $token->id }}); }
+                                                        })"
+                                                    >
+                                                        <span class="fa-solid fa-trash"></span>
+                                                        <span
+                                                            class="tooltip">{{ __('synauth::api_users.signing_secret.clear') }}</span>
+                                                    </button>
+                                                </div>
+                                            @else
+                                                <button
+                                                    class="btn secondary btn-xs"
+                                                    type="button"
+                                                    wire:click="generateSigningSecret({{ $token->id }})"
+                                                >
+                                                    <span class="fa-solid fa-signature mr-1"></span>
+                                                    {{ __('synauth::api_users.signing_secret.generate') }}
+                                                </button>
+                                            @endif
+                                        </td>
+                                        <td class="text-sm text-gray-500 dark:text-gray-400">
+                                            {{ $token->created_at->format('d M Y') }}
+                                        </td>
+                                        <td class="text-sm text-gray-500 dark:text-gray-400">
+                                            {{ $token->last_used_at?->diffForHumans() ?? __('synauth::api_users.token.never_used') }}
+                                        </td>
+                                        <td class="text-right">
+                                            <button
+                                                class="btn-icon danger btn-xs has-tooltip group"
+                                                type="button"
+                                                @click="$dispatch('confirm-dialog', {
+                                                    title: '{{ __('synauth::api_users.token.revoke_title') }}',
+                                                    message: '{{ __('synauth::api_users.token.revoke_message', ['name' => $token->name]) }}',
+                                                    confirmText: '{{ __('synauth::api_users.token.revoke_confirm') }}',
+                                                    cancelText: '{{ __('synauth::api_users.buttons.cancel') }}',
+                                                    confirmColor: 'danger',
+                                                    icon: 'fa-solid fa-trash',
+                                                    onConfirm: () => { $wire.revokeToken({{ $token->id }}); }
+                                                })"
+                                            >
+                                                <span class="fa-solid fa-trash"></span>
+                                                <span
+                                                    class="tooltip">{{ __('synauth::api_users.token.revoke') }}</span>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <p class="text-sm text-gray-500 dark:text-gray-400">
+                        {{ __('synauth::api_users.token.no_tokens') }}
+                    </p>
+                @endif
+            </div>
+        </div>
+
+        <!-- Client Tokens (Login Credentials) — Full Width -->
+        <div class="mb-6 card">
+            <div class="card-header">
+                <h3 class="card-title">{{ __('synauth::api_users.client_token.section_title') }}</h3>
+            </div>
+            <div class="card-body">
+                <p class="mb-4 text-sm text-gray-500 dark:text-gray-400">
+                    {{ __('synauth::api_users.client_token.section_help') }}
+                </p>
+
+                <!-- Generate New Client Token -->
+                <div class="mb-4">
+                    <div class="flex gap-2">
+                        <div class="flex-1">
+                            <input
+                                class="form-input @error('newClientTokenName') has-error @enderror"
+                                id="newClientTokenName"
+                                name="newClientTokenName"
+                                type="text"
+                                placeholder="{{ __('synauth::api_users.client_token.name_placeholder') }}"
+                                wire:model="newClientTokenName"
+                            >
+                        </div>
+                        <button
+                            class="btn primary flex-shrink-0"
+                            type="button"
+                            wire:click="generateClientToken"
+                            wire:loading.attr="disabled"
+                        >
+                            <span class="fa-solid fa-shield-halved mr-1"></span>
+                            {{ __('synauth::api_users.client_token.generate_new') }}
+                        </button>
+                    </div>
+                    @error('newClientTokenName')
+                        <p class="form-error-message">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <!-- Client Token List -->
+                @if (count($clientTokens) > 0)
+                    <div class="overflow-x-auto">
+                        <table class="datatable min-w-full">
+                            <thead>
+                                <tr>
+                                    <th>{{ __('synauth::api_users.client_token.name') }}</th>
+                                    <th>{{ __('synauth::api_users.client_token.created_at') }}</th>
+                                    <th>{{ __('synauth::api_users.client_token.last_used') }}</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($clientTokens as $ctoken)
+                                    <tr wire:key="client-token-{{ $ctoken->id }}">
+                                        <td>
+                                            <div class="flex items-center gap-2">
+                                                <span class="fa-solid fa-shield-halved text-primary"></span>
+                                                <span class="font-medium">{{ $ctoken->name }}</span>
+                                            </div>
+                                        </td>
+                                        <td class="text-sm text-gray-500 dark:text-gray-400">
+                                            {{ $ctoken->created_at->format('d M Y') }}
+                                        </td>
+                                        <td class="text-sm text-gray-500 dark:text-gray-400">
+                                            {{ $ctoken->last_used_at?->diffForHumans() ?? __('synauth::api_users.token.never_used') }}
+                                        </td>
+                                        <td class="text-right">
+                                            <button
+                                                class="btn-icon danger btn-xs has-tooltip group"
+                                                type="button"
+                                                @click="$dispatch('confirm-dialog', {
+                                                    title: '{{ __('synauth::api_users.client_token.revoke_title') }}',
+                                                    message: '{{ __('synauth::api_users.client_token.revoke_message', ['name' => $ctoken->name]) }}',
+                                                    confirmText: '{{ __('synauth::api_users.client_token.revoke_confirm') }}',
+                                                    cancelText: '{{ __('synauth::api_users.buttons.cancel') }}',
+                                                    confirmColor: 'danger',
+                                                    icon: 'fa-solid fa-trash',
+                                                    onConfirm: () => { $wire.revokeClientToken({{ $ctoken->id }}); }
+                                                })"
+                                            >
+                                                <span class="fa-solid fa-trash"></span>
+                                                <span
+                                                    class="tooltip">{{ __('synauth::api_users.client_token.revoke') }}</span>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <p class="text-sm text-gray-500 dark:text-gray-400">
+                        {{ __('synauth::api_users.client_token.no_tokens') }}
+                    </p>
+                @endif
+            </div>
+        </div>
+    @endif
 
     <!-- Fixed Action Buttons -->
     <div class="card z-9 fixed bottom-0 right-0 m-5 shadow-gray-700">
