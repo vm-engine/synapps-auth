@@ -14,16 +14,18 @@
                     </h3>
                 </div>
                 <div class="my-auto flex gap-3 px-5">
-                    <div>
-                        <a
-                            class="btn primary"
-                            href="{{ backend_route('auth.roles.create') }}"
-                            wire:navigate
-                        >
-                            <span class="fa-solid fa-plus"></span>
-                            Create Role
-                        </a>
-                    </div>
+                    @if (auth()->user()->can('auth.roles.create'))
+                        <div>
+                            <a
+                                class="btn primary"
+                                href="{{ backend_route('auth.roles.create') }}"
+                                wire:navigate
+                            >
+                                <span class="fa-solid fa-plus"></span>
+                                Create Role
+                            </a>
+                        </div>
+                    @endif
                     <div class="input-group">
                         <input
                             class="form-input p-2"
@@ -100,15 +102,17 @@
                                     </td>
                                     <td>
                                         <div class="flex items-center gap-2">
-                                            <a
-                                                class="btn-icon warning has-tooltip group"
-                                                href="{{ backend_route('auth.roles.edit', ['role' => $role->id]) }}"
-                                                wire:navigate
-                                            >
-                                                <span class="fa-solid fa-pen-to-square"></span>
-                                                <span class="tooltip">Edit</span>
-                                            </a>
-                                            @if ($role->level !== 0)
+                                            @if (auth()->user()->can('auth.roles.update') && $roleFlags[$role->id]['canEdit'])
+                                                <a
+                                                    class="btn-icon warning has-tooltip group"
+                                                    href="{{ backend_route('auth.roles.edit', ['role' => $role->id]) }}"
+                                                    wire:navigate
+                                                >
+                                                    <span class="fa-solid fa-pen-to-square"></span>
+                                                    <span class="tooltip">Edit</span>
+                                                </a>
+                                            @endif
+                                            @if (auth()->user()->can('auth.roles.delete') && $roleFlags[$role->id]['canDelete'])
                                                 <button
                                                     class="btn-icon danger has-tooltip group"
                                                     type="button"
@@ -128,6 +132,8 @@
                                                     <span class="fa-solid fa-trash-can"></span>
                                                     <span class="tooltip">Delete</span>
                                                 </button>
+                                            @endif
+                                            @if (auth()->user()->can('auth.permissions.update') && $roleFlags[$role->id]['canEditPermissions'])
                                                 <a
                                                     class="btn-icon primary has-tooltip group"
                                                     href="{{ backend_route('auth.roles.permissions', ['role' => $role->id]) }}"

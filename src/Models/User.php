@@ -205,7 +205,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function highestRole(): ?Role
     {
-        return $this->roles->sortBy('level')->first();
+        return once(fn () => $this->roles->sortBy('level')->first());
     }
 
     /**
@@ -226,6 +226,10 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function isDev(): bool
     {
+        if ($this->relationLoaded('roles')) {
+            return $this->roles->contains('slug', 'dev');
+        }
+
         return $this->hasRole('dev');
     }
 

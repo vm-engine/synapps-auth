@@ -78,6 +78,20 @@ class RoleList extends Component
             return;
         }
 
+        /** @var \VmEngine\SynAuth\Models\User $authUser */
+        $authUser = Auth::user();
+        $authUser->loadMissing('roles');
+        if (! $roleService->canEditPermissions($authUser, $role)) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title'   => 'Error',
+                'message' => __('synauth::roles.messages.no_permission_delete'),
+            ]);
+            $this->roleToDelete = null;
+
+            return;
+        }
+
         $result = $roleService->delete($role);
 
         if ($result['success']) {
@@ -101,6 +115,18 @@ class RoleList extends Component
 
         $statistics = $roleService->getStatistics();
 
+        /** @var \VmEngine\SynAuth\Models\User $user */
+        $user = Auth::user();
+        $user->loadMissing('roles');
+
+        $roleFlags = $roles->mapWithKeys(fn (Role $role) => [
+            $role->id => [
+                'canEdit'            => $roleService->canEdit($user, $role),
+                'canEditPermissions' => $roleService->canEditPermissions($user, $role),
+                'canDelete'          => $role->level !== 0 && $roleService->canEditPermissions($user, $role),
+            ],
+        ])->toArray();
+
         synav()->setActiveMenu('auth.roles');
 
         $breadcrumbs = Breadcrumbs::make(
@@ -112,8 +138,9 @@ class RoleList extends Component
         );
 
         return view('synauth::livewire.backend.role-list', [
-            'roles' => $roles,
-            'statistics' => $statistics,
+            'roles'       => $roles,
+            'statistics'  => $statistics,
+            'roleFlags'   => $roleFlags,
             'breadcrumbs' => $breadcrumbs,
         ])->title(page_title(__('auth::menu.be.roles')));
     }

@@ -30,7 +30,9 @@ class RolePermissions extends Component
         $this->authService = $authService;
 
         // Check permission
-        if (! $roleService->canEdit(Auth::user(), $role)) {
+        /** @var \VmEngine\SynAuth\Models\User $user */
+        $user = Auth::user();
+        if (! $roleService->canEditPermissions($user, $role)) {
             session()->flash('error', __('synauth::roles.messages.no_permission_permissions'));
             $this->redirectRoute(backend_route('auth.roles.index', nameOnly: true), navigate: true);
         }
@@ -107,6 +109,18 @@ class RolePermissions extends Component
      */
     public function save(?array $permissions = null): void
     {
+        /** @var \VmEngine\SynAuth\Models\User $authUser */
+        $authUser = Auth::user();
+        if (! app(RoleService::class)->canEditPermissions($authUser, $this->role)) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title'   => 'Error',
+                'message' => __('synauth::roles.messages.no_permission_permissions'),
+            ]);
+
+            return;
+        }
+
         $permissions = $permissions ?? $this->permissions;
         $this->permissions = $permissions;
 

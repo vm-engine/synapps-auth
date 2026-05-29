@@ -15,6 +15,7 @@ return [
 
     'fe' => [
         'profile' => 'Profil',
+        'logout' => 'Logout',
     ],
 
     'be' => [

@@ -5,6 +5,25 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.9] - 2026-05-29
+
+### Added
+- **`RoleService::canEditPermissions(User $user, Role $role): bool`** — new method enforcing stricter permission-editing scope: non-dev users may only edit permissions for roles with a strictly higher level number than their own, never for their own role.
+- **14 new Pest tests** in `tests/Feature/Backend/RoleServiceAccessTest` covering all access-control branches for `canEdit()` and `canEditPermissions()`, including multi-role user and dev-role edge cases.
+
+### Changed
+- **`RoleService::canEdit()`** — tightened from `role.level >= user.highestRole.level` to: strictly-lower roles allowed, own assigned role allowed (data-only), same-level non-assigned roles denied.
+- **`RolePermissions`** — `mount()` and `save()` now use `canEditPermissions()` instead of `canEdit()`, blocking non-dev users from editing or saving permissions for their own role. `save()` re-authorises server-side to prevent Livewire action bypasses.
+- **`RoleList`** — `deleteRole()` re-authorises with `canEditPermissions()` server-side before deletion. `render()` precomputes per-role `canEdit`, `canEditPermissions`, and `canDelete` flags and passes them to the view.
+- **`role-list.blade.php`** — all action buttons now combine ACL permission check with role-level flag: Create (`auth.roles.create`), Edit (`auth.roles.update`), Delete (`auth.roles.delete`), Permissions (`auth.permissions.update`).
+- **`api-user-list.blade.php`** — status toggle is now gated by `auth.api_users.update`; falls back to a read-only status badge for users without that permission.
+- **`User::isDev()`** — uses in-memory `$this->roles` collection when already loaded, avoiding a redundant DB query per call inside loops.
+- **`User::highestRole()`** — result memoised with `once()` to avoid re-sorting the collection on repeated calls within the same request.
+- **`lang/en/menu.php`, `lang/id/menu.php`** — added `logout` translation key.
+
+### Security
+- Non-dev users can no longer edit or delete their own role's permissions even if the Livewire `mount()` redirect is bypassed (server-side guards added to `RolePermissions::save()` and `RoleList::deleteRole()`).
+
 ## [2.3.8] - 2026-05-26
 
 ### Added

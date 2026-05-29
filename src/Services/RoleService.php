@@ -16,6 +16,9 @@ class RoleService
 {
     use Macroable;
 
+    /**
+     * @return Collection<int, Role>
+     */
     public function getRoleList(): Collection
     {
         $user = Auth::user();
@@ -28,6 +31,8 @@ class RoleService
 
     /**
      * Get all roles with user count.
+     *
+     * @return Collection<int, Role>
      */
     public function getAllRoles(): Collection
     {
@@ -38,6 +43,8 @@ class RoleService
 
     /**
      * Search roles by name or slug.
+     *
+     * @return Collection<int, Role>
      */
     public function searchRoles(string $search): Collection
     {
@@ -186,29 +193,61 @@ class RoleService
     }
 
     /**
-     * Check if user can edit specific role.
+     * Check if user can edit a role's basic data (name, slug, level, description, etc.).
+     *
+     * Non-dev users can edit roles with a strictly higher level number than their own,
+     * and can edit data (but not permissions) of their own assigned role.
      */
     public function canEdit(User $user, Role $role): bool
     {
-        // Dev role can edit all roles
+        $user->loadMissing('roles');
+
         if ($user->isDev()) {
             return true;
         }
 
-        // Get user's highest role (lowest level number)
-        $userHighestRole = $user->roles()->orderBy('level', 'asc')->first();
-
-        if (! $userHighestRole) {
-            return false;
-        }
-
-        // User can edit roles at their level or lower (higher level number)
-        // Cannot edit dev role (level 0) unless user is dev
         if ($role->level === 0) {
             return false;
         }
 
-        return $role->level >= $userHighestRole->level;
+        $highestRole = $user->highestRole();
+
+        if (! $highestRole) {
+            return false;
+        }
+
+        if ($role->level > $highestRole->level) {
+            return true;
+        }
+
+        if ($role->level === $highestRole->level && $user->roles->contains('id', $role->id)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Check if user can edit a role's permissions.
+     *
+     * Non-dev users can only edit permissions for roles with a strictly higher level number
+     * than their own — never for their own role or any higher-privilege role.
+     */
+    public function canEditPermissions(User $user, Role $role): bool
+    {
+        $user->loadMissing('roles');
+
+        if ($user->isDev()) {
+            return true;
+        }
+
+        $highestRole = $user->highestRole();
+
+        if (! $highestRole) {
+            return false;
+        }
+
+        return $role->level > $highestRole->level;
     }
 
     /**

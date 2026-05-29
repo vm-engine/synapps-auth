@@ -135,25 +135,37 @@
                                                     {{ $role->name }}
                                                 </span>
                                             @empty
-                                                <span class="text-xs text-gray-400">{{ __('synauth::api_users.no_roles') }}</span>
+                                                <span
+                                                    class="text-xs text-gray-400">{{ __('synauth::api_users.no_roles') }}</span>
                                             @endforelse
                                         </div>
                                     </td>
                                     <td>
                                         <div class="flex items-center">
-                                            <x-synapse-toggler
-                                                title="{{ __('synauth::api_users.status_column') }}"
-                                                wire:key="api-user-toggler-{{ $user->id }}"
-                                                :id="'api-user-status-toggler-' . $user->id"
-                                                :inline="true"
-                                                :checked="$user->isActive()"
-                                                @change="$wire.toggleStatus({{ $user->id }})"
-                                                activeColor="green"
-                                            />
+                                            @if (auth()->user()->can('auth.api_users.update'))
+                                                <x-synapse-toggler
+                                                    title="{{ __('synauth::api_users.status_column') }}"
+                                                    wire:key="api-user-toggler-{{ $user->id }}"
+                                                    :id="'api-user-status-toggler-' . $user->id"
+                                                    :inline="true"
+                                                    :checked="$user->isActive()"
+                                                    @change="$wire.toggleStatus({{ $user->id }})"
+                                                    activeColor="green"
+                                                />
+                                            @else
+                                                <span
+                                                    class="@if ($user->isActive()) bg-success/10 text-success
+                                                    @else bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-300 @endif inline-flex rounded-full px-3 py-1 text-xs font-medium"
+                                                >
+                                                    {{ $user->isActive() ? __('synauth::api_users.filters.active') : __('synauth::api_users.filters.inactive') }}
+                                                </span>
+                                            @endif
                                         </div>
                                     </td>
                                     <td>
-                                        <span class="bg-primary/10 text-primary inline-flex rounded-full px-2 py-1 text-xs font-medium">
+                                        <span
+                                            class="bg-primary/10 text-primary inline-flex rounded-full px-2 py-1 text-xs font-medium"
+                                        >
                                             {{ $user->api_tokens_count }}
                                         </span>
                                     </td>

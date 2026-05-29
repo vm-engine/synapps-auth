@@ -26,6 +26,8 @@ use VmEngine\SynAuth\Database\Factories\RoleFactory;
  * @property bool $can_access_backend
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read self|null $basedOn
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, RolePermission> $rolePermissions
  *
  * @mixin Builder
  */
@@ -45,7 +47,7 @@ class Role extends Model
     /**
      * The attributes that are mass assignable.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [
         'name',
@@ -83,6 +85,8 @@ class Role extends Model
 
     /**
      * Get the role permissions for this role.
+     *
+     * @return HasMany<RolePermission, $this>
      */
     public function rolePermissions(): HasMany
     {
@@ -91,6 +95,8 @@ class Role extends Model
 
     /**
      * Alias for rolePermissions() for convenience.
+     *
+     * @return HasMany<RolePermission, $this>
      */
     public function permissions(): HasMany
     {
@@ -193,6 +199,8 @@ class Role extends Model
 
     /**
      * Get all permissions including inherited from based_on role.
+     *
+     * @return Collection<int, RolePermission>
      */
     public function getAllPermissions(): Collection
     {
