@@ -12,6 +12,7 @@ use Livewire\Component;
 use VmEngine\SynAuth\Facades\SynAuth;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\RolePermission;
+use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Services\RoleService;
 
@@ -30,7 +31,7 @@ class RolePermissions extends Component
         $this->authService = $authService;
 
         // Check permission
-        /** @var \VmEngine\SynAuth\Models\User $user */
+        /** @var User $user */
         $user = Auth::user();
         if (! $roleService->canEditPermissions($user, $role)) {
             session()->flash('error', __('synauth::roles.messages.no_permission_permissions'));
@@ -109,12 +110,12 @@ class RolePermissions extends Component
      */
     public function save(?array $permissions = null): void
     {
-        /** @var \VmEngine\SynAuth\Models\User $authUser */
+        /** @var User $authUser */
         $authUser = Auth::user();
         if (! app(RoleService::class)->canEditPermissions($authUser, $this->role)) {
             $this->dispatch('notify', [
                 'variant' => 'danger',
-                'title'   => 'Error',
+                'title' => 'Error',
                 'message' => __('synauth::roles.messages.no_permission_permissions'),
             ]);
 

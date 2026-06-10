@@ -10,6 +10,7 @@ use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
 use VmEngine\Synapse\Traits\RemembersQueryParams;
 use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\RoleService;
 
 class RoleList extends Component
@@ -78,13 +79,13 @@ class RoleList extends Component
             return;
         }
 
-        /** @var \VmEngine\SynAuth\Models\User $authUser */
+        /** @var User $authUser */
         $authUser = Auth::user();
         $authUser->loadMissing('roles');
         if (! $roleService->canEditPermissions($authUser, $role)) {
             $this->dispatch('notify', [
                 'variant' => 'danger',
-                'title'   => 'Error',
+                'title' => 'Error',
                 'message' => __('synauth::roles.messages.no_permission_delete'),
             ]);
             $this->roleToDelete = null;
@@ -115,15 +116,15 @@ class RoleList extends Component
 
         $statistics = $roleService->getStatistics();
 
-        /** @var \VmEngine\SynAuth\Models\User $user */
+        /** @var User $user */
         $user = Auth::user();
         $user->loadMissing('roles');
 
         $roleFlags = $roles->mapWithKeys(fn (Role $role) => [
             $role->id => [
-                'canEdit'            => $roleService->canEdit($user, $role),
+                'canEdit' => $roleService->canEdit($user, $role),
                 'canEditPermissions' => $roleService->canEditPermissions($user, $role),
-                'canDelete'          => $role->level !== 0 && $roleService->canEditPermissions($user, $role),
+                'canDelete' => $role->level !== 0 && $roleService->canEditPermissions($user, $role),
             ],
         ])->toArray();
 
@@ -138,9 +139,9 @@ class RoleList extends Component
         );
 
         return view('synauth::livewire.backend.role-list', [
-            'roles'       => $roles,
-            'statistics'  => $statistics,
-            'roleFlags'   => $roleFlags,
+            'roles' => $roles,
+            'statistics' => $statistics,
+            'roleFlags' => $roleFlags,
             'breadcrumbs' => $breadcrumbs,
         ])->title(page_title(__('auth::menu.be.roles')));
     }

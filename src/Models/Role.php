@@ -27,7 +27,7 @@ use VmEngine\SynAuth\Database\Factories\RoleFactory;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read self|null $basedOn
- * @property-read \Illuminate\Database\Eloquent\Collection<int, RolePermission> $rolePermissions
+ * @property-read Collection<int, RolePermission> $rolePermissions
  *
  * @mixin Builder
  */
