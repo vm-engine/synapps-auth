@@ -133,7 +133,7 @@
                                                     <span class="tooltip">Delete</span>
                                                 </button>
                                             @endif
-                                            @if (auth()->user()->can('auth.permissions.update') && $roleFlags[$role->id]['canEditPermissions'])
+                                            @if (auth()->user()->can('auth.permissions.read') && $roleFlags[$role->id]['canEditPermissions'])
                                                 <a
                                                     class="btn-icon primary has-tooltip group"
                                                     href="{{ backend_route('auth.roles.permissions', ['role' => $role->id]) }}"

@@ -81,10 +81,10 @@
     @include('synapps::components.layouts.partials.breadcrumbs')
 
     <!-- Info Box -->
-    <div class="mb-6 card">
+    <div class="card mb-6">
         <div class="card-body">
             <div class="flex gap-3">
-                <div class="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                <div class="bg-primary/10 flex h-12 w-12 items-center justify-center rounded-full">
                     @if ($role->level === 0)
                         <span class="fa-solid fa-crown text-warning text-xl"></span>
                     @else
@@ -92,7 +92,7 @@
                     @endif
                 </div>
                 <div class="flex-1">
-                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90 mb-1">
+                    <h3 class="mb-1 text-lg font-semibold text-gray-800 dark:text-white/90">
                         {{ $role->name }}
                         <span class="text-sm font-normal text-gray-500 dark:text-gray-400">
                             ({{ __('synauth::roles.table.level') }} {{ $role->level }})
@@ -114,28 +114,29 @@
     </div>
 
     <!-- Permissions by Module -->
-    <div class="space-y-6 mb-20">
+    <div class="mb-20 space-y-6">
         @forelse ($moduleAcl as $moduleId => $features)
             <div
-                wire:key="module-{{ $moduleId }}"
                 class="card"
+                wire:key="module-{{ $moduleId }}"
             >
                 <div class="card-header">
-                    <div class="flex items-center justify-between w-full">
+                    <div class="flex w-full items-center justify-between">
                         <h3 class="card-title">
                             <span
-                                class="{{ config('synapps.modules.' . $moduleId . '.acl_icon', 'fa-solid fa-cube') }}  mr-2"
+                                class="{{ config('synapps.modules.' . $moduleId . '.acl_icon', 'fa-solid fa-cube') }} mr-2"
                             ></span>
                             {{ __('synauth::roles.permissions.module_title', ['module' => ucfirst($moduleId)]) }}
                         </h3>
-                        <label class="flex items-center gap-2 cursor-pointer group">
+                        <label class="group flex cursor-pointer items-center gap-2">
                             <input
                                 class="form-checkbox"
                                 type="checkbox"
                                 x-bind:checked="isModuleAllChecked('{{ $moduleId }}')"
                                 @change="toggleAllInModule('{{ $moduleId }}')"
+                                :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
                             >
-                            <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-primary">
+                            <span class="group-hover:text-primary text-sm font-medium text-gray-700 dark:text-gray-300">
                                 {{ __('synauth::roles.permissions.select_all') }}
                             </span>
                         </label>
@@ -143,31 +144,31 @@
                 </div>
                 <div class="card-body">
                     <div class="max-w-full overflow-x-auto">
-                        <table class="min-w-full datatable">
+                        <table class="datatable min-w-full">
                             <thead>
                                 <tr>
                                     <th>
                                         <p>{{ __('synauth::roles.permissions.feature') }}</p>
                                     </th>
-                                    <th class="text-center w-2/12!">
+                                    <th class="w-2/12! text-center">
                                         <p>
                                             <span class="fa-solid fa-plus mr-1"></span>
                                             {{ __('synauth::roles.permissions.create') }}
                                         </p>
                                     </th>
-                                    <th class="text-center w-2/12!">
+                                    <th class="w-2/12! text-center">
                                         <p>
                                             <span class="fa-solid fa-eye mr-1"></span>
                                             {{ __('synauth::roles.permissions.read') }}
                                         </p>
                                     </th>
-                                    <th class="text-center w-2/12!">
+                                    <th class="w-2/12! text-center">
                                         <p>
                                             <span class="fa-solid fa-pen mr-1"></span>
                                             {{ __('synauth::roles.permissions.update') }}
                                         </p>
                                     </th>
-                                    <th class="text-center w-2/12!">
+                                    <th class="w-2/12! text-center">
                                         <p>
                                             <span class="fa-solid fa-trash mr-1"></span>
                                             {{ __('synauth::roles.permissions.delete') }}
@@ -194,6 +195,7 @@
                                                     x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}', null,
                                                         'create')"
                                                     @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', null, 'create')"
+                                                    :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
                                                 >
                                             @else
                                                 <span class="text-gray-400">-</span>
@@ -207,6 +209,7 @@
                                                     x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}', null,
                                                         'read')"
                                                     @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', null, 'read')"
+                                                    :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
                                                 >
                                             @else
                                                 <span class="text-gray-400">-</span>
@@ -220,6 +223,7 @@
                                                     x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}', null,
                                                         'update')"
                                                     @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', null, 'update')"
+                                                    :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
                                                 >
                                             @else
                                                 <span class="text-gray-400">-</span>
@@ -233,6 +237,7 @@
                                                     x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}', null,
                                                         'delete')"
                                                     @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', null, 'delete')"
+                                                    :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
                                                 >
                                             @else
                                                 <span class="text-gray-400">-</span>
@@ -247,11 +252,11 @@
                                                 $subKey = $moduleId . '.' . $featureSlug . '.' . $subFeatureSlug;
                                             @endphp
                                             <tr
-                                                wire:key="sub-{{ $moduleId }}-{{ $featureSlug }}-{{ $subFeatureSlug }}"
                                                 class="bg-gray-50 dark:bg-gray-800/50"
+                                                wire:key="sub-{{ $moduleId }}-{{ $featureSlug }}-{{ $subFeatureSlug }}"
                                             >
                                                 <td>
-                                                    <p class="text-sm pl-6 text-gray-600 dark:text-gray-400">
+                                                    <p class="pl-6 text-sm text-gray-600 dark:text-gray-400">
                                                         <span class="fa-solid fa-arrow-turn-down mr-2 text-xs"></span>
                                                         {{ isset($subFeatureData['label']) ? synav()->translate($subFeatureData['label']) : ucfirst($subFeatureSlug) }}
                                                     </p>
@@ -264,6 +269,7 @@
                                                             x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}',
                                                                 '{{ $subFeatureSlug }}', 'create')"
                                                             @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}', 'create')"
+                                                            :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
                                                         >
                                                     @else
                                                         <span class="text-gray-400">-</span>
@@ -277,6 +283,7 @@
                                                             x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}',
                                                                 '{{ $subFeatureSlug }}', 'read')"
                                                             @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}', 'read')"
+                                                            :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
                                                         >
                                                     @else
                                                         <span class="text-gray-400">-</span>
@@ -290,6 +297,7 @@
                                                             x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}',
                                                                 '{{ $subFeatureSlug }}', 'update')"
                                                             @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}', 'update')"
+                                                            :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
                                                         >
                                                     @else
                                                         <span class="text-gray-400">-</span>
@@ -303,6 +311,7 @@
                                                             x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}',
                                                                 '{{ $subFeatureSlug }}', 'delete')"
                                                             @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}', 'delete')"
+                                                            :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
                                                         >
                                                     @else
                                                         <span class="text-gray-400">-</span>
@@ -319,8 +328,8 @@
             </div>
         @empty
             <div class="card">
-                <div class="card-body text-center py-12">
-                    <span class="fa-solid fa-shield-halved text-6xl text-gray-300 dark:text-gray-600 mb-4"></span>
+                <div class="card-body py-12 text-center">
+                    <span class="fa-solid fa-shield-halved mb-4 text-6xl text-gray-300 dark:text-gray-600"></span>
                     <p class="text-gray-500 dark:text-gray-400">
                         {{ __('synauth::roles.permissions.no_modules') }}
                     </p>
@@ -330,28 +339,30 @@
     </div>
 
     <!-- Fixed Action Buttons -->
-    <div class="card fixed bottom-0 right-0 z-9 m-5 shadow-gray-700">
+    <div class="card z-9 fixed bottom-0 right-0 m-5 shadow-gray-700">
         <div class="flex gap-2">
-            <button
-                class="btn primary mr-2"
-                type="button"
-                @click="$wire.save(JSON.parse(JSON.stringify(permissions)))"
-                wire:loading.attr="disabled"
-                wire:target="save"
-            >
-                <span
-                    wire:loading.remove
+            @can('auth.permissions.update')
+                <button
+                    class="btn primary mr-2"
+                    type="button"
+                    @click="$wire.save(JSON.parse(JSON.stringify(permissions)))"
+                    wire:loading.attr="disabled"
                     wire:target="save"
                 >
-                    <span class="fa-solid fa-floppy-disk"></span> {{ __('synauth::roles.buttons.save_permissions') }}
-                </span>
-                <span
-                    wire:loading
-                    wire:target="save"
-                >
-                    <span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::roles.buttons.saving') }}
-                </span>
-            </button>
+                    <span
+                        wire:loading.remove
+                        wire:target="save"
+                    >
+                        <span class="fa-solid fa-floppy-disk"></span> {{ __('synauth::roles.buttons.save_permissions') }}
+                    </span>
+                    <span
+                        wire:loading
+                        wire:target="save"
+                    >
+                        <span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::roles.buttons.saving') }}
+                    </span>
+                </button>
+            @endcan
             <button
                 class="btn secondary"
                 type="button"

@@ -39,13 +39,7 @@ class BlockedLoginsList extends Component
 
     public function mount(): void
     {
-        // Check if user has permission to view blocked logins (dev only)
-        /** @var User $user */
-        $user = Auth::user();
-        if (! $user->isDev()) {
-            session()->flash('error', __('synauth::blocked_logins.messages.dev_only'));
-            $this->redirectRoute(backend_route('home.dashboard', nameOnly: true), navigate: true);
-        }
+        //
     }
 
     public function updated(): void

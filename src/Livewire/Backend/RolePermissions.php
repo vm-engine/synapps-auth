@@ -112,7 +112,8 @@ class RolePermissions extends Component
     {
         /** @var User $authUser */
         $authUser = Auth::user();
-        if (! app(RoleService::class)->canEditPermissions($authUser, $this->role)) {
+        if ($authUser->can('auth.permissions.read') === false
+            || ! app(RoleService::class)->canEditPermissions($authUser, $this->role)) {
             $this->dispatch('notify', [
                 'variant' => 'danger',
                 'title' => 'Error',

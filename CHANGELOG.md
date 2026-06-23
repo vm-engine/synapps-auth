@@ -5,6 +5,23 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.11] - 2026-06-23
+
+### Added
+- **`module.json` — `is_package` flag** (`"is_package": true`) added to module metadata.
+- **`blocked_logins` ACL entry** — new `auth.blocked_logins` permission with `read` and `update` actions, replacing the former dev-only runtime guard.
+
+### Changed
+- **`BlockedLoginsList`** — removed dev-only access restriction from `mount()`; access is now controlled via the `auth.blocked_logins` ACL entry.
+- **`module.json` — menu ACL fix** — blocked-logins menu item now correctly references `auth.blocked_logins` (was `auth.activity_log`).
+- **`module.json` — roles ACL** — removed `create` and `delete` actions from the `roles` feature; only `read` and `update` remain. Removed `acl-rules` feature entry entirely.
+- **`RoleList`** — permissions link is now shown to users with `auth.permissions.read` (was `auth.permissions.update`), allowing read-only access to the permissions view.
+- **`RolePermissions::save()`** — added `auth.permissions.read` check alongside `canEditPermissions()`, ensuring read-only users cannot trigger a save.
+- **`role-permissions.blade.php`** — all permission checkboxes are now disabled (`:disabled`) for users without `auth.permissions.update`; save button wrapped in `@can('auth.permissions.update')` guard.
+
+### Fixed
+- **Published profile views** (`edit-profile.blade.php`, `security.blade.php`) — `$isLdapUser` references now use `$isLdapUser ?? false` so the base `EditProfile` component renders correctly when the LDAP extension is not active. The variable is still provided by the LDAP module's `LdapEditProfile` override when LDAP is enabled.
+
 ## [2.3.9] - 2026-05-29
 
 ### Added
