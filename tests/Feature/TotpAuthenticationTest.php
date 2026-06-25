@@ -281,7 +281,7 @@ test('dev user cannot disable TOTP', function () {
     $result = $service->disableTotp($user, $validCode);
 
     expect($result['success'])->toBeFalse()
-        ->and($result['message'])->toContain('Dev users cannot disable');
+        ->and($result['message'])->toContain('Two-factor authentication is required for administrator accounts');
 
     // Verify TOTP still enabled
     $user->refresh();

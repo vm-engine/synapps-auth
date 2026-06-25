@@ -239,6 +239,8 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function canAccessFrontend(): bool
     {
+        $this->loadMissing('roles');
+
         if ($this->isDev()) {
             return true;
         }
@@ -252,6 +254,8 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function canAccessBackend(): bool
     {
+        $this->loadMissing('roles');
+
         if ($this->isDev()) {
             return true;
         }
@@ -584,7 +588,7 @@ class User extends Authenticatable implements MustVerifyEmail
         $otpExpiry = config('synapps.auth.security.otp_expiry_minutes', 10);
 
         $this->update([
-            'two_factor_secret' => $otpCode,
+            'two_factor_secret' => Hash::make($otpCode),
             'two_factor_verified_at' => now()->addMinutes($otpExpiry),
         ]);
 

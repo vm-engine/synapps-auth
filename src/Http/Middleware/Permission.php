@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace VmEngine\SynAuth\Http\Middleware;
 
 use Illuminate\Support\Facades\Auth;
@@ -23,18 +25,14 @@ class Permission
 
         $permissions = explode('|', $acl);
 
-        $pass = true;
         foreach ($permissions as $permission) {
             if ($user->can($permission)) {
-                $pass = false;
+                return $next($request);
             }
         }
-        if ($pass) {
-            return response()
-                ->redirectToRoute(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true), ['msg' => $permission.':'.((int) $user->can($permission))])
-                ->with('error', __('auth::users.messages.permission_denied'));
-        }
 
-        return $next($request);
+        return response()
+            ->redirectToRoute(backend_route(config('synapps.auth.routes.after_login'), nameOnly: true))
+            ->with('error', __('auth::users.messages.permission_denied'));
     }
 }

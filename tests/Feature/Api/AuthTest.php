@@ -242,9 +242,8 @@ test('verify 2FA with valid OTP returns tokens', function () {
 
     $tempToken = $loginResponse->json('data.temp_token');
 
-    // Get the OTP from database
-    $session = Api2faSession::where('user_id', $this->userWith2FA->id)->first();
-    $otpCode = $session->otp_code;
+    // Get the plain OTP from the notification (otp_code in DB is hashed)
+    $otpCode = Notification::sent($this->userWith2FA, SendOtpCode::class)->first()->code;
 
     // Verify 2FA
     $response = $this->postJson('/api/auth/verify-2fa', [

@@ -343,6 +343,17 @@ class SynAuthServiceProvider extends ServiceProvider
 
             return $user->two_factor_enabled;
         });
+
+        // PascalCase end aliases — Blade::if() registers closing tags as 'end'+name (all lowercase),
+        // so @endcanAccess would work but @endCanAccess would not without these explicit aliases.
+        $blade->directive('endCanAccess', fn () => '<?php endif; ?>');
+        $blade->directive('endHasRole', fn () => '<?php endif; ?>');
+        $blade->directive('endIsDev', fn () => '<?php endif; ?>');
+        $blade->directive('endIsActive', fn () => '<?php endif; ?>');
+        $blade->directive('endIsBanned', fn () => '<?php endif; ?>');
+        $blade->directive('endIsBlocked', fn () => '<?php endif; ?>');
+        $blade->directive('endEmailVerified', fn () => '<?php endif; ?>');
+        $blade->directive('endHas2FA', fn () => '<?php endif; ?>');
     }
 
     /**

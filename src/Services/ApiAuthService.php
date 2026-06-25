@@ -32,7 +32,7 @@ class ApiAuthService
 
             return [
                 'success' => false,
-                'message' => 'Invalid credentials.',
+                'message' => __('auth::auth.messages.invalid_credentials'),
                 'error' => 'invalid_credentials',
             ];
         }
@@ -41,15 +41,11 @@ class ApiAuthService
         if ($user->isBanned()) {
             $this->authService->recordFailedAttempt($credential, 'account_banned', $user->id);
 
-            $message = 'Your account has been banned.';
-            if ($user->status_reason) {
-                $message .= ' Reason: '.$user->status_reason;
-            }
-            $message .= ' Please contact support for assistance.';
-
             return [
                 'success' => false,
-                'message' => $message,
+                'message' => $user->status_reason
+                    ? __('auth::auth.messages.account_banned_reason', ['reason' => $user->status_reason])
+                    : __('auth::auth.messages.account_banned'),
                 'error' => 'account_banned',
                 'ban_reason' => $user->status_reason,
             ];
@@ -61,7 +57,7 @@ class ApiAuthService
 
             return [
                 'success' => false,
-                'message' => 'Your account has been temporarily blocked due to too many failed login attempts. Please try again later.',
+                'message' => __('auth::auth.messages.account_blocked'),
                 'error' => 'account_blocked',
                 'blocked_until' => $user->blocked_until,
             ];
@@ -73,7 +69,7 @@ class ApiAuthService
 
             return [
                 'success' => false,
-                'message' => 'Invalid credentials.',
+                'message' => __('auth::auth.messages.invalid_credentials'),
                 'error' => 'invalid_credentials',
                 'attempts_remaining' => $this->getAttemptsRemaining($user),
             ];
@@ -83,7 +79,7 @@ class ApiAuthService
         if (config('synapps.auth.features.email_verification', false) && ! $user->hasVerifiedEmail()) {
             return [
                 'success' => false,
-                'message' => 'Please verify your email address before logging in.',
+                'message' => __('auth::auth.messages.email_not_verified'),
                 'error' => 'email_not_verified',
                 'requires_verification' => true,
             ];
@@ -95,7 +91,7 @@ class ApiAuthService
 
             return [
                 'success' => false,
-                'message' => 'Your account is currently inactive. Please contact support for assistance.',
+                'message' => __('auth::auth.messages.account_inactive'),
                 'error' => 'account_inactive',
             ];
         }
@@ -131,7 +127,7 @@ class ApiAuthService
         if (! $session) {
             return [
                 'success' => false,
-                'message' => 'Invalid or expired temporary token.',
+                'message' => __('auth::auth.messages.invalid_temp_token'),
                 'error' => 'invalid_temp_token',
             ];
         }
@@ -143,7 +139,7 @@ class ApiAuthService
 
             return [
                 'success' => false,
-                'message' => 'Verification code has expired. Please log in again to receive a new code.',
+                'message' => __('auth::auth.messages.2fa_session_expired'),
                 'error' => '2fa_code_expired',
             ];
         }
@@ -154,13 +150,44 @@ class ApiAuthService
 
             return [
                 'success' => false,
-                'message' => 'Invalid verification code. Please try again.',
+                'message' => __('auth::auth.messages.2fa_invalid_retry'),
                 'error' => 'invalid_2fa_code',
             ];
         }
 
         // Get user
         $user = $session->user;
+
+        // Re-check account status — an admin may have acted between first-factor and 2FA.
+        if ($user->isBanned()) {
+            $session->delete();
+
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.account_banned'),
+                'error' => 'account_banned',
+            ];
+        }
+
+        if ($user->isBlocked()) {
+            $session->delete();
+
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.account_blocked_short'),
+                'error' => 'account_blocked',
+            ];
+        }
+
+        if ($user->isInactive()) {
+            $session->delete();
+
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.account_inactive'),
+                'error' => 'account_inactive',
+            ];
+        }
 
         // Delete 2FA session after successful verification
         $session->delete();
@@ -185,7 +212,7 @@ class ApiAuthService
         if (! $token) {
             return [
                 'success' => false,
-                'message' => 'Invalid refresh token.',
+                'message' => __('auth::auth.messages.invalid_refresh_token'),
                 'error' => 'invalid_refresh_token',
             ];
         }
@@ -196,7 +223,7 @@ class ApiAuthService
 
             return [
                 'success' => false,
-                'message' => 'Refresh token has expired. Please log in again.',
+                'message' => __('auth::auth.messages.refresh_token_expired'),
                 'error' => 'refresh_token_expired',
             ];
         }
@@ -208,7 +235,7 @@ class ApiAuthService
         if (! $user->isActive()) {
             return [
                 'success' => false,
-                'message' => 'Your account is no longer active.',
+                'message' => __('auth::auth.messages.account_no_longer_active'),
                 'error' => 'account_inactive',
             ];
         }
@@ -243,7 +270,7 @@ class ApiAuthService
 
         return [
             'success' => true,
-            'message' => 'Token refreshed successfully.',
+            'message' => __('auth::auth.messages.token_refreshed'),
             'data' => [
                 'access_token' => $accessToken['plaintext'],
                 'refresh_token' => $newRefreshToken ? $newRefreshToken['plaintext'] : $refreshToken,
@@ -271,7 +298,7 @@ class ApiAuthService
 
         return [
             'success' => true,
-            'message' => 'Logged out successfully.',
+            'message' => __('auth::auth.messages.logged_out'),
         ];
     }
 
@@ -285,7 +312,7 @@ class ApiAuthService
 
         return [
             'success' => true,
-            'message' => 'All tokens revoked successfully.',
+            'message' => __('auth::auth.messages.tokens_revoked'),
         ];
     }
 
@@ -329,7 +356,7 @@ class ApiAuthService
         if (! $device) {
             return [
                 'success' => false,
-                'message' => 'Device not found.',
+                'message' => __('auth::auth.messages.device_not_found'),
                 'error' => 'device_not_found',
             ];
         }
@@ -344,7 +371,7 @@ class ApiAuthService
 
         return [
             'success' => true,
-            'message' => 'Device revoked successfully.',
+            'message' => __('auth::auth.messages.device_revoked'),
         ];
     }
 
@@ -372,7 +399,7 @@ class ApiAuthService
         return [
             'success' => false,
             'requires_2fa' => true,
-            'message' => 'Two-factor authentication required. A verification code has been sent to your email.',
+            'message' => __('auth::auth.messages.2fa_required_email'),
             'data' => [
                 'temp_token' => $tempToken,
                 'user_id' => $user->id,
@@ -414,7 +441,7 @@ class ApiAuthService
 
         return [
             'success' => true,
-            'message' => 'Login successful.',
+            'message' => __('auth::auth.messages.login_success'),
             'data' => [
                 'access_token' => $accessToken['plaintext'],
                 'refresh_token' => $refreshToken['plaintext'],

@@ -18,6 +18,7 @@ use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
 use VmEngine\SynAuth\Notifications\EmailChangeVerification;
+use VmEngine\SynAuth\Notifications\SendOtpCode;
 
 uses(RefreshDatabase::class);
 
@@ -330,9 +331,8 @@ test('user can change password with valid OTP', function () {
     Livewire::test(Security::class)
         ->call('sendPasswordOtp');
 
-    // Get the generated OTP
-    $this->user->refresh();
-    $otp = $this->user->two_factor_secret;
+    // Get the plain OTP from notification (stored value is hashed)
+    $otp = Notification::sent($this->user, SendOtpCode::class)->first()->code;
 
     // Verify with OTP
     Livewire::test(Security::class)
@@ -379,11 +379,12 @@ test('password change fails with expired OTP', function () {
 });
 
 test('password change validates strong password requirements', function () {
+    Notification::fake();
+
     Livewire::test(Security::class)
         ->call('sendPasswordOtp');
 
-    $this->user->refresh();
-    $otp = $this->user->two_factor_secret;
+    $otp = Notification::sent($this->user, SendOtpCode::class)->first()->code;
 
     Livewire::test(Security::class)
         ->set('newPassword', 'weak')
@@ -394,11 +395,12 @@ test('password change validates strong password requirements', function () {
 });
 
 test('password change validates password confirmation matches', function () {
+    Notification::fake();
+
     Livewire::test(Security::class)
         ->call('sendPasswordOtp');
 
-    $this->user->refresh();
-    $otp = $this->user->two_factor_secret;
+    $otp = Notification::sent($this->user, SendOtpCode::class)->first()->code;
 
     Livewire::test(Security::class)
         ->set('newPassword', 'NewPassword123!')
@@ -416,9 +418,8 @@ test('user can enable 2FA with valid OTP', function () {
         ->call('showEnable2faModal')
         ->call('send2faOtp');
 
-    // Get the generated OTP
-    $this->user->refresh();
-    $otp = $this->user->two_factor_secret;
+    // Get the plain OTP from notification (stored value is hashed)
+    $otp = Notification::sent($this->user, SendOtpCode::class)->first()->code;
 
     // Verify with OTP
     Livewire::test(Security::class)
@@ -457,9 +458,8 @@ test('non-dev user can disable 2FA with valid OTP', function () {
         ->call('showDisable2faModal')
         ->call('send2faOtp');
 
-    // Get the generated OTP
-    $this->user->refresh();
-    $otp = $this->user->two_factor_secret;
+    // Get the plain OTP from notification (stored value is hashed)
+    $otp = Notification::sent($this->user, SendOtpCode::class)->first()->code;
 
     // Verify with OTP
     Livewire::test(Security::class)
@@ -507,8 +507,7 @@ test('password change logs activity', function () {
     Livewire::test(Security::class)
         ->call('sendPasswordOtp');
 
-    $this->user->refresh();
-    $otp = $this->user->two_factor_secret;
+    $otp = Notification::sent($this->user, SendOtpCode::class)->first()->code;
 
     Livewire::test(Security::class)
         ->set('newPassword', 'NewPassword123!')
@@ -530,8 +529,7 @@ test('2FA changes log activity', function () {
         ->call('showEnable2faModal')
         ->call('send2faOtp');
 
-    $this->user->refresh();
-    $otp = $this->user->two_factor_secret;
+    $otp = Notification::sent($this->user, SendOtpCode::class)->first()->code;
 
     Livewire::test(Security::class)
         ->set('twoFactorOtp', $otp)

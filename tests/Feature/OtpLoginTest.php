@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
@@ -127,14 +128,17 @@ test('OTP code is 6 digits', function () {
     // Trigger OTP generation
     $this->authService->login('dev@example.com', 'password');
 
-    // Verify OTP is 6 digits
-    $user->refresh();
-    expect($user->two_factor_secret)
+    // Verify OTP sent via notification is 6 digits (stored value is hashed)
+    $notification = Notification::sent($user, SendOtpCode::class)->first();
+    expect($notification)->not->toBeNull();
+    expect($notification->code)
         ->toHaveLength(6)
         ->toMatch('/^\d{6}$/');
 });
 
 test('valid OTP code completes login', function () {
+    Notification::fake();
+
     // Create dev role and user
     $devRole = Role::factory()->create(['slug' => 'dev', 'level' => 0]);
     $user = User::factory()->create([
@@ -145,9 +149,9 @@ test('valid OTP code completes login', function () {
 
     // Trigger OTP generation
     $this->authService->login('dev@example.com', 'password');
-    $user->refresh();
 
-    $otpCode = $user->two_factor_secret;
+    // Get the plain OTP from the notification (stored value is hashed)
+    $otpCode = Notification::sent($user, SendOtpCode::class)->first()->code;
 
     // Verify OTP
     $result = $this->authService->verify2FA($user->id, $otpCode);
@@ -204,6 +208,8 @@ test('expired OTP code fails verification', function () {
 });
 
 test('OTP code is cleared after successful verification', function () {
+    Notification::fake();
+
     // Create dev role and user
     $devRole = Role::factory()->create(['slug' => 'dev', 'level' => 0]);
     $user = User::factory()->create([
@@ -214,8 +220,9 @@ test('OTP code is cleared after successful verification', function () {
 
     // Trigger OTP generation
     $this->authService->login('dev@example.com', 'password');
-    $user->refresh();
-    $otpCode = $user->two_factor_secret;
+
+    // Get the plain OTP from the notification (stored value is hashed)
+    $otpCode = Notification::sent($user, SendOtpCode::class)->first()->code;
 
     // Verify OTP
     $this->authService->verify2FA($user->id, $otpCode);
@@ -272,7 +279,8 @@ test('user helper method generates OTP correctly', function () {
         ->toMatch('/^\d{6}$/');
 
     $user->refresh();
-    expect($user->two_factor_secret)->toBe($otpCode)
+    // two_factor_secret is stored hashed; verify the plain code matches
+    expect(Hash::check($otpCode, $user->two_factor_secret))->toBeTrue()
         ->and($user->two_factor_verified_at)->not->toBeNull();
 
     Notification::assertSentTo($user, SendOtpCode::class);
@@ -318,8 +326,7 @@ test('can resend OTP code', function () {
 
     // Trigger initial OTP generation
     $this->authService->login('dev@example.com', 'password');
-    $user->refresh();
-    $firstOtp = $user->two_factor_secret;
+    $firstOtpCode = Notification::sent($user, SendOtpCode::class)->first()->code;
 
     // Clear notifications
     Notification::fake();
@@ -330,10 +337,10 @@ test('can resend OTP code', function () {
     expect($result['success'])->toBe(true)
         ->and($result['message'])->toContain('new verification code');
 
-    // Verify new OTP was generated and sent
-    $user->refresh();
-    expect($user->two_factor_secret)
-        ->not->toBe($firstOtp)
+    // Verify new OTP was generated and sent (plain code from notification, not hashed DB value)
+    $newOtpCode = Notification::sent($user, SendOtpCode::class)->first()->code;
+    expect($newOtpCode)
+        ->not->toBe($firstOtpCode)
         ->toHaveLength(6)
         ->toMatch('/^\d{6}$/');
 

@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use VmEngine\SynAuth\Models\Api2faSession;
 use VmEngine\SynAuth\Models\User;
@@ -61,7 +62,7 @@ class Api2faSessionFactory extends Factory
     public function withOtp(string $otpCode): static
     {
         return $this->state(fn (array $attributes) => [
-            'otp_code' => $otpCode,
+            'otp_code' => Hash::make($otpCode),
         ]);
     }
 

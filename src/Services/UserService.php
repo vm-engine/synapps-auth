@@ -827,12 +827,10 @@ class UserService
      */
     private function processAvatar($avatarFile): string
     {
-        // Get image info
         $imagePath = $avatarFile->getRealPath();
         $imageInfo = getimagesize($imagePath);
         $mimeType = $imageInfo['mime'];
 
-        // Create image resource from file
         $sourceImage = match ($mimeType) {
             'image/jpeg' => imagecreatefromjpeg($imagePath),
             'image/png' => imagecreatefrompng($imagePath),
@@ -844,68 +842,64 @@ class UserService
             throw new \Exception('Failed to create image resource');
         }
 
-        // Get source dimensions
-        $sourceWidth = imagesx($sourceImage);
-        $sourceHeight = imagesy($sourceImage);
+        $destImage = null;
 
-        // Calculate crop dimensions (center crop to square)
-        $cropSize = min($sourceWidth, $sourceHeight);
-        $cropX = (int) (($sourceWidth - $cropSize) / 2);
-        $cropY = (int) (($sourceHeight - $cropSize) / 2);
+        try {
+            $sourceWidth = imagesx($sourceImage);
+            $sourceHeight = imagesy($sourceImage);
 
-        // Create 512x512 destination image
-        $targetSize = 512;
-        $destImage = imagecreatetruecolor($targetSize, $targetSize);
+            $cropSize = min($sourceWidth, $sourceHeight);
+            $cropX = (int) (($sourceWidth - $cropSize) / 2);
+            $cropY = (int) (($sourceHeight - $cropSize) / 2);
 
-        // Preserve transparency for PNG and WebP
-        if ($mimeType === 'image/png' || $mimeType === 'image/webp') {
-            imagealphablending($destImage, false);
-            imagesavealpha($destImage, true);
-            $transparent = imagecolorallocatealpha($destImage, 0, 0, 0, 127);
-            imagefilledrectangle($destImage, 0, 0, $targetSize, $targetSize, $transparent);
-        }
+            $targetSize = 512;
+            $destImage = imagecreatetruecolor($targetSize, $targetSize);
 
-        // Resize and crop from center
-        imagecopyresampled(
-            $destImage,
-            $sourceImage,
-            0, 0,                    // Destination x, y
-            $cropX, $cropY,          // Source x, y (crop from center)
-            $targetSize, $targetSize, // Destination width, height
-            $cropSize, $cropSize     // Source width, height
-        );
+            if (! $destImage) {
+                throw new \Exception('Failed to create destination image resource');
+            }
 
-        // Generate unique filename
-        $filename = 'avatar_'.uniqid().'_'.time();
-        $extension = match ($mimeType) {
-            'image/jpeg' => '.jpg',
-            'image/png' => '.png',
-            default => '.webp',
-        };
+            if ($mimeType === 'image/png' || $mimeType === 'image/webp') {
+                imagealphablending($destImage, false);
+                imagesavealpha($destImage, true);
+                $transparent = imagecolorallocatealpha($destImage, 0, 0, 0, 127);
+                imagefilledrectangle($destImage, 0, 0, $targetSize, $targetSize, $transparent);
+            }
 
-        // Save to storage
-        $storagePath = 'avatars/'.$filename.$extension;
-        $fullPath = storage_path('app/public/'.$storagePath);
+            imagecopyresampled(
+                $destImage, $sourceImage,
+                0, 0, $cropX, $cropY,
+                $targetSize, $targetSize, $cropSize, $cropSize
+            );
 
-        // Ensure directory exists
-        $directory = dirname($fullPath);
-        if (! file_exists($directory)) {
-            mkdir($directory, 0755, true);
-        }
+            $extension = match ($mimeType) {
+                'image/jpeg' => '.jpg',
+                'image/png' => '.png',
+                default => '.webp',
+            };
 
-        // Save image
-        $saved = match ($mimeType) {
-            'image/jpeg' => imagejpeg($destImage, $fullPath, 90),
-            'image/png' => imagepng($destImage, $fullPath, 8),
-            default => imagewebp($destImage, $fullPath, 90),
-        };
+            $storagePath = 'avatars/avatar_'.uniqid().'_'.time().$extension;
 
-        // Free memory
-        imagedestroy($sourceImage);
-        imagedestroy($destImage);
+            ob_start();
+            $saved = match ($mimeType) {
+                'image/jpeg' => imagejpeg($destImage, null, 90),
+                'image/png' => imagepng($destImage, null, 8),
+                default => imagewebp($destImage, null, 90),
+            };
+            $imageData = ob_get_clean();
 
-        if (! $saved) {
-            throw new \Exception('Failed to save processed avatar');
+            if (! $saved || $imageData === false || $imageData === '') {
+                throw new \Exception('Failed to encode processed avatar');
+            }
+
+            if (! Storage::disk('public')->put($storagePath, $imageData)) {
+                throw new \Exception('Failed to write avatar to storage');
+            }
+        } finally {
+            imagedestroy($sourceImage);
+            if ($destImage) {
+                imagedestroy($destImage);
+            }
         }
 
         return $storagePath;

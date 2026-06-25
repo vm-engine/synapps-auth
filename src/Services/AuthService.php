@@ -33,7 +33,7 @@ class AuthService
 
             return [
                 'success' => false,
-                'message' => 'Invalid credentials.',
+                'message' => __('auth::auth.messages.invalid_credentials'),
                 'error' => 'invalid_credentials',
             ];
         }
@@ -42,15 +42,11 @@ class AuthService
         if ($user->isBanned()) {
             $this->recordFailedAttempt($credential, 'account_banned', $user->id);
 
-            $message = 'Your account has been banned.';
-            if ($user->status_reason) {
-                $message .= ' Reason: '.$user->status_reason;
-            }
-            $message .= ' Please contact support for assistance.';
-
             return [
                 'success' => false,
-                'message' => $message,
+                'message' => $user->status_reason
+                    ? __('auth::auth.messages.account_banned_reason', ['reason' => $user->status_reason])
+                    : __('auth::auth.messages.account_banned'),
                 'error' => 'account_banned',
                 'ban_reason' => $user->status_reason,
             ];
@@ -62,7 +58,7 @@ class AuthService
 
             return [
                 'success' => false,
-                'message' => 'Your account has been temporarily blocked due to too many failed login attempts. Please try again later.',
+                'message' => __('auth::auth.messages.account_blocked'),
                 'error' => 'account_blocked',
                 'blocked_until' => $user->blocked_until,
             ];
@@ -74,7 +70,7 @@ class AuthService
 
             return [
                 'success' => false,
-                'message' => 'Invalid credentials.',
+                'message' => __('auth::auth.messages.invalid_credentials'),
                 'error' => 'invalid_credentials',
                 'attempts_remaining' => $this->getAttemptsRemaining($user),
             ];
@@ -84,7 +80,7 @@ class AuthService
         if (config('synapps.auth.features.email_verification', false) && ! $user->hasVerifiedEmail()) {
             return [
                 'success' => false,
-                'message' => 'Please verify your email address before logging in.',
+                'message' => __('auth::auth.messages.email_not_verified'),
                 'error' => 'email_not_verified',
                 'requires_verification' => true,
             ];
@@ -96,7 +92,7 @@ class AuthService
 
             return [
                 'success' => false,
-                'message' => 'Your account is currently inactive. Please contact support for assistance.',
+                'message' => __('auth::auth.messages.account_inactive'),
                 'error' => 'account_inactive',
             ];
         }
@@ -116,7 +112,7 @@ class AuthService
 
                 // Store OTP and expiry time
                 $user->update([
-                    'two_factor_secret' => $otpCode,
+                    'two_factor_secret' => Hash::make($otpCode),
                     'two_factor_verified_at' => now()->addMinutes($otpExpiry),
                 ]);
 
@@ -126,12 +122,12 @@ class AuthService
                 // Log activity
                 $this->logActivity($user->id, '2fa_code_sent', 'Email OTP sent for authentication');
 
-                $message = 'Two-factor authentication required. A verification code has been sent to your email.';
+                $message = __('auth::auth.messages.2fa_required_email');
             } else {
                 // TOTP - no code to send
                 $this->logActivity($user->id, '2fa_totp_required', 'TOTP required for authentication');
 
-                $message = 'Two-factor authentication required. Enter the code from your authenticator app.';
+                $message = __('auth::auth.messages.2fa_required_totp');
             }
 
             return [
@@ -148,7 +144,7 @@ class AuthService
 
         return [
             'success' => true,
-            'message' => 'Login successful.',
+            'message' => __('auth::auth.messages.login_success'),
             'user' => $user,
         ];
     }
@@ -163,8 +159,18 @@ class AuthService
         if (! $user) {
             return [
                 'success' => false,
-                'message' => 'User not found.',
+                'message' => __('auth::auth.messages.user_not_found'),
                 'error' => 'user_not_found',
+            ];
+        }
+
+        // Guard: a resend is only valid while a 2FA challenge is actively in progress.
+        // Without this check any caller who knows a user ID can trigger OTP emails on demand.
+        if (empty($user->two_factor_secret) || ! $user->two_factor_verified_at || $user->two_factor_verified_at->isPast()) {
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.no_pending_challenge'),
+                'error' => 'no_pending_challenge',
             ];
         }
 
@@ -174,7 +180,7 @@ class AuthService
 
         // Store OTP and expiry time
         $user->update([
-            'two_factor_secret' => $otpCode,
+            'two_factor_secret' => Hash::make($otpCode),
             'two_factor_verified_at' => now()->addMinutes($otpExpiry),
         ]);
 
@@ -186,7 +192,7 @@ class AuthService
 
         return [
             'success' => true,
-            'message' => 'A new verification code has been sent to your email.',
+            'message' => __('auth::auth.messages.otp_resent'),
         ];
     }
 
@@ -200,8 +206,35 @@ class AuthService
         if (! $user) {
             return [
                 'success' => false,
-                'message' => 'User not found.',
+                'message' => __('auth::auth.messages.user_not_found'),
                 'error' => 'user_not_found',
+            ];
+        }
+
+        // Re-check account status — an admin may have banned/blocked/deactivated the user
+        // between first-factor verification and 2FA completion.
+        if ($user->isBanned()) {
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.account_banned'),
+                'error' => 'account_banned',
+            ];
+        }
+
+        if ($user->isBlocked()) {
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.account_blocked'),
+                'error' => 'account_blocked',
+                'blocked_until' => $user->blocked_until,
+            ];
+        }
+
+        if ($user->isInactive()) {
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.account_inactive'),
+                'error' => 'account_inactive',
             ];
         }
 
@@ -213,7 +246,7 @@ class AuthService
 
             return [
                 'success' => false,
-                'message' => 'Invalid verification code. Please try again.',
+                'message' => __('auth::auth.messages.2fa_invalid_retry'),
                 'error' => 'invalid_2fa_code',
             ];
         }
@@ -223,7 +256,7 @@ class AuthService
 
         return [
             'success' => true,
-            'message' => 'Login successful.',
+            'message' => __('auth::auth.messages.login_success'),
             'user' => $user,
         ];
     }
@@ -237,7 +270,7 @@ class AuthService
         if (User::where('email', $data['email'])->exists()) {
             return [
                 'success' => false,
-                'message' => 'This email address is already registered.',
+                'message' => __('auth::auth.messages.email_already_registered'),
                 'error' => 'email_exists',
             ];
         }
@@ -246,7 +279,7 @@ class AuthService
         if (! empty($data['username']) && User::byUsername($data['username'])->exists()) {
             return [
                 'success' => false,
-                'message' => 'This username is already taken.',
+                'message' => __('auth::auth.messages.username_already_taken'),
                 'error' => 'username_exists',
             ];
         }
@@ -290,8 +323,8 @@ class AuthService
         return [
             'success' => true,
             'message' => config('synapps.auth.features.email_verification', false)
-                ? 'Registration successful. Please check your email to verify your account.'
-                : 'Registration successful.',
+                ? __('auth::auth.messages.registration_success_verify')
+                : __('auth::auth.messages.registration_success'),
             'user' => $user,
             'email_verification_sent' => config('synapps.auth.features.email_verification', false),
         ];
@@ -307,7 +340,7 @@ class AuthService
         if (! $user) {
             return [
                 'success' => false,
-                'message' => 'User not found.',
+                'message' => __('auth::auth.messages.user_not_found'),
                 'error' => 'user_not_found',
             ];
         }
@@ -316,7 +349,7 @@ class AuthService
         if ($user->hasVerifiedEmail()) {
             return [
                 'success' => false,
-                'message' => 'Email address is already verified.',
+                'message' => __('auth::auth.messages.verification_already'),
                 'error' => 'already_verified',
             ];
         }
@@ -325,7 +358,7 @@ class AuthService
         if (! hash_equals($hash, sha1($user->getEmailForVerification()))) {
             return [
                 'success' => false,
-                'message' => 'Invalid verification link.',
+                'message' => __('auth::auth.messages.verification_invalid'),
                 'error' => 'invalid_hash',
             ];
         }
@@ -338,7 +371,7 @@ class AuthService
 
         return [
             'success' => true,
-            'message' => 'Email address verified successfully.',
+            'message' => __('auth::auth.messages.verification_success'),
             'user' => $user,
         ];
     }
@@ -353,7 +386,7 @@ class AuthService
         if (! $user) {
             return [
                 'success' => false,
-                'message' => 'User not found.',
+                'message' => __('auth::auth.messages.user_not_found'),
                 'error' => 'user_not_found',
             ];
         }
@@ -362,7 +395,7 @@ class AuthService
         if ($user->hasVerifiedEmail()) {
             return [
                 'success' => false,
-                'message' => 'Email address is already verified.',
+                'message' => __('auth::auth.messages.verification_already'),
                 'error' => 'already_verified',
             ];
         }
@@ -375,7 +408,7 @@ class AuthService
 
         return [
             'success' => true,
-            'message' => 'Verification email has been sent. Please check your inbox.',
+            'message' => __('auth::auth.messages.verification_sent'),
         ];
     }
 
@@ -407,7 +440,7 @@ class AuthService
             // Return success message even if user doesn't exist for security
             return [
                 'success' => true,
-                'message' => 'If an account exists with that credential, you will receive a password reset link shortly.',
+                'message' => __('auth::auth.messages.reset_link_sent'),
             ];
         }
 
@@ -432,7 +465,7 @@ class AuthService
 
         return [
             'success' => true,
-            'message' => 'If an account exists with that credential, you will receive a password reset link shortly.',
+            'message' => __('auth::auth.messages.reset_link_sent'),
         ];
     }
 
@@ -447,7 +480,7 @@ class AuthService
         if (! $user) {
             return [
                 'success' => false,
-                'message' => 'Invalid reset token.',
+                'message' => __('auth::auth.messages.invalid_reset_token'),
                 'error' => 'invalid_token',
             ];
         }
@@ -458,7 +491,7 @@ class AuthService
         if (! $resetToken) {
             return [
                 'success' => false,
-                'message' => 'Invalid or expired reset token.',
+                'message' => __('auth::auth.messages.invalid_or_expired_reset_token'),
                 'error' => 'invalid_token',
             ];
         }
@@ -470,7 +503,7 @@ class AuthService
 
             return [
                 'success' => false,
-                'message' => 'Password reset link has expired. Please request a new one.',
+                'message' => __('auth::auth.messages.reset_token_expired'),
                 'error' => 'token_expired',
             ];
         }
@@ -496,7 +529,7 @@ class AuthService
 
         return [
             'success' => true,
-            'message' => 'Your password has been reset successfully. You can now log in with your new password.',
+            'message' => __('auth::auth.messages.password_reset_success'),
             'user' => $user,
         ];
     }

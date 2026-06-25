@@ -8,10 +8,10 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use VmEngine\SynAuth\Http\Middleware\Api\ValidateClientToken;
-use VmEngine\SynAuth\Models\Api2faSession;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\RolePermission;
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Notifications\SendOtpCode;
 
 uses(RefreshDatabase::class);
 
@@ -157,10 +157,9 @@ test('dev user bypasses all permission checks', function () {
         'device_name' => 'Test Device',
     ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
-    // Get temp token and OTP
+    // Get temp token and plain OTP from notification (otp_code in DB is hashed)
     $tempToken = $loginResponse->json('data.temp_token');
-    $session = Api2faSession::where('user_id', $this->devUser->id)->first();
-    $otpCode = $session->otp_code;
+    $otpCode = Notification::sent($this->devUser, SendOtpCode::class)->first()->code;
 
     // Verify 2FA
     $verifyResponse = $this->postJson('/api/auth/verify-2fa', [

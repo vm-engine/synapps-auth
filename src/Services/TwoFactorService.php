@@ -35,7 +35,7 @@ class TwoFactorService
         if (! config('synapps.auth.features.two_factor', true)) {
             return [
                 'success' => false,
-                'message' => 'Two-factor authentication is not enabled on this system.',
+                'message' => __('auth::auth.messages.2fa_not_enabled_system'),
                 'error' => '2fa_disabled',
             ];
         }
@@ -44,7 +44,7 @@ class TwoFactorService
         if ($user->two_factor_enabled) {
             return [
                 'success' => false,
-                'message' => 'Two-factor authentication is already enabled.',
+                'message' => __('auth::auth.messages.2fa_already_enabled'),
                 'error' => '2fa_already_enabled',
             ];
         }
@@ -55,7 +55,7 @@ class TwoFactorService
 
         // Store OTP for verification
         $user->update([
-            'two_factor_secret' => $otpCode,
+            'two_factor_secret' => Hash::make($otpCode),
             'two_factor_verified_at' => now()->addMinutes($otpExpiry),
         ]);
 
@@ -72,7 +72,7 @@ class TwoFactorService
 
         return [
             'success' => true,
-            'message' => 'A verification code has been sent to your email. Please enter it to enable two-factor authentication.',
+            'message' => __('auth::auth.messages.2fa_otp_sent_enable'),
             'requires_verification' => true,
         ];
     }
@@ -86,7 +86,7 @@ class TwoFactorService
         if (empty($user->two_factor_secret)) {
             return [
                 'success' => false,
-                'message' => 'No verification code found. Please request a new code.',
+                'message' => __('auth::auth.messages.2fa_no_code'),
                 'error' => 'no_code',
             ];
         }
@@ -97,16 +97,16 @@ class TwoFactorService
 
             return [
                 'success' => false,
-                'message' => 'Verification code has expired. Please request a new code.',
+                'message' => __('auth::auth.messages.2fa_code_expired'),
                 'error' => 'code_expired',
             ];
         }
 
         // Verify code
-        if ($user->two_factor_secret !== $code) {
+        if (! Hash::check($code, $user->two_factor_secret)) {
             return [
                 'success' => false,
-                'message' => 'Invalid verification code. Please try again.',
+                'message' => __('auth::auth.messages.2fa_invalid_retry'),
                 'error' => 'invalid_code',
             ];
         }
@@ -128,7 +128,7 @@ class TwoFactorService
 
         return [
             'success' => true,
-            'message' => 'Two-factor authentication has been enabled successfully.',
+            'message' => __('auth::auth.messages.2fa_enabled'),
         ];
     }
 
@@ -141,7 +141,7 @@ class TwoFactorService
         if ($user->isDev() && config('synapps.auth.security.require_2fa_for_dev', true)) {
             return [
                 'success' => false,
-                'message' => 'Two-factor authentication is required for administrator accounts and cannot be disabled.',
+                'message' => __('auth::auth.messages.2fa_required_for_dev'),
                 'error' => '2fa_required_for_dev',
             ];
         }
@@ -150,7 +150,7 @@ class TwoFactorService
         if (! $user->two_factor_enabled) {
             return [
                 'success' => false,
-                'message' => 'Two-factor authentication is not enabled.',
+                'message' => __('auth::auth.messages.2fa_not_enabled'),
                 'error' => '2fa_not_enabled',
             ];
         }
@@ -159,7 +159,7 @@ class TwoFactorService
         if (! Hash::check($password, $user->password)) {
             return [
                 'success' => false,
-                'message' => 'Invalid password. Please try again.',
+                'message' => __('auth::auth.messages.invalid_password'),
                 'error' => 'invalid_password',
             ];
         }
@@ -181,7 +181,7 @@ class TwoFactorService
 
         return [
             'success' => true,
-            'message' => 'Two-factor authentication has been disabled successfully.',
+            'message' => __('auth::auth.messages.2fa_disabled'),
         ];
     }
 
@@ -223,7 +223,7 @@ class TwoFactorService
         if (! $user) {
             return [
                 'success' => false,
-                'message' => 'User not found.',
+                'message' => __('auth::auth.messages.user_not_found'),
                 'error' => 'user_not_found',
             ];
         }
@@ -234,7 +234,7 @@ class TwoFactorService
 
         // Store OTP temporarily
         $user->update([
-            'two_factor_secret' => $otpCode,
+            'two_factor_secret' => Hash::make($otpCode),
             'two_factor_verified_at' => now()->addMinutes($otpExpiry),
         ]);
 
@@ -250,7 +250,7 @@ class TwoFactorService
 
         return [
             'success' => true,
-            'message' => 'A verification code has been sent to your email.',
+            'message' => __('auth::auth.messages.otp_sent'),
         ];
     }
 
@@ -297,7 +297,7 @@ class TwoFactorService
         }
 
         // Verify code
-        if ($user->two_factor_secret !== $code) {
+        if (! Hash::check($code, $user->two_factor_secret)) {
             $this->authService->logActivity(
                 $user->id,
                 'otp.verify_failed',
@@ -326,7 +326,7 @@ class TwoFactorService
         if (! config('synapps.auth.two_factor.totp.enabled', true)) {
             return [
                 'success' => false,
-                'message' => 'TOTP authentication is not enabled on this system.',
+                'message' => __('auth::auth.messages.totp_not_enabled_system'),
                 'error' => 'totp_disabled',
             ];
         }
@@ -380,7 +380,7 @@ class TwoFactorService
         if (empty($user->totp_secret)) {
             return [
                 'success' => false,
-                'message' => 'No TOTP setup found. Please start setup again.',
+                'message' => __('auth::auth.messages.totp_no_setup'),
                 'error' => 'no_totp_secret',
             ];
         }
@@ -391,7 +391,7 @@ class TwoFactorService
         } catch (\Exception $e) {
             return [
                 'success' => false,
-                'message' => 'Invalid TOTP secret. Please restart setup.',
+                'message' => __('auth::auth.messages.totp_invalid_secret'),
                 'error' => 'invalid_secret',
             ];
         }
@@ -401,7 +401,7 @@ class TwoFactorService
         if (! $this->google2fa->verifyKey($secret, $code, $window)) {
             return [
                 'success' => false,
-                'message' => 'Invalid verification code. Please try again.',
+                'message' => __('auth::auth.messages.2fa_invalid_retry'),
                 'error' => 'invalid_totp_code',
             ];
         }
@@ -430,7 +430,7 @@ class TwoFactorService
 
         return [
             'success' => true,
-            'message' => 'TOTP authentication enabled successfully.',
+            'message' => __('auth::auth.messages.totp_enabled'),
             'backup_codes' => $backupCodes, // Return unhashed for user to save
         ];
     }
@@ -482,18 +482,8 @@ class TwoFactorService
                 return false;
             }
 
-            // Verify code (trim database value as well to be safe)
-            $storedCode = trim($user->two_factor_secret);
-            Log::debug('2FA Verification Attempt', [
-                'user_id' => $user->id,
-                'stored_code' => $storedCode,
-                'input_code' => $code,
-                'match' => $storedCode === $code,
-                'stored_length' => strlen($storedCode),
-                'input_length' => strlen($code),
-            ]);
-
-            if ($storedCode === $code) {
+            // Verify code
+            if (Hash::check($code, $user->two_factor_secret)) {
                 $user->clearOtp();
 
                 return true;
@@ -557,7 +547,7 @@ class TwoFactorService
         if ($user->isDev() && config('synapps.auth.security.require_2fa_for_dev', true)) {
             return [
                 'success' => false,
-                'message' => 'Dev users cannot disable two-factor authentication as it is mandatory for security.',
+                'message' => __('auth::auth.messages.2fa_required_for_dev'),
                 'error' => '2fa_required_for_dev',
             ];
         }
@@ -566,7 +556,7 @@ class TwoFactorService
         if (! $user->totp_enabled) {
             return [
                 'success' => false,
-                'message' => 'TOTP authentication is not enabled.',
+                'message' => __('auth::auth.messages.totp_not_enabled'),
                 'error' => 'totp_not_enabled',
             ];
         }
@@ -575,7 +565,7 @@ class TwoFactorService
         if (! $this->verifyUserTwoFactor($user, $verificationCode)) {
             return [
                 'success' => false,
-                'message' => 'Invalid verification code. Please try again.',
+                'message' => __('auth::auth.messages.2fa_invalid_retry'),
                 'error' => 'invalid_verification',
             ];
         }
@@ -593,7 +583,7 @@ class TwoFactorService
 
         return [
             'success' => true,
-            'message' => 'TOTP authentication has been disabled successfully.',
+            'message' => __('auth::auth.messages.totp_disabled'),
         ];
     }
 
@@ -606,7 +596,7 @@ class TwoFactorService
         if (! $user->totp_enabled) {
             return [
                 'success' => false,
-                'message' => 'TOTP must be enabled to regenerate backup codes.',
+                'message' => __('auth::auth.messages.totp_required_for_backup'),
                 'error' => 'totp_not_enabled',
             ];
         }
@@ -615,7 +605,7 @@ class TwoFactorService
         if (! $this->verifyUserTwoFactor($user, $verificationCode)) {
             return [
                 'success' => false,
-                'message' => 'Invalid verification code. Please try again.',
+                'message' => __('auth::auth.messages.2fa_invalid_retry'),
                 'error' => 'invalid_verification',
             ];
         }
@@ -641,7 +631,7 @@ class TwoFactorService
 
         return [
             'success' => true,
-            'message' => 'Backup codes have been regenerated successfully.',
+            'message' => __('auth::auth.messages.backup_codes_regenerated'),
             'backup_codes' => $backupCodes, // Return unhashed for user to save
         ];
     }

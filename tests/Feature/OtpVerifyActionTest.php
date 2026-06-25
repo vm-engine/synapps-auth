@@ -5,9 +5,11 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Livewire\OtpVerifyAction;
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Notifications\SendOtpCode;
 use VmEngine\SynAuth\Services\OtpProtectionService;
 
 uses(RefreshDatabase::class);
@@ -74,13 +76,14 @@ test('verifyOtp with invalid code shows error', function () {
 });
 
 test('verifyOtp with valid code dispatches otp-verified event', function () {
+    Notification::fake();
+
     // Generate OTP directly
     $service = app(OtpProtectionService::class);
     $service->sendOtp($this->user);
 
-    // Get the stored OTP code from the user
-    $this->user->refresh();
-    $otpCode = $this->user->two_factor_secret;
+    // Get the plain OTP from notification (stored value is hashed)
+    $otpCode = Notification::sent($this->user, SendOtpCode::class)->first()->code;
 
     Livewire::actingAs($this->user)
         ->test(OtpVerifyAction::class)
@@ -111,12 +114,14 @@ test('toggleBackupCodeInput toggles state', function () {
 });
 
 test('verification token from otp-verified event is valid', function () {
+    Notification::fake();
+
     // Generate OTP directly
     $service = app(OtpProtectionService::class);
     $service->sendOtp($this->user);
 
-    $this->user->refresh();
-    $otpCode = $this->user->two_factor_secret;
+    // Get the plain OTP from notification (stored value is hashed)
+    $otpCode = Notification::sent($this->user, SendOtpCode::class)->first()->code;
 
     $component = Livewire::actingAs($this->user)
         ->test(OtpVerifyAction::class)

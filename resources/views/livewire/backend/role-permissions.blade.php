@@ -341,28 +341,29 @@
     <!-- Fixed Action Buttons -->
     <div class="card z-9 fixed bottom-0 right-0 m-5 shadow-gray-700">
         <div class="flex gap-2">
-            @can('auth.permissions.update')
-                <button
-                    class="btn primary mr-2"
-                    type="button"
-                    @click="$wire.save(JSON.parse(JSON.stringify(permissions)))"
-                    wire:loading.attr="disabled"
+            @canAccess('auth.permissions.update')
+            <button
+                class="btn primary mr-2"
+                type="button"
+                @click="$wire.save(JSON.parse(JSON.stringify(permissions)))"
+                wire:loading.attr="disabled"
+                wire:target="save"
+            >
+                <span
+                    wire:loading.remove
                     wire:target="save"
                 >
-                    <span
-                        wire:loading.remove
-                        wire:target="save"
-                    >
-                        <span class="fa-solid fa-floppy-disk"></span> {{ __('synauth::roles.buttons.save_permissions') }}
-                    </span>
-                    <span
-                        wire:loading
-                        wire:target="save"
-                    >
-                        <span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::roles.buttons.saving') }}
-                    </span>
-                </button>
-            @endcan
+                    <span class="fa-solid fa-floppy-disk"></span>
+                    {{ __('synauth::roles.buttons.save_permissions') }}
+                </span>
+                <span
+                    wire:loading
+                    wire:target="save"
+                >
+                    <span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::roles.buttons.saving') }}
+                </span>
+            </button>
+            @endCanAccess
             <button
                 class="btn secondary"
                 type="button"

@@ -7,8 +7,22 @@ namespace VmEngine\SynAuth\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Hash;
 use VmEngine\SynAuth\Database\Factories\Api2faSessionFactory;
 
+/**
+ * @property int $user_id
+ * @property string $temp_token
+ * @property string $otp_code
+ * @property Carbon $otp_expires_at
+ * @property string|null $ip_address
+ * @property string|null $user_agent
+ * @property string|null $device_name
+ * @property string|null $device_id
+ * @property Carbon|null $created_at
+ * @property-read User $user
+ */
 class Api2faSession extends Model
 {
     use HasFactory;
@@ -66,12 +80,11 @@ class Api2faSession extends Model
     }
 
     /**
-     * Verify the OTP code using timing-safe comparison.
+     * Verify the OTP code.
      */
     public function verifyOtp(string $code): bool
     {
-        // Timing-safe string comparison
-        return hash_equals($this->otp_code, $code);
+        return Hash::check($code, $this->otp_code);
     }
 
     /**
@@ -95,7 +108,7 @@ class Api2faSession extends Model
         return static::create([
             'user_id' => $user->id,
             'temp_token' => $hashedToken,
-            'otp_code' => $otpCode,
+            'otp_code' => Hash::make($otpCode),
             'otp_expires_at' => now()->addMinutes($otpExpiry),
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),

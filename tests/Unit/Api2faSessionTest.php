@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use VmEngine\SynAuth\Models\Api2faSession;
 use VmEngine\SynAuth\Models\User;
@@ -127,7 +128,8 @@ test('createSession creates session with hashed token', function () {
 
     expect($session)->toBeInstanceOf(Api2faSession::class);
     expect($session->user_id)->toBe($user->id);
-    expect($session->otp_code)->toBe($otpCode);
+    // otp_code is stored hashed; verify the plain code matches
+    expect(Hash::check($otpCode, $session->otp_code))->toBeTrue();
     expect($session->temp_token)->toBe(hash('sha256', $plainToken));
     expect($session->device_name)->toBe('Test Device');
 });
@@ -250,5 +252,6 @@ test('otp code can be set manually', function () {
         ->forUser(User::factory()->create())
         ->create();
 
-    expect($session->otp_code)->toBe('999999');
+    // otp_code is stored hashed via withOtp(); verify the plain code matches
+    expect(Hash::check('999999', $session->otp_code))->toBeTrue();
 });

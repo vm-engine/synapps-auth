@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Livewire\Login;
 use VmEngine\SynAuth\Models\LoginAttempt;
@@ -13,6 +14,7 @@ use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\RolePermission;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
+use VmEngine\SynAuth\Notifications\SendOtpCode;
 
 uses(RefreshDatabase::class);
 
@@ -233,6 +235,9 @@ test('2fa is required when enabled', function () {
 });
 
 test('2fa verification with correct code authenticates user', function () {
+    Notification::fake();
+
+    Config::set('synapps.auth.features.two_factor', true);
     $this->user->update(['two_factor_enabled' => true]);
 
     // First call to login triggers 2FA
@@ -241,9 +246,8 @@ test('2fa verification with correct code authenticates user', function () {
         ->set('password', 'password123')
         ->call('login');
 
-    // Retrieve the OTP that was generated during login
-    $this->user->refresh();
-    $generatedOtp = $this->user->two_factor_secret;
+    // Retrieve the OTP from the notification (stored value is hashed)
+    $generatedOtp = Notification::sent($this->user, SendOtpCode::class)->first()->code;
 
     // Continue with the same component instance to verify 2FA
     $component
@@ -324,7 +328,7 @@ test('banned user cannot login', function () {
         ->set('credential', 'test@example.com')
         ->set('password', 'password123')
         ->call('login')
-        ->assertSet('errorMessage', 'Your account has been banned. Reason: Violated terms of service Please contact support for assistance.');
+        ->assertSet('errorMessage', 'Your account has been banned. Reason: Violated terms of service. Please contact support for assistance.');
 
     expect(Auth::check())->toBeFalse();
 });
@@ -341,7 +345,7 @@ test('banned user login is checked before password verification', function () {
         ->set('credential', 'test@example.com')
         ->set('password', 'wrong-password')
         ->call('login')
-        ->assertSet('errorMessage', 'Your account has been banned. Reason: Security violation Please contact support for assistance.');
+        ->assertSet('errorMessage', 'Your account has been banned. Reason: Security violation. Please contact support for assistance.');
 
     // Verify no failed login attempts were incremented (since we didn't check password)
     $this->user->refresh();

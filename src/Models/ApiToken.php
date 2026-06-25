@@ -6,10 +6,26 @@ namespace VmEngine\SynAuth\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 use VmEngine\SynAuth\Database\Factories\ApiTokenFactory;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $token
+ * @property string $type
+ * @property array|null $abilities
+ * @property array|null $allowed_ips
+ * @property string|null $device_id
+ * @property string|null $signing_secret
+ * @property Carbon|null $last_used_at
+ * @property Carbon|null $expires_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read User $tokenable
+ */
 class ApiToken extends PersonalAccessToken
 {
     use HasFactory;
@@ -107,12 +123,7 @@ class ApiToken extends PersonalAccessToken
             return false;
         }
 
-        // Check if tokenable (user) is still active
-        if ($this->tokenable && method_exists($this->tokenable, 'isActive')) {
-            return $this->tokenable->isActive();
-        }
-
-        return true;
+        return $this->tokenable->isActive();
     }
 
     /**

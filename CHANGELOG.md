@@ -5,6 +5,27 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.12] - 2026-06-25
+
+### Security
+- **OTP storage hardened** — `two_factor_secret` on `User` and `otp_code` on `Api2faSession` are now stored as bcrypt hashes (`Hash::make`) instead of plain text; verification uses `Hash::check` throughout.
+
+### Fixed
+- **`@endCanAccess` and other PascalCase Blade directive aliases** — `Blade::if()` registers the closing tag as all-lowercase (`endcanAccess`), so explicit `@endCanAccess`, `@endHasRole`, `@endIsDev`, `@endIsActive`, `@endIsBanned`, `@endIsBlocked`, `@endEmailVerified`, and `@endHas2FA` aliases were added to `SynAuthServiceProvider`.
+- **`role-permissions.blade.php`** — Save button restored to use `@canAccess('auth.permissions.update')` / `@endCanAccess` after the directive alias fix.
+- **Avatar upload silently failing** — `Storage::disk('public')->put()` return value is now checked; a failed write throws an exception instead of returning a false success response. Separately, the `avatars/` directory permissions were documented.
+- **Drag-and-drop preview not showing on re-selection** — Alpine reactive scope was being recreated on each Livewire re-render because `x-data` contained `error: @js($error)`. Changed to `error: null` so the scope is stable; server-side validation errors are displayed via a static `@if ($error)` block instead.
+- **Banned user error message** — Period after the status reason was missing in `account_banned_reason` lang key; tests updated to match.
+- **Dev user TOTP disable message** — Translation key `2fa_required_for_dev` updated; test assertion aligned with new message text.
+
+### Changed
+- **`Api2faSessionFactory::withOtp()`** — now stores the OTP as a bcrypt hash to match production `createSession()` behaviour.
+- **`lang/id/otp_protect.php`** — new Indonesian translation file added for the OTP protection module.
+- **`lang/en/auth.php` / `lang/id/auth.php`** — added missing keys for new message strings (+46 keys each).
+
+### Tests
+- Updated all tests that read `$user->two_factor_secret` or `$session->otp_code` directly to capture the plain OTP from the `SendOtpCode` notification (or use `Hash::check`) since the stored value is now a bcrypt hash.
+
 ## [2.3.11] - 2026-06-23
 
 ### Added
