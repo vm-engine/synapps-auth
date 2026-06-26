@@ -5,6 +5,11 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.14] - 2026-06-27
+
+### Fixed
+- **Profile test storage isolation** — `beforeEach` in `ProfileManagementTest` now fakes the `local` disk in addition to `public`, preventing Livewire temporary upload paths from leaking between test runs.
+
 ## [2.3.13] - 2026-06-26
 
 ### Fixed

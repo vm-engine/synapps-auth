@@ -41,8 +41,9 @@ beforeEach(function () {
     // Login the user
     $this->actingAs($this->user);
 
-    // Fake storage
+    // Fake storage (fake 'local' to cover livewire-tmp which uses local disk)
     Storage::fake('public');
+    Storage::fake('local');
 });
 
 // ==============================================
