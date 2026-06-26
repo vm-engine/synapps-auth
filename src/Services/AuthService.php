@@ -117,7 +117,14 @@ class AuthService
                 ]);
 
                 // Send OTP via email
-                $user->notify(new SendOtpCode($otpCode, $otpExpiry));
+                try {
+                    $user->notify(new SendOtpCode($otpCode, $otpExpiry));
+                } catch (\Throwable) {
+                    return [
+                        'success' => false,
+                        'message' => __('auth::auth.messages.otp_send_failed'),
+                    ];
+                }
 
                 // Log activity
                 $this->logActivity($user->id, '2fa_code_sent', 'Email OTP sent for authentication');
@@ -185,7 +192,14 @@ class AuthService
         ]);
 
         // Send OTP via email
-        $user->notify(new SendOtpCode($otpCode, $otpExpiry));
+        try {
+            $user->notify(new SendOtpCode($otpCode, $otpExpiry));
+        } catch (\Throwable) {
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.otp_send_failed'),
+            ];
+        }
 
         // Log activity
         $this->logActivity($user->id, '2fa_code_resent', 'Two-factor authentication code resent via email');
@@ -309,7 +323,16 @@ class AuthService
 
         // Send email verification if enabled
         if (config('synapps.auth.features.email_verification', false)) {
-            $user->sendEmailVerificationNotification();
+            try {
+                $user->sendEmailVerificationNotification();
+            } catch (\Throwable) {
+                return [
+                    'success' => true,
+                    'message' => __('auth::auth.messages.registration_success_verify_failed'),
+                    'user' => $user,
+                    'email_verification_sent' => false,
+                ];
+            }
         }
 
         // Auto-login after registration (optional)
@@ -401,7 +424,14 @@ class AuthService
         }
 
         // Send verification notification
-        $user->sendEmailVerificationNotification();
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (\Throwable) {
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.verification_send_failed'),
+            ];
+        }
 
         // Log activity
         $this->logActivity($user->id, 'verification_email_resent', 'Email verification notification resent');
@@ -458,7 +488,14 @@ class AuthService
         ]);
 
         // Send notification
-        $user->notify(new ResetPassword($token));
+        try {
+            $user->notify(new ResetPassword($token));
+        } catch (\Throwable) {
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.reset_link_failed'),
+            ];
+        }
 
         // Log activity
         $this->logActivity($user->id, 'password_reset_requested', 'Password reset link requested', 'password_reset');

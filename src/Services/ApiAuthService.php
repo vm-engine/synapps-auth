@@ -391,7 +391,14 @@ class ApiAuthService
 
         // Send OTP via email
         $otpExpiry = config('synapps.auth.api.tokens.temp_token_lifetime', 10);
-        $user->notify(new SendOtpCode($otpCode, $otpExpiry));
+        try {
+            $user->notify(new SendOtpCode($otpCode, $otpExpiry));
+        } catch (\Throwable) {
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.otp_send_failed'),
+            ];
+        }
 
         // Log activity
         $this->authService->logActivity($user->id, 'api_2fa_code_sent', 'Two-factor authentication code sent via email for API login', 'api_auth');

@@ -5,6 +5,16 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.13] - 2026-06-26
+
+### Fixed
+- **SMTP failures no longer return 500** — all synchronous `->notify()` calls (OTP, password reset, email verification, email change) are now wrapped in `try/catch (\Throwable)`. Transport exceptions are caught at the service layer and returned as structured error responses with user-facing messages instead of bubbling up as unhandled exceptions.
+- **`api_2fa_sessions.otp_code` column too short** — migration expands the column from `varchar(6)` to `varchar(255)` to accommodate the bcrypt hash stored by `Api2faSession::createSession()`.
+- **`requestEmailChange` DB state on mail failure** — the `pending_email` / `email_change_token` columns are now written only after the verification email is successfully sent, preventing a stale pending-change state when mail fails.
+
+### Added
+- `lang/en/auth.php` + `lang/id/auth.php`: four new message keys — `otp_send_failed`, `reset_link_failed`, `verification_send_failed`, `registration_success_verify_failed`.
+
 ## [2.3.12] - 2026-06-25
 
 ### Security

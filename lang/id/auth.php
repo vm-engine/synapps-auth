@@ -201,5 +201,9 @@ return [
         'tokens_revoked' => 'Semua token berhasil dicabut.',
         'device_not_found' => 'Perangkat tidak ditemukan.',
         'device_revoked' => 'Perangkat berhasil dicabut.',
+        'otp_send_failed' => 'Gagal mengirim kode verifikasi. Silakan coba lagi.',
+        'reset_link_failed' => 'Gagal mengirim email reset kata sandi. Silakan coba lagi.',
+        'verification_send_failed' => 'Gagal mengirim email verifikasi. Silakan coba lagi.',
+        'registration_success_verify_failed' => 'Pendaftaran berhasil, tetapi kami tidak dapat mengirim email verifikasi. Silakan minta email verifikasi baru dari profil Anda.',
     ],
 ];

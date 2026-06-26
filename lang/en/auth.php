@@ -201,5 +201,9 @@ return [
         'tokens_revoked' => 'All tokens revoked successfully.',
         'device_not_found' => 'Device not found.',
         'device_revoked' => 'Device revoked successfully.',
+        'otp_send_failed' => 'Failed to send verification code. Please try again.',
+        'reset_link_failed' => 'Failed to send password reset email. Please try again.',
+        'verification_send_failed' => 'Failed to send verification email. Please try again.',
+        'registration_success_verify_failed' => 'Registration successful, but we could not send the verification email. Please request a new verification email from your profile.',
     ],
 ];

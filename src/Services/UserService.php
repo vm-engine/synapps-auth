@@ -67,7 +67,11 @@ class UserService
 
         // Send verification email if enabled and not already verified
         if (config('synapps.auth.features.email_verification', false) && ! $user->hasVerifiedEmail()) {
-            $user->sendEmailVerificationNotification();
+            try {
+                $user->sendEmailVerificationNotification();
+            } catch (\Throwable) {
+                // User created successfully; mail failure is non-fatal for admin-triggered creation
+            }
         }
 
         // Log activity
@@ -946,16 +950,21 @@ class UserService
         // Generate verification token
         $token = Str::random(64);
 
-        // Update user with pending email change
+        // Send verification email to NEW email address before writing DB state,
+        // so a mail failure doesn't leave the user in a broken pending-change state.
+        try {
+            Notification::route('mail', $newEmail)
+                ->notify(new EmailChangeVerification($user->id, $user->name, $newEmail, $token));
+        } catch (\Throwable) {
+            return false;
+        }
+
+        // Update user with pending email change (only after mail succeeds)
         $user->update([
             'pending_email' => $newEmail,
             'email_change_token' => hash('sha256', $token),
             'email_change_requested_at' => now(),
         ]);
-
-        // Send verification email to NEW email address (not the user's current email)
-        Notification::route('mail', $newEmail)
-            ->notify(new EmailChangeVerification($user->id, $user->name, $newEmail, $token));
 
         // Log activity
         $this->authService->logActivity(

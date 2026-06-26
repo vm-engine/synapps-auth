@@ -60,7 +60,14 @@ class TwoFactorService
         ]);
 
         // Send verification code
-        $user->notify(new SendOtpCode($otpCode, $otpExpiry));
+        try {
+            $user->notify(new SendOtpCode($otpCode, $otpExpiry));
+        } catch (\Throwable) {
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.otp_send_failed'),
+            ];
+        }
 
         // Log activity
         $this->authService->logActivity(
@@ -239,7 +246,14 @@ class TwoFactorService
         ]);
 
         // Send OTP via email
-        $user->notify(new SendOtpCode($otpCode, $otpExpiry));
+        try {
+            $user->notify(new SendOtpCode($otpCode, $otpExpiry));
+        } catch (\Throwable) {
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.otp_send_failed'),
+            ];
+        }
 
         $this->authService->logActivity(
             $user->id,
