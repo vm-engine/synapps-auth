@@ -53,9 +53,14 @@ class UserList extends Component
     public string $banReason = '';
 
     /**
-     * Cached actor's highest role for performance.
+     * Actor's highest role, memoized for the current request only.
+     *
+     * Private properties aren't rehydrated by Livewire between requests, so this
+     * must be lazily recomputed via actorHighestRole() rather than set once in mount().
      */
     private ?Role $actorHighestRole = null;
+
+    private bool $actorHighestRoleResolved = false;
 
     protected function rememberedParams(): array
     {
@@ -71,12 +76,10 @@ class UserList extends Component
         }
 
         // Eager load actor's roles for performance
-        $actor = Auth::user();
-        $actor->load('roles');
+        Auth::user()->load('roles');
 
-        // Cache actor's highest role to avoid repeated queries
-        if (! $actor->isDev()) {
-            $this->actorHighestRole = $actor->roles()->orderBy('level', 'asc')->first();
+        if ($this->filterRole !== null && ! $this->isRoleFilterAllowed((int) $this->filterRole)) {
+            $this->filterRole = null;
         }
     }
 
@@ -100,6 +103,51 @@ class UserList extends Component
         if ($this->filter2FA === 'all') {
             $this->filter2FA = null;
         }
+    }
+
+    public function updatedFilterRole(): void
+    {
+        if ($this->filterRole !== null && ! $this->isRoleFilterAllowed((int) $this->filterRole)) {
+            $this->filterRole = null;
+        }
+    }
+
+    /**
+     * Whether the actor is allowed to filter the user list by the given role.
+     *
+     * Mirrors RoleService::getRoleList()'s hierarchy rule: non-dev actors may only
+     * filter by roles at their own level or a strictly higher level number (lower privilege).
+     */
+    private function isRoleFilterAllowed(int $roleId): bool
+    {
+        if (Auth::user()->isDev()) {
+            return true;
+        }
+
+        $actorHighestRole = $this->actorHighestRole();
+
+        if (! $actorHighestRole) {
+            return false;
+        }
+
+        $role = Role::find($roleId);
+
+        return $role !== null && $role->level >= $actorHighestRole->level;
+    }
+
+    /**
+     * Actor's highest role, memoized for the lifetime of the current request only.
+     */
+    private function actorHighestRole(): ?Role
+    {
+        if (! $this->actorHighestRoleResolved) {
+            /** @var User $actor */
+            $actor = Auth::user();
+            $this->actorHighestRole = $actor->isDev() ? null : $actor->highestRole();
+            $this->actorHighestRoleResolved = true;
+        }
+
+        return $this->actorHighestRole;
     }
 
     public function sortBy(string $field): void
@@ -443,10 +491,10 @@ class UserList extends Component
         }
 
         // CRITICAL: For non-dev users, only show users with same or lower role level
-        // Use cached actorHighestRole from mount() for performance
-        if (! Auth::user()->isDev() && $this->actorHighestRole) {
-            $query->whereHas('roles', function ($q) {
-                $q->where('level', '>=', $this->actorHighestRole->level);
+        $actorHighestRole = $this->actorHighestRole();
+        if (! Auth::user()->isDev() && $actorHighestRole) {
+            $query->whereHas('roles', function ($q) use ($actorHighestRole) {
+                $q->where('level', '>=', $actorHighestRole->level);
             });
         }
 
@@ -463,10 +511,19 @@ class UserList extends Component
         $rolesArray = cache()->remember('auth.roles.list', 3600, function () {
             return Role::orderBy('level', 'asc')
                 ->get()
-                ->map(fn (Role $r) => ['id' => $r->id, 'name' => $r->name])
+                ->map(fn (Role $r) => ['id' => $r->id, 'name' => $r->name, 'level' => $r->level])
                 ->all();
         });
-        $roles = collect($rolesArray)->map(fn (array $r) => (object) $r);
+        $actor = Auth::user();
+        $actorHighestRole = $this->actorHighestRole();
+        $roles = collect($rolesArray)
+            ->map(fn (array $r) => (object) $r)
+            ->when(
+                ! $actor->isDev() && $actorHighestRole,
+                fn ($collection) => $collection->filter(
+                    fn ($role) => $role->level >= $actorHighestRole->level
+                )->values()
+            );
 
         $statusOptions = [
             'all' => __('synauth::users.filters.all'),

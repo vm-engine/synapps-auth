@@ -24,7 +24,7 @@ use VmEngine\SynAuth\Database\Factories\ApiTokenFactory;
  * @property Carbon|null $expires_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
- * @property-read User $tokenable
+ * @property-read User|null $tokenable
  */
 class ApiToken extends PersonalAccessToken
 {

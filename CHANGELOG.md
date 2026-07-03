@@ -5,6 +5,16 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.15] - 2026-07-03
+
+### Fixed
+- **Role-filter privilege escalation** — `UserList` now validates `filterRole` against the actor's privilege level on every mount and whenever the filter changes (`updatedFilterRole()`), resetting it to `null` if a non-dev actor selects a role above their own level. Previously the filter dropdown and query only checked role level at mount time.
+- **Stale cached actor role across Livewire requests** — `actorHighestRole` is a private property, which Livewire does not rehydrate between requests, so it was silently reset to `null` after the first request, exposing higher-privilege users/roles to non-dev actors on subsequent interactions (sorting, filtering, pagination). Replaced the mount-time cache with `actorHighestRole()`, a per-request memoized lookup using the existing `User::highestRole()` helper.
+- **`ApiToken::$tokenable` PHPDoc** — annotated as `User|null` to match `PersonalAccessToken`'s nullable relation and satisfy static analysis.
+
+### Added
+- `tests/Feature/Backend/UserListRoleFilterTest.php` — covers role-filter dropdown scoping, privilege-escalation reset, and persistence of the fix across subsequent requests.
+
 ## [2.3.14] - 2026-06-27
 
 ### Fixed
