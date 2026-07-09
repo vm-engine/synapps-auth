@@ -23,7 +23,7 @@
     ],
     "require": {
         "laravel/sanctum": "^4.0",
-        "vm-engine/synapse": "^2.2"
+        "vm-engine/synapse": "^2.4.5"
     },
     "require-dev": {
         "larastan/larastan": "^3.8",

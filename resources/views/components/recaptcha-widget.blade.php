@@ -37,7 +37,7 @@
                     async
                     defer
                 ></script>
-                <script>
+                <script nonce="{{ csp_nonce() }}">
                     function setRecaptchaToken_{{ $page }}(token) {
                         if (typeof Livewire === 'undefined') {
                             console.warn('Livewire not ready');
@@ -87,7 +87,7 @@
         @once
             @push('scripts')
                 <script src="https://www.google.com/recaptcha/api.js?render={{ $siteKey }}"></script>
-                <script>
+                <script nonce="{{ csp_nonce() }}">
                     function setRecaptchaToken_{{ $page }}(token) {
                         if (typeof Livewire === 'undefined') {
                             console.warn('Livewire not ready');

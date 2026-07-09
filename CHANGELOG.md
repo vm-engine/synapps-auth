@@ -5,6 +5,14 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.16] - 2026-07-09
+
+### Fixed
+- **`recaptcha-widget` inline scripts now carry a CSP nonce** — `<script nonce="{{ csp_nonce() }}">` instead of a bare `<script>` tag on both the v2 and v3 reCAPTCHA variants, so the login/register pages keep working once the app's Content-Security-Policy drops `script-src 'unsafe-inline'`.
+
+### Changed
+- **`vm-engine/synapse` constraint raised to `^2.4.5`** — the fix above depends on the `csp_nonce()` helper, only available from that version onward; the previous `^2.2` constraint would have let this fatal on an older installed `synapse`.
+
 ## [2.3.15] - 2026-07-03
 
 ### Fixed
