@@ -62,6 +62,19 @@ test('users can authenticate with correct credentials', function () {
     expect(Auth::user()->email)->toBe('test@example.com');
 });
 
+test('login redirects to the originally intended url when set', function () {
+    session(['url.intended' => '/profile/security']);
+
+    Livewire::test(Login::class)
+        ->set('credential', 'test@example.com')
+        ->set('password', 'password123')
+        ->call('login')
+        ->assertHasNoErrors()
+        ->assertRedirect('/profile/security');
+
+    expect(Auth::check())->toBeTrue();
+});
+
 test('users cannot authenticate with incorrect password', function () {
     Livewire::test(Login::class)
         ->set('credential', 'test@example.com')

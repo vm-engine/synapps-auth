@@ -89,7 +89,7 @@ class Login extends Component
 
         if ($result['success']) {
             session()->flash('success', $result['message']);
-            $this->redirectRoute($this->resolveAfterLoginRoute(), navigate: true);
+            $this->redirect($this->resolveAfterLoginRedirectUrl(), navigate: true);
 
             return;
         }
@@ -148,7 +148,7 @@ class Login extends Component
 
         if ($result['success']) {
             session()->flash('success', $result['message']);
-            $this->redirectRoute($this->resolveAfterLoginRoute(), navigate: true);
+            $this->redirect($this->resolveAfterLoginRedirectUrl(), navigate: true);
 
             return;
         }
@@ -225,6 +225,16 @@ class Login extends Component
         }
 
         return backend_route(config('synapps.auth.routes.after_login'), nameOnly: true);
+    }
+
+    /**
+     * Resolve the URL to redirect to after a successful login, honouring the
+     * originally-requested URL (`url.intended` in session, set by the `Authenticate`
+     * middleware) before falling back to the default dashboard/frontend route.
+     */
+    private function resolveAfterLoginRedirectUrl(): string
+    {
+        return session()->pull('url.intended') ?? route($this->resolveAfterLoginRoute());
     }
 
     /**

@@ -5,6 +5,14 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.17] - 2026-07-17
+
+### Fixed
+- **Login no longer discards the originally-requested URL** — `Login::login()` and `Login::verify2FA()` now redirect to the intended URL captured by the `Authenticate` middleware (`url.intended` in session) when present, falling back to the existing dashboard/frontend route resolution otherwise. Previously, users bounced to `/login` from a protected route always landed on the dashboard after authenticating instead of the page they originally tried to reach.
+
+### Added
+- `tests/Feature/LoginTest.php`: `login redirects to the originally intended url when set` covers the new behavior.
+
 ## [2.3.16] - 2026-07-09
 
 ### Fixed
