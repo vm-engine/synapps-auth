@@ -28,11 +28,9 @@ This is the **synapps-auth** package - a comprehensive Laravel 12 authentication
 
 **Package Name:** `vm-engine/synapps-auth`
 **Type:** Laravel Package for Synapse modular system
-**Requirements:** PHP 8.2+, Laravel 12.x, Livewire 3.x, vm-engine/synapse ^1.0
+**Requirements:** PHP 8.2+, Laravel 12.x, `laravel/sanctum` ^4.0, `vm-engine/synapse` ^2.4.5 (Livewire comes transitively via synapse, currently ^4.0)
 
-## Current Development Status
-
-**Important:** This package is currently in the **documentation phase**. The comprehensive documentation has been completed and committed, but the actual implementation code files (src/, tests/, resources/, routes/, etc.) have **not yet been committed** to the repository.
+> The `synapse` ^2.4.5 floor is required because the reCAPTCHA widget's inline `<script>` uses the `csp_nonce()` helper, only available from that version onward (see v2.3.16 in `CHANGELOG.md`).
 
 When implementing features:
 1. Follow the architecture defined in `docs/ARCHITECTURE.md`
@@ -127,8 +125,10 @@ Database Layer (Migrations, Seeders, Factories)
 
 **Services:**
 - `Services\AuthService` - Core authentication (login, logout, password reset, activity logging)
-- `Services\TwoFactorService` - 2FA management (OTP via email)
+- `Services\TwoFactorService` - 2FA management (OTP via email, stored as bcrypt hash since v2.3.12 — verified with `Hash::check`, never compared/read in plaintext)
 - `Services\RoleService` - Role management, hierarchy, and permission registration
+  - `canEdit(User $user, Role $role): bool` - can edit role's basic data (name/slug/level/description). Non-dev users: allowed for strictly-lower-privilege roles (`role.level > user.highestRole.level`) and for their own assigned role (data only, not permissions)
+  - `canEditPermissions(User $user, Role $role): bool` - stricter than `canEdit()` — non-dev users may only edit permissions for roles with a strictly higher level number than their own; **never** their own role or any higher-privilege role, even if `canEdit()` would allow it
 - `Services\UserService` - User management and CRUD operations
 
 **Middleware:**
@@ -302,7 +302,7 @@ Roles have numeric levels (0-10+):
 8. Send OTP via email if required (expires in 10 minutes by default)
 9. Verify OTP code
 10. Create session and log activity
-11. Redirect to dashboard
+11. Redirect to dashboard — since v2.3.17, `Login::login()`/`verify2FA()` prefer the originally-requested URL captured by the `Authenticate` middleware (`url.intended` in session), falling back to the dashboard/frontend route only if none was captured
 
 ### Configuration System
 
@@ -327,6 +327,12 @@ Created by installer command, merged into `config('synapps.auth')`:
         "require_2fa_for_dev": true,
         "otp_expiry_minutes": 10
     },
+    "two_factor": {
+        "api": {
+            "enabled": true,
+            "require_for_dev": true
+        }
+    },
     "session": {
         "lifetime": 120,
         "expire_on_close": false
@@ -340,6 +346,11 @@ Created by installer command, merged into `config('synapps.auth')`:
 ```
 
 Access via: `config('synapps.auth.{key}')`
+
+**API 2FA Gating Configuration (`two_factor.api.*`):**
+- `enabled` (default `true`) - master switch for 2FA on the **API** login channel (`ApiAuthService`), independent of the web login channel. When `false`, `POST /auth/login` issues tokens directly even if `user->two_factor_enabled` is set
+- `require_for_dev` (default `true`) - when `api.enabled` is `true`, forces 2FA for dev-role users on API login regardless of their personal 2FA setting; falls back to `security.require_2fa_for_dev` if unset
+- Configure interactively via `php artisan synauth:config` ("API Authentication" section) or `synauth:install`
 
 **Email Verification Configuration:**
 - Set `features.email_verification` to `true` to enable email verification
@@ -496,7 +507,9 @@ Backend URL prefix is configurable in `synapps/config/auth.json`:
 - IP address and user agent logging
 - Activity audit log with metadata
 - Password hashing (bcrypt)
+- 2FA secrets hashed (bcrypt, since v2.3.12) — `User::two_factor_secret` and `Api2faSession::otp_code` are never stored or compared in plaintext; verification uses `Hash::check`
 - CSRF protection via Laravel
+- Notification failures (SMTP/transport errors) are caught per-call (since v2.3.13) — OTP, password reset, email verification, and email-change notifications return a structured error response instead of a 500 when mail delivery fails
 
 ### 4. Access Control List (ACL)
 - Module-feature-action structure
@@ -547,7 +560,7 @@ Backend URL prefix is configurable in `synapps/config/auth.json`:
   - `lang/en/users.php` - Translations
 
 ### 7. Administrative Tools
-- **Blocked Logins Management** (Dev-only feature)
+- **Blocked Logins Management** (ACL-gated via `auth.blocked_logins`, since v2.3.11 — previously dev-only)
   - List all users temporarily blocked from failed login attempts
   - View block details: reason, duration, expires at
   - Filter by search (name, email, IP address)
@@ -594,6 +607,13 @@ Backend URL prefix is configurable in `synapps/config/auth.json`:
   - **User model:** `scopeApiUsers()`, `scopeRegularUsers()`, `isApiUser()`
   - **ApiToken model:** `TYPE_PERMANENT` constant, `scopePermanent()`
   - Token management UI: generate new tokens, revoke existing, one-time plaintext display with copy
+- **Client Tokens** — gate `POST /api/auth/login` to authorised server-side callers only
+  - `ApiToken::TYPE_CLIENT` constant + `scopeClient()` — a distinct token type from the per-user permanent tokens above
+  - `ValidateClientToken` middleware (alias `api.client.token`), prepended to the login route — rejects requests missing/carrying an invalid `X-App-Token` header, and rejects requests from IPs outside the owning API User's permanent-token IP whitelist
+  - **UserService methods:** `generateClientToken()`, `getApiUserClientTokens()`
+  - Admin UI: full-width "Client Tokens" card on the API User edit form (permanent-token card moved below the main 2-column grid)
+  - Tests must send `X-App-Token` via the `makeClientToken()` test helper for any request hitting `/api/auth/login`
+  - See [API Authentication docs](docs/API_AUTHENTICATION.md) for the header/flow reference
 
 ### 9. Profile Management System
 - **Edit Profile Page** with comprehensive user profile editing
@@ -880,8 +900,11 @@ php artisan vendor:publish --tag=synapps-auth-views --force
 - **docs/INSTALLATION.md** - Detailed installation guide
 - **docs/USAGE.md** - Complete usage examples
 - **docs/API.md** - Full API reference for all components
+- **docs/API_AUTHENTICATION.md** - Token-based API auth (login/2FA/refresh/client tokens), HMAC request signing
+- **docs/BLADE_DIRECTIVES.md** - `@canAccess`, `@hasRole`, `@isDev`, etc. reference
+- **docs/EXTENSIONS.md** - Extending/overriding package behavior (e.g. LDAP)
 - **docs/QUICK_REFERENCE.md** - Quick lookup for common tasks
-- **docs/CONTRIBUTING.md** - Contributing guidelines
+- **CONTRIBUTING.md** - Contributing guidelines
 
 ## Package Structure
 

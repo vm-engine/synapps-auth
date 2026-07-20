@@ -24,8 +24,8 @@ Before installing the Synapse Authentication Module, ensure you have:
 ### Required Packages
 
 - `laravel/framework`: ^12.0
-- `livewire/livewire`: ^3.0
-- `vm-engine/synapse`: ^1.0
+- `livewire/livewire`: ^4.0 (transitive via `vm-engine/synapse`)
+- `vm-engine/synapse`: ^2.4.5
 
 ### Recommended Packages
 
@@ -35,49 +35,37 @@ Before installing the Synapse Authentication Module, ensure you have:
 
 ## Installation Methods
 
-### Method 1: Local Development
+This is a private package — it is not published on Packagist, so Composer needs to be told where to fetch it from via a `vcs`-type repository entry. Add that **before** requiring the package in either method below.
 
-For local development with the ability to modify the package:
-
-#### Step 1: Update Root composer.json
-
-Add the package VCS repository to your repositories:
+#### Step 1: Add the VCS Repository to composer.json
 
 ```json
 {
     "repositories": [
         {
             "type": "vcs",
-            "url": "https://github.com/vm-engine/synapps-auth.git"
+            "url": "ssh://git@repo.4visionmedia.com:40288/vm-engine/synapps-auth.git"
         }
     ]
 }
 ```
 
-#### Step 2: Require the Package
+### Method 1: Local Development
+
+Track the latest unreleased commits on the default branch:
 
 ```bash
-composer require vm-engine/synapps-auth @dev
+composer require vm-engine/synapps-auth:@dev
 ```
 
 The package will be installed to `vendor/vm-engine/synapps-auth`.
 
-### Method 2: Production Installation
+### Method 2: Tagged Release
 
-For production environments:
-
-```bash
-composer require vm-engine/synapps-auth
-```
-
-This assumes the package is published to Packagist or your private repository.
-
-### Method 3: Specific Version
-
-To install a specific version:
+Pin to a stable tagged version instead (recommended for production):
 
 ```bash
-composer require vm-engine/synapps-auth:^1.0
+composer require vm-engine/synapps-auth:^2.3
 ```
 
 ## Configuration

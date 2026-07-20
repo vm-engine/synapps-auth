@@ -106,33 +106,27 @@ Advanced authentication package for Laravel 12 applications built on the Synapse
 
 - PHP 8.2 or higher
 - Laravel 12.x
-- Livewire 4.x
-- vm-engine/synapse ^2.0
+- Livewire 4.x (transitive via `vm-engine/synapse`)
+- vm-engine/synapse ^2.4.5
 
 ## Installation
 
 ### Step 1: Install via Composer
 
-For development, add the VCS repository to your `composer.json`:
+This is a private package — add its VCS repository to your `composer.json` **before** requiring it, so Composer knows where to fetch it from:
 
 ```json
 {
     "repositories": [
         {
             "type": "vcs",
-            "url": "https://repo.4visionmedia.com:4000/vm-engine/synapps-auth.git"
+            "url": "ssh://git@repo.4visionmedia.com:40288/vm-engine/synapps-auth.git"
         }
     ]
 }
 ```
 
-Then install:
-
-```bash
-composer require vm-engine/synapps-auth
-```
-
-For production, install directly:
+Then require it:
 
 ```bash
 composer require vm-engine/synapps-auth

@@ -170,7 +170,7 @@ class OtpProtectionService
         try {
             $rawToken = Crypt::decryptString($encryptedToken);
         } catch (\Exception $e) {
-            Log::debug('OTP action token decryption failed', ['error' => $e->getMessage()]);
+            Log::error('OTP action token decryption failed', ['error' => $e->getMessage()]);
 
             return false;
         }
@@ -186,7 +186,7 @@ class OtpProtectionService
 
         // Validate user if provided
         if ($userId !== null && $data['user_id'] !== $userId) {
-            Log::debug('OTP action token user mismatch', [
+            Log::error('OTP action token user mismatch', [
                 'expected' => $userId,
                 'actual' => $data['user_id'],
             ]);

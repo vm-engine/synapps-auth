@@ -859,6 +859,28 @@ Remove role from user.
 $roleService->removeFromUser($user, $role);
 ```
 
+**canEdit(User $user, Role $role): bool**
+
+Check if the user can edit a role's basic data (name, slug, level, description). Dev users can always edit. Non-dev users can edit roles with a strictly higher level number than their own, and can edit (but not delete) their own assigned role's data.
+
+```php
+if ($roleService->canEdit($user, $role)) {
+    // show edit form
+}
+```
+
+**canEditPermissions(User $user, Role $role): bool**
+
+Check if the user can edit a role's permissions. Stricter than `canEdit()` — non-dev users may only edit permissions for roles with a strictly higher level number than their own; **never** their own assigned role or any role at or above their own privilege level, even though `canEdit()` allows editing their own role's basic data.
+
+```php
+if ($roleService->canEditPermissions($user, $role)) {
+    // show permissions editor / allow save
+}
+```
+
+> Both methods must be re-checked server-side in the corresponding Livewire action (`mount()`/`save()`/`deleteRole()`), not just used to conditionally hide UI — Livewire actions can be invoked directly, bypassing the rendered view.
+
 **registerModulePermissions(Role $role, string $moduleSlug, array $features): void**
 
 Register permissions for a role from module ACL structure.

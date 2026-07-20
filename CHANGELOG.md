@@ -5,6 +5,16 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.18] - 2026-07-20
+
+### Changed
+- **OTP action token failures now logged at `error` instead of `debug`** — decryption failures and user-mismatch checks in `OtpProtectionService::validateActionToken()`, and expired-OTP failures in `TwoFactorService`, are security-relevant events that were previously invisible unless `debug`-level logging was enabled in production. No sensitive data (only user IDs) is included in the log context.
+
+### Documentation
+- Documented `RoleService::canEdit()` / `canEditPermissions()` in `docs/API.md`.
+- Documented API-channel 2FA gating (`synapps.auth.two_factor.api.*`) in `docs/API_AUTHENTICATION.md`.
+- Corrected `docs/INSTALLATION.md` — dependency versions (`livewire/livewire ^4.0`, `vm-engine/synapse ^2.4.5`), VCS repository URL, and simplified the install methods (local `@dev` vs. tagged release).
+
 ## [2.3.17] - 2026-07-17
 
 ### Fixed

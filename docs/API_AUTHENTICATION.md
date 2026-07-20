@@ -833,6 +833,28 @@ sequenceDiagram
 
 ---
 
+### Configuring 2FA Gating for the API Channel
+
+The API login channel (`ApiAuthService`) gates 2FA independently of the web login channel, via two keys under `synapps.auth.two_factor.api.*` (`auth.json` → `synapps:config`):
+
+```json
+{
+    "two_factor": {
+        "api": {
+            "enabled": true,
+            "require_for_dev": true
+        }
+    }
+}
+```
+
+- **`enabled`** (default `true`) — master switch for 2FA on the API login channel. When `false`, `POST /auth/login` issues tokens directly even if the user has `two_factor_enabled` set — useful for server-to-server integrations that authenticate via other means (e.g. mutual TLS, VPN) and don't need an OTP round-trip.
+- **`require_for_dev`** (default `true`) — when `api.enabled` is `true`, forces 2FA for dev-role users on API login regardless of their personal `two_factor_enabled` setting. Falls back to `security.require_2fa_for_dev` if unset, for backward compatibility with configs written before this key existed.
+
+Set both interactively via `php artisan synauth:config` ("API Authentication" section) or `php artisan synauth:install`.
+
+---
+
 ## Token Management
 
 ### Token Types

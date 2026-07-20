@@ -487,7 +487,7 @@ class TwoFactorService
 
             // Check if OTP has expired
             if ($user->two_factor_verified_at->isPast()) {
-                Log::debug('2FA Verification Failed: OTP expired', [
+                Log::error('2FA Verification Failed: OTP expired', [
                     'user_id' => $user->id,
                     'expiry' => $user->two_factor_verified_at,
                     'now' => now(),
