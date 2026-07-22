@@ -5,6 +5,11 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.19] - 2026-07-22
+
+### Fixed
+- **Mobile-responsive backend list toolbars** — `api-user-list`, `blocked-logins-list`, `role-list`, and `user-list` header toolbars (create button + search input) now stack into a column and go full-width on small screens instead of overflowing horizontally.
+
 ## [2.3.18] - 2026-07-20
 
 ### Changed

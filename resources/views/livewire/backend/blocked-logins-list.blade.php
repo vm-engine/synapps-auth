@@ -8,7 +8,7 @@
     <!-- Main Content -->
     <div class="space-y-5 sm:space-y-6">
         <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-            <div class="flex justify-between">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div class="px-5 py-4 sm:px-6 sm:py-5">
                     <h3 class="text-base font-medium text-gray-800 dark:text-white/90">
                         {{ __('synauth::blocked_logins.title') }}
@@ -17,8 +17,8 @@
                         {{ __('synauth::blocked_logins.subtitle') }}
                     </p>
                 </div>
-                <div class="my-auto flex gap-3 px-5">
-                    <div class="input-group">
+                <div class="flex flex-col gap-3 px-5 pb-4 sm:my-auto sm:flex-row sm:items-center sm:pb-0">
+                    <div class="input-group w-full sm:w-auto">
                         <button
                             class="input-group-item right btn"
                             type="button"
@@ -28,7 +28,7 @@
                             <span class="fa-solid fa-filter"></span>
                         </button>
                         <input
-                            class="form-input p-2"
+                            class="form-input w-full p-2"
                             id="search"
                             name="search"
                             type="text"
