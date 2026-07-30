@@ -36,7 +36,11 @@
       "Bash(../../vendor/bin/pest:*)",
       "Bash(cd D:DataWorksInternalClient Areacodesmember4vm)",
       "Bash(vendor/bin/phpstan analyse:*)",
-      "Bash(vendor/bin/pint:*)"
+      "Bash(vendor/bin/pint:*)",
+      "Bash(rtk git *)",
+      "Bash(git checkout *)",
+      "Bash(rtk grep *)",
+      "Bash(echo \"exit: $?\")"
     ]
   },
   "enableAllProjectMcpServers": true,

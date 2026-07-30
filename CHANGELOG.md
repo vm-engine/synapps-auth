@@ -5,6 +5,13 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.20] - 2026-07-30
+
+### Added
+- **Configurable stronger password validation** — new `StrongPasswordRule` replaces the inline `Illuminate\Validation\Rules\Password` usage in `Register`, `UserForm` (backend), and `Security` (profile password change). Base complexity (min 8, mixed case, numbers, symbols) is always enforced; when `synapps.auth.password.stronger_validation` is enabled, passwords are also rejected if they contain a word (4+ chars) derived from configured user fields (`password.check_fields`, default `name`, `email`, `username` — checked against the request payload, falling back to the authenticated user) or a commonly used/generic word (`password.common_words`, with a built-in default list).
+- `synauth:install` and `synauth:config` now prompt for the new "Password Settings" section (stronger validation toggle, check fields, common words list).
+- New validation strings under `password.contains_field` / `password.contains_common_word` in `lang/en/validation.php` and `lang/id/validation.php`.
+
 ## [2.3.19] - 2026-07-22
 
 ### Fixed

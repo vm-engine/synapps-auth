@@ -11,4 +11,9 @@ return [
         'max_length' => ':attribute tidak boleh melebihi :max karakter.',
         'pattern' => ':attribute hanya boleh mengandung huruf, angka, garis bawah, dan tanda hubung.',
     ],
+
+    'password' => [
+        'contains_field' => ':attribute tidak boleh mengandung nama, email, atau username Anda.',
+        'contains_common_word' => ':attribute terlalu umum. Silakan pilih kata sandi yang lebih kuat.',
+    ],
 ];

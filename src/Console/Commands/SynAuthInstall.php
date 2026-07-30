@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\File;
 use VmEngine\SynAuth\Database\Seeders\SynAuthSeeder;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Rules\StrongPasswordRule;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\password;
@@ -275,6 +276,39 @@ class SynAuthInstall extends Command
         );
 
         $this->newLine();
+        $this->components->info('Password Settings');
+        $this->newLine();
+
+        $strongerValidation = confirm(
+            label: 'Enable stronger password validation?',
+            default: false,
+            hint: 'Rejects passwords containing the user\'s own field values or commonly used words',
+        );
+
+        if ($strongerValidation) {
+            $checkFields = array_values(array_filter(array_map(
+                'trim',
+                explode(',', text(
+                    label: 'Fields to check the password against (comma-separated)',
+                    default: 'name, email, username',
+                    hint: 'Password may not contain a word (4+ chars) from any of these user fields',
+                )),
+            )));
+
+            $commonWords = array_values(array_filter(array_map(
+                'trim',
+                explode(',', text(
+                    label: 'Commonly used words to block (comma-separated)',
+                    default: implode(', ', StrongPasswordRule::DEFAULT_COMMON_WORDS),
+                    hint: 'Password may not contain any of these words (4+ chars)',
+                )),
+            )));
+        } else {
+            $checkFields = ['name', 'email', 'username'];
+            $commonWords = StrongPasswordRule::DEFAULT_COMMON_WORDS;
+        }
+
+        $this->newLine();
         $this->components->info('Session Settings');
         $this->newLine();
 
@@ -449,6 +483,11 @@ class SynAuthInstall extends Command
                 'max_login_attempts' => $loginAttempts,
                 'block_duration_minutes' => $blockDuration,
                 'require_2fa_for_dev' => $devOtp,
+            ],
+            'password' => [
+                'stronger_validation' => $strongerValidation,
+                'check_fields' => $checkFields,
+                'common_words' => $commonWords,
             ],
             'session' => [
                 'lifetime' => $sessionLifetime,

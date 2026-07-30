@@ -6,10 +6,10 @@ namespace VmEngine\SynAuth\Livewire\Profile;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
 use VmEngine\SynAuth\Facades\SynAuth;
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Rules\StrongPasswordRule;
 use VmEngine\SynAuth\Services\TwoFactorService;
 use VmEngine\SynAuth\Services\UserService;
 use VmEngine\SynAuth\Traits\ResolvesPageLayout;
@@ -102,10 +102,7 @@ class Security extends Component
                 'required',
                 'string',
                 'confirmed',
-                Password::min(8)
-                    ->mixedCase()
-                    ->numbers()
-                    ->symbols(),
+                new StrongPasswordRule,
             ],
             'passwordOtp' => ['required', 'digits:6'],
         ]);

@@ -6,12 +6,12 @@ namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Exception;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
 use VmEngine\SynAuth\Facades\SynAuthExtension;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Rules\StrongPasswordRule;
 use VmEngine\SynAuth\Rules\UsernameRule;
 use VmEngine\SynAuth\Services\UserService;
 use VmEngine\SynAuth\Traits\HasExtensibleProperties;
@@ -94,10 +94,7 @@ class UserForm extends Component
             $rules['password'] = [
                 'required',
                 'confirmed',
-                Password::min(8)
-                    ->mixedCase()
-                    ->numbers()
-                    ->symbols(),
+                new StrongPasswordRule,
             ];
         } else {
             // $rules['password'] = [

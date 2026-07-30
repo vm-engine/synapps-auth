@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
+use VmEngine\SynAuth\Rules\StrongPasswordRule;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\text;
@@ -277,6 +278,39 @@ class SynAuthConfig extends Command
         );
 
         $this->newLine();
+        $this->components->info('Password Settings');
+        $this->newLine();
+
+        $config['password']['stronger_validation'] = confirm(
+            label: 'Enable stronger password validation?',
+            default: $config['password']['stronger_validation'] ?? false,
+            hint: 'Rejects passwords containing the user\'s own field values or commonly used words',
+        );
+
+        if ($config['password']['stronger_validation']) {
+            $config['password']['check_fields'] = array_values(array_filter(array_map(
+                'trim',
+                explode(',', text(
+                    label: 'Fields to check the password against (comma-separated)',
+                    default: implode(', ', $config['password']['check_fields'] ?? ['name', 'email', 'username']),
+                    hint: 'Password may not contain a word (4+ chars) from any of these user fields',
+                )),
+            )));
+
+            $config['password']['common_words'] = array_values(array_filter(array_map(
+                'trim',
+                explode(',', text(
+                    label: 'Commonly used words to block (comma-separated)',
+                    default: implode(', ', $config['password']['common_words'] ?? StrongPasswordRule::DEFAULT_COMMON_WORDS),
+                    hint: 'Password may not contain any of these words (4+ chars)',
+                )),
+            )));
+        } else {
+            $config['password']['check_fields'] ??= ['name', 'email', 'username'];
+            $config['password']['common_words'] ??= StrongPasswordRule::DEFAULT_COMMON_WORDS;
+        }
+
+        $this->newLine();
         $this->components->info('Session Settings');
         $this->newLine();
 
@@ -413,6 +447,11 @@ class SynAuthConfig extends Command
                 'block_duration_minutes' => 30,
                 'require_2fa_for_dev' => true,
                 'otp_expiry_minutes' => 10,
+            ],
+            'password' => [
+                'stronger_validation' => false,
+                'check_fields' => ['name', 'email', 'username'],
+                'common_words' => StrongPasswordRule::DEFAULT_COMMON_WORDS,
             ],
             'session' => [
                 'lifetime' => 120,
