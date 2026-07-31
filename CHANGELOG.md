@@ -5,6 +5,12 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.21] - 2026-07-31
+
+### Fixed
+- **`synauth:install` printed the wrong follow-up command** — "Next steps" told users to run `php artisan synapse:discover`, but the real command is `synapps:discover`. Corrected in `SynAuthInstall.php` and propagated across `README.md`, `CLAUDE.md`, `UPGRADE.md`, `docs/INSTALLATION.md`, `docs/QUICK_REFERENCE.md`.
+- **API test suite's `makeClientToken()` helper silently never loaded when tests ran through a consuming project** — the helper lived in `tests/Pest.php`, but Pest only auto-loads a path-repo package's own `Pest.php` when its tests are run from within that package directory directly, not when included via the consuming project's root Pest runner (and Composer doesn't load a dependency's `autoload-dev` either). All 5 `Feature/Api/*Test.php` files that called `POST /api/auth/login` failed with `Call to undefined function makeClientToken()` whenever run the documented way (`./vendor/bin/pest vendor/vm-engine/synapps-auth/tests`). Moved the helper to `src/Testing/ApiTestHelpers::makeClientToken()` (regular PSR-4 autoload, always available to consumers) and updated the 5 affected tests to call it directly; `tests/Pest.php` removed as it served no other purpose.
+
 ## [2.3.20] - 2026-07-30
 
 ### Added

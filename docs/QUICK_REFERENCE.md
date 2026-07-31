@@ -7,7 +7,7 @@ Quick reference for common tasks in the Synapse Authentication Module.
 ```bash
 composer require vm-engine/synapps-auth
 php artisan synauth:install
-php artisan synapse:discover
+php artisan synapps:discover
 php artisan config:cache  # Compile ACL from all modules
 ```
 
@@ -480,7 +480,7 @@ config('synapps.auth.features.two_factor'); // true/false
 php artisan synauth:install
 
 # Discover modules
-php artisan synapse:discover
+php artisan synapps:discover
 
 # Compile configuration (includes ACL)
 php artisan config:cache
@@ -617,7 +617,7 @@ php artisan tinker
 
 ```bash
 php artisan route:clear
-php artisan synapse:discover
+php artisan synapps:discover
 php artisan route:cache
 ```
 

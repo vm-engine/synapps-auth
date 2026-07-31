@@ -10,6 +10,7 @@ use VmEngine\SynAuth\Models\ApiDevice;
 use VmEngine\SynAuth\Models\ApiToken;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Testing\ApiTestHelpers;
 
 uses(RefreshDatabase::class);
 
@@ -28,7 +29,7 @@ beforeEach(function () {
     ]);
     $this->user->roles()->attach($this->userRole);
 
-    $this->clientToken = makeClientToken();
+    $this->clientToken = ApiTestHelpers::makeClientToken();
 
     // Login to get access token
     $loginResponse = $this->postJson('/api/auth/login', [

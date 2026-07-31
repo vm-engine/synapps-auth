@@ -41,7 +41,7 @@ In practice (see below), some MINOR/PATCH releases have shipped changes that are
 
 4. **Run Discovery**
    ```bash
-   php artisan synapse:discover
+   php artisan synapps:discover
    ```
 
 5. **Test Your Application**

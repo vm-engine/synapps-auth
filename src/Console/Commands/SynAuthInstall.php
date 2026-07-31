@@ -522,7 +522,7 @@ class SynAuthInstall extends Command
         $this->newLine();
 
         $this->components->info('Next steps:');
-        $this->line('  • Run: php artisan synapse:discover');
+        $this->line('  • Run: php artisan synapps:discover');
         if ($devUsername !== '' && $devEmail !== '') {
             $this->line('  • Dev user: '.$devEmail);
         }

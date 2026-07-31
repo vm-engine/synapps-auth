@@ -12,6 +12,7 @@ use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\RolePermission;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Notifications\SendOtpCode;
+use VmEngine\SynAuth\Testing\ApiTestHelpers;
 
 uses(RefreshDatabase::class);
 
@@ -69,7 +70,7 @@ beforeEach(function () {
     ]);
     $this->devUser->roles()->attach($this->devRole);
 
-    $this->clientToken = makeClientToken();
+    $this->clientToken = ApiTestHelpers::makeClientToken();
 
     // Create test routes
     Route::middleware(['api', 'auth:sanctum', 'api.auth', 'api.permission:blog.posts.create'])

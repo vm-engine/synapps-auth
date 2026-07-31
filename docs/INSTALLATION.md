@@ -229,7 +229,7 @@ Views will be published to `resources/views/vendor/synapps-auth/`.
 Register the module with Synapse:
 
 ```bash
-php artisan synapse:discover
+php artisan synapps:discover
 ```
 
 This updates `config/synapse.php` and `config/synapps.php`.
@@ -436,7 +436,7 @@ php artisan view:clear
 
 ```bash
 php artisan route:clear
-php artisan synapse:discover
+php artisan synapps:discover
 php artisan route:cache
 ```
 

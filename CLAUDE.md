@@ -49,7 +49,7 @@ composer require vm-engine/synapps-auth @dev
 php artisan synauth:install
 
 # Discover modules
-php artisan synapse:discover
+php artisan synapps:discover
 
 # Run migrations (if not done by installer)
 php artisan migrate
@@ -90,7 +90,7 @@ php artisan route:clear
 php artisan view:clear
 
 # After making changes to modules
-php artisan synapse:discover
+php artisan synapps:discover
 ```
 
 ## Architecture Overview
@@ -870,7 +870,7 @@ Send notifications for:
 ### Routes Not Working
 ```bash
 php artisan route:clear
-php artisan synapse:discover
+php artisan synapps:discover
 ```
 
 ### Permissions Always Return False

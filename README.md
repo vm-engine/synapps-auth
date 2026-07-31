@@ -189,7 +189,7 @@ This interactive command will:
 ### Step 3: Discover Modules
 
 ```bash
-php artisan synapse:discover
+php artisan synapps:discover
 ```
 
 ### Step 4: Compile Configuration (includes ACL)
