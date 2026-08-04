@@ -5,6 +5,11 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.22] - 2026-08-04
+
+### Fixed
+- **`UserList::actorHighestRole()` returned `null` for dev-role actors** instead of the actual `dev` `Role` record, leaving a latent null-dereference risk in any future caller that doesn't special-case `isDev()` first. Now resolves the `dev` role from the database. Also hardened the existing role-level filter in `render()` with the null-safe operator.
+
 ## [2.3.21] - 2026-07-31
 
 ### Fixed
