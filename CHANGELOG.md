@@ -5,6 +5,18 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.23] - 2026-08-04
+
+### Added
+- **"Failed Login Attempts" admin page** — new read-only backend page (`/admin/login-attempts`, ACL `auth.login_attempts`) listing failed `login_attempts` rows with search (email/IP), user filter, reason filter, and date range, positioned in the nav directly above "Blocked List". Implementation: `Livewire\Backend\LoginAttemptsList` + `Services\LoginAttemptService`.
+- **`LoginFailureReason` enum** (`Enums\LoginFailureReason`, contract `Contracts\LoginFailureReasonEnum`) replaces raw `failure_reason` strings with labeled/colored cases for the core reasons (`user_not_found`, `invalid_password`, `account_banned`, `account_blocked`, `account_inactive`, `invalid_2fa_code`, `account_blocked_after_max_attempts`).
+- **`FailureReasonResolver` service** resolves a raw `failure_reason` value to a label/color using whichever enum class is configured, falling back to a headline-cased label for unmapped/legacy values instead of erroring.
+- New `synapps.auth.login_failure_reason_enum` config option (default `Enums\LoginFailureReason::class`) — lets consuming modules (e.g. an LDAP integration with its own failure reasons) point this at their own enum implementing `LoginFailureReasonEnum` instead. `synauth:install` and `synauth:config` now prompt for it, validating the class exists and implements the contract.
+- `lang/{en,id}/login_attempts.php` translations for the new page and reason labels; `menu.php` entries for the nav item.
+
+### Fixed
+- **`LoginAttempt` model was missing a `newFactory()` override** — `LoginAttempt::factory()` failed with a class-not-found error because Laravel's default factory-name guessing doesn't handle package models outside the `App\` namespace. Added `newFactory()` mirroring the existing `User` model pattern.
+
 ## [2.3.22] - 2026-08-04
 
 ### Fixed
