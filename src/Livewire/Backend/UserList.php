@@ -143,7 +143,8 @@ class UserList extends Component
         if (! $this->actorHighestRoleResolved) {
             /** @var User $actor */
             $actor = Auth::user();
-            $this->actorHighestRole = $actor->isDev() ? null : $actor->highestRole();
+            $this->actorHighestRole = $actor->isDev()
+                ? Role::query()->where('slug', 'dev')->first() : $actor->highestRole();
             $this->actorHighestRoleResolved = true;
         }
 
@@ -521,7 +522,7 @@ class UserList extends Component
             ->when(
                 ! $actor->isDev() && $actorHighestRole,
                 fn ($collection) => $collection->filter(
-                    fn ($role) => $role->level >= $actorHighestRole->level
+                    fn ($role) => $role->level >= $actorHighestRole?->level
                 )->values()
             );
 
