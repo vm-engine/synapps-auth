@@ -1,0 +1,260 @@
+<div x-data="{
+    pageName: '{{ __('synauth::login_attempts.title') }}',
+    isHome: false,
+    filtersExpanded: false,
+}">
+    @include('synapps::components.layouts.partials.breadcrumbs')
+
+    <!-- Filters Section -->
+    <div class="card mb-6">
+        <div
+            class="card-header cursor-pointer"
+            @click="filtersExpanded = !filtersExpanded"
+        >
+            <div class="flex items-center justify-between w-full">
+                <h3 class="card-title">
+                    <span class="fa-solid fa-filter mr-2"></span>
+                    {{ __('synauth::login_attempts.filters.title') }}
+                </h3>
+                <button
+                    class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                    type="button"
+                >
+                    <span
+                        class="fa-solid fa-chevron-down transition-transform duration-200"
+                        :class="{ 'rotate-180': filtersExpanded }"
+                    ></span>
+                </button>
+            </div>
+        </div>
+        <div
+            x-show="filtersExpanded"
+            x-collapse
+        >
+            <div class="card-body">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Search -->
+                    <div class="form-box">
+                        <label for="search">{{ __('synauth::login_attempts.filters.search') }}</label>
+                        <div class="input-group">
+                            <input
+                                class="form-input"
+                                id="search"
+                                name="search"
+                                type="text"
+                                placeholder="{{ __('synauth::login_attempts.filters.search_placeholder') }}"
+                                wire:model.live.debounce.300ms="search"
+                            >
+                            @if ($search)
+                                <button
+                                    class="input-group-item right"
+                                    type="button"
+                                    wire:click="$set('search', '')"
+                                >
+                                    <span class="fa-solid fa-times text-gray-400"></span>
+                                </button>
+                            @endif
+                        </div>
+                    </div>
+
+                    <!-- User Filter (Select2) -->
+                    <div class="form-box">
+                        <label for="filterUser">{{ __('synauth::login_attempts.filters.user') }}</label>
+                        <x-synapse-adv-select
+                            wire-model="filterUser"
+                            search-method="searchUser"
+                            placeholder="{{ __('synauth::login_attempts.filters.search_user') }}"
+                        />
+                    </div>
+
+                    <!-- Reason Filter -->
+                    <div class="form-box">
+                        <label for="filterReason">{{ __('synauth::login_attempts.filters.reason') }}</label>
+                        <x-synapse-select
+                            id="filterReason"
+                            name="filterReason"
+                            wire:model.live="filterReason"
+                            :options="['' => __('synauth::login_attempts.filters.all_reasons')] +
+                                collect($this->reasonOptions)->pluck('label', 'value')->toArray()"
+                        ></x-synapse-select>
+                    </div>
+
+                    <!-- Date From (Flatpickr) -->
+                    <div class="form-box">
+                        <label for="dateFrom">{{ __('synauth::login_attempts.filters.date_from') }}</label>
+                        <x-synapse-datepicker
+                            id="dateFrom"
+                            name="dateFrom"
+                            wire:model.live="dateFrom"
+                            placeholder="{{ __('synauth::login_attempts.filters.select_date') }}"
+                        />
+                    </div>
+
+                    <!-- Date To (Flatpickr) -->
+                    <div class="form-box">
+                        <label for="dateTo">{{ __('synauth::login_attempts.filters.date_to') }}</label>
+                        <x-synapse-datepicker
+                            id="dateTo"
+                            name="dateTo"
+                            wire:model.live="dateTo"
+                            placeholder="{{ __('synauth::login_attempts.filters.select_date') }}"
+                        />
+                    </div>
+                </div>
+
+                <!-- Filter Actions -->
+                <div class="flex items-center gap-3 mt-4">
+                    <button
+                        class="btn"
+                        type="button"
+                        wire:click="clearFilters"
+                    >
+                        <span class="fa-solid fa-filter-circle-xmark mr-1"></span>
+                        {{ __('synauth::login_attempts.filters.clear') }}
+                    </button>
+
+                    <div class="text-sm text-gray-600 dark:text-gray-400 ml-auto">
+                        {{ __('synauth::login_attempts.showing_results', ['count' => $this->attempts->total()]) }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Attempts Table -->
+    <div class="card">
+        <div class="card-body">
+            <div class="max-w-full overflow-x-auto">
+                <table
+                    class="min-w-full datatable"
+                    width="100%"
+                    cellspacing="0"
+                >
+                    <thead>
+                        <tr>
+                            <th
+                                class="cursor-pointer"
+                                wire:click="sortBy('email')"
+                            >
+                                <p class="flex items-center gap-1">
+                                    {{ __('synauth::login_attempts.table.user') }}
+                                    @if ($sortField === 'email')
+                                        <span
+                                            class="fa-solid fa-sort-{{ $sortDirection === 'asc' ? 'up' : 'down' }} text-xs"
+                                        ></span>
+                                    @endif
+                                </p>
+                            </th>
+                            <th>
+                                <p>{{ __('synauth::login_attempts.table.ip_address') }}</p>
+                            </th>
+                            <th>
+                                <p>{{ __('synauth::login_attempts.table.user_agent') }}</p>
+                            </th>
+                            <th>
+                                <p>{{ __('synauth::login_attempts.table.reason') }}</p>
+                            </th>
+                            <th
+                                class="cursor-pointer"
+                                wire:click="sortBy('attempted_at')"
+                            >
+                                <p class="flex items-center gap-1">
+                                    {{ __('synauth::login_attempts.table.attempted_at') }}
+                                    @if ($sortField === 'attempted_at')
+                                        <span
+                                            class="fa-solid fa-sort-{{ $sortDirection === 'asc' ? 'up' : 'down' }} text-xs"
+                                        ></span>
+                                    @endif
+                                </p>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($this->attempts as $attempt)
+                            <tr wire:key="login-attempt-{{ $attempt->id }}">
+                                <td>
+                                    <div>
+                                        <p class="font-medium">{{ $attempt->user->name ?? $attempt->email }}</p>
+                                        @if ($attempt->user)
+                                            <p class="text-xs text-gray-500 dark:text-gray-400">
+                                                {{ $attempt->email }}</p>
+                                        @endif
+                                    </div>
+                                </td>
+                                <td>
+                                    <p class="font-mono text-xs text-gray-600 dark:text-gray-400">
+                                        {{ $attempt->ip_address ?? '-' }}
+                                    </p>
+                                </td>
+                                <td>
+                                    <p
+                                        class="text-xs text-gray-600 dark:text-gray-400"
+                                        title="{{ $attempt->user_agent }}"
+                                    >
+                                        {{ Str::limit($attempt->user_agent ?? '-', 40) }}
+                                    </p>
+                                </td>
+                                <td>
+                                    @php $reason = $this->reasonBadge($attempt->failure_reason); @endphp
+                                    <span
+                                        class="inline-flex rounded-full px-3 py-1 text-xs font-medium
+                                        bg-{{ $reason['color'] }}-100 text-{{ $reason['color'] }}-700
+                                        dark:bg-{{ $reason['color'] }}-900/30 dark:text-{{ $reason['color'] }}-300"
+                                    >
+                                        {{ $reason['label'] }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <p class="text-sm">{{ $attempt->attempted_at->format('Y-m-d') }}</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                                        {{ $attempt->attempted_at->format('H:i:s') }}</p>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td
+                                    class="text-center py-8 text-gray-500 dark:text-gray-400"
+                                    colspan="5"
+                                >
+                                    @if ($search || $filterUser || $filterReason)
+                                        <span class="fa-solid fa-filter-circle-xmark text-4xl mb-3 block"></span>
+                                        {{ __('synauth::login_attempts.no_results') }}
+                                    @else
+                                        <span class="fa-solid fa-triangle-exclamation text-4xl mb-3 block"></span>
+                                        {{ __('synauth::login_attempts.no_attempts') }}
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination with Per Page Selector -->
+            @if ($this->attempts->hasPages() || $this->attempts->total() > 10)
+                <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <!-- Per Page Selector -->
+                    <div class="flex items-center gap-2">
+                        <select
+                            class="shadow-theme-sm rounded-sm p-1"
+                            id="perPage"
+                            name="perPage"
+                            wire:model.live="perPage"
+                        >
+                            <option value="10">10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                            <option value="200">200</option>
+                        </select>
+                    </div>
+
+                    <!-- Pagination Links -->
+                    <div class="flex-1 grow pagination-container">
+                        {{ $this->attempts->links() }}
+                    </div>
+                </div>
+            @endif
+        </div>
+    </div>
+</div>

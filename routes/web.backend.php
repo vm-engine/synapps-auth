@@ -8,6 +8,7 @@ use VmEngine\SynAuth\Livewire\Backend\ActivityLogViewer;
 use VmEngine\SynAuth\Livewire\Backend\ApiUserForm;
 use VmEngine\SynAuth\Livewire\Backend\ApiUserList;
 use VmEngine\SynAuth\Livewire\Backend\BlockedLoginsList;
+use VmEngine\SynAuth\Livewire\Backend\LoginAttemptsList;
 use VmEngine\SynAuth\Livewire\Backend\RoleCreate;
 use VmEngine\SynAuth\Livewire\Backend\RoleEdit;
 use VmEngine\SynAuth\Livewire\Backend\RoleList;
@@ -62,6 +63,11 @@ Route::group([], function () {
     Route::get('/activity-log/search-users', [ActivityLogViewer::class, 'searchUser'])
         ->name('activity_log.search_users')
         ->middleware('can-access:auth.activity_log.read');
+
+    // Login Attempts (View Only)
+    Route::livewire('/login-attempts', LoginAttemptsList::class)
+        ->name('login_attempts.index')
+        ->middleware('can-access:auth.login_attempts.read');
 
     // Blocked Logins Management (Dev only)
     Route::livewire('/blocked-logins', BlockedLoginsList::class)

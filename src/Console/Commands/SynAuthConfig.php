@@ -6,6 +6,8 @@ namespace VmEngine\SynAuth\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
+use VmEngine\SynAuth\Contracts\LoginFailureReasonEnum;
+use VmEngine\SynAuth\Enums\LoginFailureReason;
 use VmEngine\SynAuth\Rules\StrongPasswordRule;
 
 use function Laravel\Prompts\confirm;
@@ -278,6 +280,20 @@ class SynAuthConfig extends Command
         );
 
         $this->newLine();
+        $this->components->info('Login Failure Reasons');
+        $this->newLine();
+
+        $config['login_failure_reason_enum'] = text(
+            label: 'Login failure reason enum class (FQCN)',
+            default: $config['login_failure_reason_enum'] ?? LoginFailureReason::class,
+            hint: 'Resolves login_attempts.failure_reason values to labels/colors. Point this at another '
+                .'module\'s enum (e.g. the LDAP module\'s) if it defines additional reasons.',
+            validate: fn ($value) => (enum_exists($value) && is_subclass_of($value, LoginFailureReasonEnum::class))
+                ? null
+                : 'Class must exist and implement VmEngine\SynAuth\Contracts\LoginFailureReasonEnum.',
+        );
+
+        $this->newLine();
         $this->components->info('Password Settings');
         $this->newLine();
 
@@ -448,6 +464,7 @@ class SynAuthConfig extends Command
                 'require_2fa_for_dev' => true,
                 'otp_expiry_minutes' => 10,
             ],
+            'login_failure_reason_enum' => LoginFailureReason::class,
             'password' => [
                 'stronger_validation' => false,
                 'check_fields' => ['name', 'email', 'username'],

@@ -6,7 +6,9 @@ namespace VmEngine\SynAuth\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
+use VmEngine\SynAuth\Contracts\LoginFailureReasonEnum;
 use VmEngine\SynAuth\Database\Seeders\SynAuthSeeder;
+use VmEngine\SynAuth\Enums\LoginFailureReason;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Rules\StrongPasswordRule;
@@ -276,6 +278,20 @@ class SynAuthInstall extends Command
         );
 
         $this->newLine();
+        $this->components->info('Login Failure Reasons');
+        $this->newLine();
+
+        $loginFailureReasonEnum = text(
+            label: 'Login failure reason enum class (FQCN)',
+            default: LoginFailureReason::class,
+            hint: 'Resolves login_attempts.failure_reason values to labels/colors. Point this at another '
+                .'module\'s enum (e.g. the LDAP module\'s) if it defines additional reasons.',
+            validate: fn ($value) => (enum_exists($value) && is_subclass_of($value, LoginFailureReasonEnum::class))
+                ? null
+                : 'Class must exist and implement VmEngine\SynAuth\Contracts\LoginFailureReasonEnum.',
+        );
+
+        $this->newLine();
         $this->components->info('Password Settings');
         $this->newLine();
 
@@ -484,6 +500,7 @@ class SynAuthInstall extends Command
                 'block_duration_minutes' => $blockDuration,
                 'require_2fa_for_dev' => $devOtp,
             ],
+            'login_failure_reason_enum' => $loginFailureReasonEnum,
             'password' => [
                 'stronger_validation' => $strongerValidation,
                 'check_fields' => $checkFields,

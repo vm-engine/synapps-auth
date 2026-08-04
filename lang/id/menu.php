@@ -24,6 +24,7 @@ return [
         'api_users' => 'Pengguna API',
         'roles' => 'Peran',
         'activity_log' => 'Log Aktivitas',
+        'login_attempts' => 'Percobaan Login Gagal',
         'blocked_logins' => 'Login Terblokir',
         'settings' => 'Pengaturan',
     ],

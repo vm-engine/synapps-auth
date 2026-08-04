@@ -24,6 +24,7 @@ return [
         'api_users' => 'API Users',
         'roles' => 'Roles',
         'activity_log' => 'Activity Log',
+        'login_attempts' => 'Failed Login Attempts',
         'blocked_logins' => 'Blocked Logins',
         'settings' => 'Settings',
     ],
