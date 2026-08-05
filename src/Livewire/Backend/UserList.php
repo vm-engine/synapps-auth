@@ -507,24 +507,8 @@ class UserList extends Component
 
     public function render(UserService $userService)
     {
-        // Cache roles as plain array to avoid Eloquent serialization issues
-        // with the database cache driver (unserialize can fail before autoloading)
-        $rolesArray = cache()->remember('auth.roles.list', 3600, function () {
-            return Role::orderBy('level', 'asc')
-                ->get()
-                ->map(fn (Role $r) => ['id' => $r->id, 'name' => $r->name, 'level' => $r->level])
-                ->all();
-        });
         $actor = Auth::user();
-        $actorHighestRole = $this->actorHighestRole();
-        $roles = collect($rolesArray)
-            ->map(fn (array $r) => (object) $r)
-            ->when(
-                ! $actor->isDev() && $actorHighestRole,
-                fn ($collection) => $collection->filter(
-                    fn ($role) => $role->level >= $actorHighestRole?->level
-                )->values()
-            );
+        $roles = $userService->getFilterableRoles($actor);
 
         $statusOptions = [
             'all' => __('synauth::users.filters.all'),

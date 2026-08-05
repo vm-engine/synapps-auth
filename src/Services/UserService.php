@@ -1128,4 +1128,26 @@ class UserService
 
         return true;
     }
+
+    /**
+     * Get roles for filter dropdown, filtered by actor's privilege level.
+     * Non-dev users only see roles at their level or lower privilege (higher level number).
+     *
+     * @return \Illuminate\Support\Collection
+     */
+    public function getFilterableRoles(User $actor)
+    {
+        $query = Role::orderBy('level', 'asc');
+
+        // Non-dev actors: only show roles at their level or lower privilege
+        if (! $actor->isDev()) {
+            $actorHighestRole = $actor->highestRole();
+            if ($actorHighestRole) {
+                $query->where('level', '>=', $actorHighestRole->level);
+            }
+        }
+
+        return $query->get()
+            ->map(fn (Role $r) => (object) ['id' => $r->id, 'name' => $r->name, 'level' => $r->level]);
+    }
 }

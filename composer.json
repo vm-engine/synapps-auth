@@ -47,6 +47,9 @@
         }
     },
     "extra": {
+        "branch-alias": {
+            "dev-master": "2.3.x-dev"
+        },
         "laravel": {
             "providers": [
                 "VmEngine\\SynAuth\\SynAuthServiceProvider"
