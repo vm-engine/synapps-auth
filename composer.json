@@ -1,6 +1,6 @@
 {
     "name": "vm-engine/synapps-auth",
-    "description": "Advanced authentication package for Laravel 12 applications built on the Synapse modular architecture. Provides comprehensive authentication, authorization, 2FA, ACL, and role-based permission management.",
+    "description": "Advanced authentication package for Laravel 12/13 applications built on the Synapse modular architecture. Provides comprehensive authentication, authorization, 2FA, ACL, and role-based permission management.",
     "type": "synapse-module",
     "keywords": [
         "laravel",
@@ -23,7 +23,7 @@
     ],
     "require": {
         "laravel/sanctum": "^4.0",
-        "vm-engine/synapse": "^2.4.5"
+        "vm-engine/synapse": "^2.4.5|@dev"
     },
     "require-dev": {
         "larastan/larastan": "^3.8",

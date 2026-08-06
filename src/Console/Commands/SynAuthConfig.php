@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
+use VmEngine\SynAuth\Console\Commands\Concerns\RegistersCspDomains;
 use VmEngine\SynAuth\Contracts\LoginFailureReasonEnum;
 use VmEngine\SynAuth\Enums\LoginFailureReason;
 use VmEngine\SynAuth\Rules\StrongPasswordRule;
@@ -15,6 +16,8 @@ use function Laravel\Prompts\text;
 
 class SynAuthConfig extends Command
 {
+    use RegistersCspDomains;
+
     /**
      * The name and signature of the console command.
      *
@@ -64,6 +67,8 @@ class SynAuthConfig extends Command
             $this->components->info('Updating configuration with defaults (no prompts)...');
             $this->saveConfig($config);
             $this->components->success('✓ Configuration updated successfully!');
+
+            $this->call('synapps:config');
 
             return 0;
         }
@@ -500,5 +505,7 @@ class SynAuthConfig extends Command
         $configFile = synapps_path('config/auth.json');
         File::put($configFile, json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
         $this->components->info('Configuration saved to: '.$configFile);
+
+        $this->ensureCspDomains();
     }
 }

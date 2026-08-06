@@ -5,6 +5,14 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.25] - 2026-08-06
+
+### Added
+- **`synauth:install`/`synauth:config` now register this package's required CSP domains** — new `RegistersCspDomains` trait idempotently adds the reCAPTCHA widget/verification domains (`script_src`, `frame_src`) and the default avatar generator domain (`img_src`) to the `csp` block of `synapps/config/apps.json`, so the reCAPTCHA login widget and `User::defaultAvatarUrl()` aren't blocked by `vm-engine/synapse`'s `SecureHeaders` CSP once it starts enforcing `frame_src`/`img_src` from config. Both commands now also chain `synapps:config` afterward so the change takes effect immediately.
+
+### Changed
+- **`vm-engine/synapse` constraint relaxed to `^2.4.5|@dev`** to allow local path-repo development against the in-progress synapse package.
+
 ## [2.3.24] - 2026-08-05
 
 ### Changed

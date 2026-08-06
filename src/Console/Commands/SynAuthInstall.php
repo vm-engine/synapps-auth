@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
+use VmEngine\SynAuth\Console\Commands\Concerns\RegistersCspDomains;
 use VmEngine\SynAuth\Contracts\LoginFailureReasonEnum;
 use VmEngine\SynAuth\Database\Seeders\SynAuthSeeder;
 use VmEngine\SynAuth\Enums\LoginFailureReason;
@@ -19,6 +20,8 @@ use function Laravel\Prompts\text;
 
 class SynAuthInstall extends Command
 {
+    use RegistersCspDomains;
+
     /**
      * The name and signature of the console command.
      *
@@ -533,6 +536,10 @@ class SynAuthInstall extends Command
 
         $this->newLine();
         $this->components->info('Configuration saved to: '.$configFile);
+
+        $this->ensureCspDomains();
+
+        $this->call('synapps:config');
 
         $this->newLine();
         $this->components->success('✓ Synapse Authentication installed successfully!');
