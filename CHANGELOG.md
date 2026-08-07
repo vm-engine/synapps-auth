@@ -5,6 +5,11 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Sort-field injection in backend list components** — `ActivityLogViewer`, `ApiUserList`, `BlockedLoginsList`, `LoginAttemptsList`, and `UserList` accepted arbitrary `sortField` values (bound via Livewire's public property mutation) and passed them straight into `orderBy()`, allowing a crafted `sortField` to reference non-existent/sensitive columns or break the query. All five now use `vm-engine/synapse`'s `WithSortablePagination` trait, which validates `sortField`/`sortDirection` against an explicit per-component allow-list before querying, falling back to `id`/`desc` for anything unrecognized.
+
 ## [2.3.25] - 2026-08-06
 
 ### Added

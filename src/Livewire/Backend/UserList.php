@@ -13,6 +13,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
 use VmEngine\Synapse\Traits\RemembersQueryParams;
+use VmEngine\Synapse\Traits\WithSortablePagination;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\UserService;
@@ -21,6 +22,7 @@ class UserList extends Component
 {
     use RemembersQueryParams;
     use WithPagination;
+    use WithSortablePagination;
 
     #[Url()]
     public $search = '';
@@ -39,12 +41,6 @@ class UserList extends Component
 
     #[Url()]
     public $filter2FA = null;
-
-    public $sortField = 'created_at';
-
-    public $sortDirection = 'desc';
-
-    public $perPage = 15;
 
     public ?string $userToDelete = null;
 
@@ -67,8 +63,17 @@ class UserList extends Component
         return ['search', 'filterRole', 'filterStatus', 'filterEmailVerified', 'filterBlocked', 'filter2FA', 'sortField', 'sortDirection'];
     }
 
+    protected function allowedSortFields(): array
+    {
+        return ['created_at', 'name', 'email', 'username'];
+    }
+
     public function mount(): void
     {
+        // Default sort field (WithSortablePagination's own default is 'id'; this
+        // is overridden after mount() by RemembersQueryParams if a session value exists).
+        $this->sortField = 'created_at';
+
         // Check if user has permission to view users
         if (! Auth::user()->can('auth.users.read')) {
             session()->flash('error', __('synauth::users.messages.no_permission'));
@@ -149,16 +154,6 @@ class UserList extends Component
         }
 
         return $this->actorHighestRole;
-    }
-
-    public function sortBy(string $field): void
-    {
-        if ($this->sortField === $field) {
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortField = $field;
-            $this->sortDirection = 'asc';
-        }
     }
 
     public function clearFilters(): void
@@ -500,7 +495,7 @@ class UserList extends Component
         }
 
         // Apply sorting
-        $query->orderBy($this->sortField, $this->sortDirection);
+        $query->orderBy($this->validatedSortField(), $this->validatedSortDirection());
 
         return $query->paginate($this->perPage)->onEachSide(1);
     }

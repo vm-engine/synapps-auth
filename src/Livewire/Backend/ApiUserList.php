@@ -13,6 +13,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
 use VmEngine\Synapse\Traits\RemembersQueryParams;
+use VmEngine\Synapse\Traits\WithSortablePagination;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\UserService;
@@ -21,6 +22,7 @@ class ApiUserList extends Component
 {
     use RemembersQueryParams;
     use WithPagination;
+    use WithSortablePagination;
 
     #[Url()]
     public $search = '';
@@ -31,12 +33,6 @@ class ApiUserList extends Component
     #[Url()]
     public $filterStatus = null;
 
-    public $sortField = 'created_at';
-
-    public $sortDirection = 'desc';
-
-    public $perPage = 15;
-
     public ?string $userToDelete = null;
 
     protected function rememberedParams(): array
@@ -44,8 +40,17 @@ class ApiUserList extends Component
         return ['search', 'filterRole', 'filterStatus', 'sortField', 'sortDirection'];
     }
 
+    protected function allowedSortFields(): array
+    {
+        return ['created_at', 'name', 'email'];
+    }
+
     public function mount(): void
     {
+        // Default sort field (WithSortablePagination's own default is 'id'; this
+        // is overridden after mount() by RemembersQueryParams if a session value exists).
+        $this->sortField = 'created_at';
+
         if (! Auth::user()->can('auth.api_users.read')) {
             session()->flash('error', __('synauth::api_users.messages.no_permission'));
             $this->redirectRoute(backend_route('home.dashboard', nameOnly: true), navigate: true);
@@ -61,16 +66,6 @@ class ApiUserList extends Component
     {
         if ($this->filterStatus === 'all') {
             $this->filterStatus = null;
-        }
-    }
-
-    public function sortBy(string $field): void
-    {
-        if ($this->sortField === $field) {
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortField = $field;
-            $this->sortDirection = 'asc';
         }
     }
 
@@ -213,7 +208,7 @@ class ApiUserList extends Component
         }
 
         // Apply sorting
-        $query->orderBy($this->sortField, $this->sortDirection);
+        $query->orderBy($this->validatedSortField(), $this->validatedSortDirection());
 
         return $query->paginate($this->perPage)->onEachSide(1);
     }

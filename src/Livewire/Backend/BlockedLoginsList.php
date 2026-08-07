@@ -13,12 +13,14 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
 use VmEngine\Synapse\Traits\RemembersQueryParams;
+use VmEngine\Synapse\Traits\WithSortablePagination;
 use VmEngine\SynAuth\Models\User;
 
 class BlockedLoginsList extends Component
 {
     use RemembersQueryParams;
     use WithPagination;
+    use WithSortablePagination;
 
     #[Url()]
     public $search = '';
@@ -26,35 +28,26 @@ class BlockedLoginsList extends Component
     #[Url()]
     public $filterStatus = 'all'; // all, blocked, failed_attempts
 
-    public $sortField = 'blocked_until';
-
-    public $sortDirection = 'desc';
-
-    public $perPage = 15;
-
     protected function rememberedParams(): array
     {
         return ['search', 'filterStatus', 'sortField', 'sortDirection'];
     }
 
+    protected function allowedSortFields(): array
+    {
+        return ['blocked_until', 'name', 'email', 'failed_login_attempts', 'last_failed_login_at'];
+    }
+
     public function mount(): void
     {
-        //
+        // Default sort field (WithSortablePagination's own default is 'id'; this
+        // is overridden after mount() by RemembersQueryParams if a session value exists).
+        $this->sortField = 'blocked_until';
     }
 
     public function updated(): void
     {
         $this->resetPage();
-    }
-
-    public function sortBy(string $field): void
-    {
-        if ($this->sortField === $field) {
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortField = $field;
-            $this->sortDirection = 'asc';
-        }
     }
 
     public function clearFilters(): void
@@ -197,13 +190,16 @@ class BlockedLoginsList extends Component
         }
 
         // Apply sorting
-        if ($this->sortField === 'blocked_until') {
+        $sortField = $this->validatedSortField();
+        $sortDirection = $this->validatedSortDirection();
+
+        if ($sortField === 'blocked_until') {
             // Sort blocked users first, then by blocked_until date
             $now = now();
             $query->orderByRaw('CASE WHEN blocked_until > ? THEN 0 ELSE 1 END', [$now->format('Y-m-d H:i:s')])
-                ->orderBy('blocked_until', $this->sortDirection);
+                ->orderBy('blocked_until', $sortDirection);
         } else {
-            $query->orderBy($this->sortField, $this->sortDirection);
+            $query->orderBy($sortField, $sortDirection);
         }
 
         return $query->paginate($this->perPage)->onEachSide(1);

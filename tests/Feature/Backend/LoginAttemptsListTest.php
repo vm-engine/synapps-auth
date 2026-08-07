@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Livewire\Backend\LoginAttemptsList;
 use VmEngine\SynAuth\Models\LoginAttempt;
@@ -109,4 +110,30 @@ it('filters by search across email and ip address', function () {
     $emails = $component->attempts->pluck('email')->all();
 
     expect($emails)->toBe(['findme@example.com']);
+});
+
+it('falls back to a safe sort field instead of using an unrecognized sortField value', function () {
+    $this->actingAs($this->allowedUser);
+
+    // paginate() skips the main SELECT entirely when the count is 0.
+    LoginAttempt::factory()->create([
+        'email' => 'someone@example.com',
+        'successful' => false,
+        'failure_reason' => 'invalid_password',
+        'attempted_at' => now(),
+    ]);
+
+    DB::enableQueryLog();
+
+    $component = Livewire::test(LoginAttemptsList::class)
+        ->set('sortField', 'id`) UNION SELECT password,2,3 FROM users-- -');
+
+    $component->attempts;
+
+    $attemptsQuery = collect(DB::getQueryLog())
+        ->pluck('query')
+        ->last(fn (string $query) => str_contains($query, 'from "login_attempts"') && str_contains($query, 'order by'));
+
+    expect($attemptsQuery)->toContain('order by "id" desc')
+        ->and($attemptsQuery)->not->toContain('UNION SELECT');
 });

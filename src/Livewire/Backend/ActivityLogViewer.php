@@ -11,6 +11,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
 use VmEngine\Synapse\Traits\RemembersQueryParams;
+use VmEngine\Synapse\Traits\WithSortablePagination;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
 use VmEngine\SynAuth\Services\UserService;
@@ -19,6 +20,7 @@ class ActivityLogViewer extends Component
 {
     use RemembersQueryParams;
     use WithPagination;
+    use WithSortablePagination;
 
     #[Url()]
     public $search = '';
@@ -38,19 +40,24 @@ class ActivityLogViewer extends Component
     #[Url()]
     public $dateTo = null;
 
-    public $perPage = 25;
-
-    public $sortField = 'created_at';
-
-    public $sortDirection = 'desc';
-
     protected function rememberedParams(): array
     {
         return ['search', 'filterUser', 'filterModule', 'filterAction', 'dateFrom', 'dateTo', 'sortField', 'sortDirection'];
     }
 
+    protected function allowedSortFields(): array
+    {
+        return ['created_at', 'action', 'module', 'user_id'];
+    }
+
     public function mount(): void
     {
+        // Defaults (WithSortablePagination's own defaults are 'id'/15; sortField/
+        // sortDirection are overridden after mount() by RemembersQueryParams if a
+        // session value exists).
+        $this->perPage = 25;
+        $this->sortField = 'created_at';
+
         // Check if user has permission to view activity logs
         /** @var User $user */
         $user = Auth::user();
@@ -71,16 +78,6 @@ class ActivityLogViewer extends Component
     public function updated(): void
     {
         $this->resetPage();
-    }
-
-    public function sortBy(string $field): void
-    {
-        if ($this->sortField === $field) {
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortField = $field;
-            $this->sortDirection = 'asc';
-        }
     }
 
     public function clearFilters(): void
@@ -202,7 +199,7 @@ class ActivityLogViewer extends Component
     public function activities()
     {
         return $this->getFilteredQuery()
-            ->orderBy($this->sortField, $this->sortDirection)
+            ->orderBy($this->validatedSortField(), $this->validatedSortDirection())
             ->paginate($this->perPage)
             ->onEachSide(1);
     }

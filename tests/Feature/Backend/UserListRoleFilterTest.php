@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Livewire\Backend\UserList;
 use VmEngine\SynAuth\Models\Role;
@@ -86,4 +87,22 @@ it('still hides higher-privilege users from a non-dev actor after a subsequent r
 
     expect($userIds)->not->toContain($this->devUser->id)
         ->and($userIds)->toContain($this->adminUser->id);
+});
+
+it('falls back to a safe sort field instead of using an unrecognized sortField value', function () {
+    $this->actingAs($this->adminUser);
+
+    DB::enableQueryLog();
+
+    $component = Livewire::test(UserList::class)
+        ->set('sortField', 'id`) UNION SELECT password,2,3 FROM users-- -');
+
+    $component->users;
+
+    $usersQuery = collect(DB::getQueryLog())
+        ->pluck('query')
+        ->last(fn (string $query) => str_contains($query, 'from "users"') && str_contains($query, 'order by'));
+
+    expect($usersQuery)->toContain('order by "id" desc')
+        ->and($usersQuery)->not->toContain('UNION SELECT');
 });
