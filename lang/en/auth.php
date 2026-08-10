@@ -14,6 +14,8 @@ return [
     */
 
     'backend_access_denied' => 'You do not have permission to access the admin area.',
+    'permission_denied_title' => 'Access Denied',
+    'permission_denied' => 'You do not have permission to access this section.',
 
     'login' => [
         'title' => 'Sign In',
