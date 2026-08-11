@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Services;
 
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
@@ -177,8 +178,17 @@ class OtpProtectionService
 
         $cacheKey = 'otp_action_token:'.hash('sha256', $rawToken);
 
-        // Atomic get-and-delete (one-time use)
-        $data = Cache::pull($cacheKey);
+        // Cache::pull() is get-then-delete, not atomic on any standard cache
+        // driver — wrap it in a short lock so a raced double-submit can't
+        // both read the same not-yet-deleted entry before either deletes it.
+        // If the lock can't be acquired in time, treat it as a failed lookup
+        // (falls through to the null check below, indistinguishable from a
+        // normal invalid/expired token) rather than bubbling up.
+        try {
+            $data = Cache::lock($cacheKey.':lock', 5)->block(2, fn () => Cache::pull($cacheKey));
+        } catch (LockTimeoutException) {
+            $data = null;
+        }
 
         if ($data === null) {
             return false;

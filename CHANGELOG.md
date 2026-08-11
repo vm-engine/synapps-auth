@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Sort-field injection in backend list components** — `ActivityLogViewer`, `ApiUserList`, `BlockedLoginsList`, `LoginAttemptsList`, and `UserList` accepted arbitrary `sortField` values (bound via Livewire's public property mutation) and passed them straight into `orderBy()`, allowing a crafted `sortField` to reference non-existent/sensitive columns or break the query. All five now use `vm-engine/synapse`'s `WithSortablePagination` trait, which validates `sortField`/`sortDirection` against an explicit per-component allow-list before querying, falling back to `id`/`desc` for anything unrecognized.
+- **Open redirect on the OTP-challenge "Cancel/Back" flow** — `OtpChallenge::resolveBackUrl()` used a broken `str_starts_with($backUrl, url('/'))` host-prefix check on the raw, attacker-controllable `Referer` header (populated by `OtpProtect`/`Refresh2FA` middleware), accepting `{app-host}.attacker.com`, `{app-host}@attacker.com`, and similar bypasses since `url('/')` has no trailing slash to anchor the host boundary. Replaced with an exact scheme+host comparison (`isSafeReturnUrl()`), matching the pattern `vm-engine/synapse`'s `WithReturnUrl` trait already uses correctly.
+- **OTP action-token double-submit race condition** — `OtpProtectionService::validateActionToken()`'s `Cache::pull()` is get-then-delete, not atomic on any standard cache driver, letting two simultaneous requests both consume the same one-time action-verification token. Now wrapped in a short `Cache::lock()`; a lock-acquisition timeout is treated as a normal invalid/expired token rather than bubbling up.
 
 ## [2.3.25] - 2026-08-06
 

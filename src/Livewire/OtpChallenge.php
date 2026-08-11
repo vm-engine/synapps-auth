@@ -158,7 +158,7 @@ class OtpChallenge extends Component
      */
     protected function resolveBackUrl(?string $backUrl): string
     {
-        if ($backUrl && str_starts_with($backUrl, url('/'))) {
+        if ($backUrl && $this->isSafeReturnUrl($backUrl)) {
             $challengeUrl = route('auth.otp-challenge');
 
             if (rtrim($backUrl, '/') !== rtrim($challengeUrl, '/')) {
@@ -167,6 +167,22 @@ class OtpChallenge extends Component
         }
 
         return $this->defaultRedirectUrl();
+    }
+
+    /**
+     * Confirm $url is same-origin with the app, comparing scheme and host
+     * exactly (not a string prefix — `str_starts_with($url, url('/'))` would
+     * accept `http://{app-host}.attacker.com/...` or
+     * `http://{app-host}@attacker.com/...` since `url('/')` has no trailing
+     * slash to anchor the host boundary).
+     */
+    private function isSafeReturnUrl(string $url): bool
+    {
+        $parsed = parse_url($url);
+        $appParsed = parse_url(url('/'));
+
+        return ($parsed['scheme'] ?? '') === ($appParsed['scheme'] ?? '')
+            && ($parsed['host'] ?? '') === ($appParsed['host'] ?? '');
     }
 
     /**
