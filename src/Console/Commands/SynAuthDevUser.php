@@ -36,33 +36,30 @@ class SynAuthDevUser extends Command
             return 1;
         }
 
-        $devUserExists = User::whereHas('roles', function ($query) {
+        /** @var User|null $devUser */
+        $devUser = User::whereHas('roles', function ($query) {
             $query->where('slug', 'dev');
-        })->exists();
-        if ($devUserExists) {
-            $this->components->error('A developer user already exists. Aborting.');
+        })->first();
 
-            return 1;
-        }
-
-        $this->components->info('Dev User Setup');
+        $this->components->info($devUser ? 'Dev User Update' : 'Dev User Setup');
         $this->newLine();
 
         $devName = text(
             label: 'Dev user name',
-            default: 'Developer',
+            default: $devUser->name ?? 'Developer',
             required: true,
         );
 
         $devEmail = text(
             label: 'Dev user email',
+            default: $devUser->email ?? '',
             required: true,
             validate: fn ($value) => filter_var($value, FILTER_VALIDATE_EMAIL) ? null : 'Invalid email address',
         );
 
         $devUsername = text(
             label: 'Dev user username',
-            default: 'vmdev',
+            default: $devUser->username ?? 'vmdev',
             required: true,
             validate: fn ($value) => preg_match('/^[a-zA-Z0-9._-]+$/', $value) && strlen($value) >= 3
                 ? null
@@ -70,9 +67,12 @@ class SynAuthDevUser extends Command
         );
 
         $devPassword = password(
-            label: 'Dev user password',
-            required: true,
+            label: $devUser ? 'Dev user password (leave blank to keep current)' : 'Dev user password',
+            required: ! $devUser,
             validate: function ($value) {
+                if ($value === '') {
+                    return null;
+                }
                 if (strlen($value) < 8) {
                     return 'Password must be at least 8 characters';
                 }
@@ -96,27 +96,37 @@ class SynAuthDevUser extends Command
             '--force' => true,
         ]);
 
-        // Create dev user
-        $this->components->info('Creating dev user...');
-
-        /** @var User $devUser */
-        $devUser = User::create([
+        $attributes = [
             'name' => $devName,
             'email' => $devEmail,
             'username' => $devUsername,
-            'password' => $devPassword,
-        ]);
-        $devUser->email_verified_at = now();
-        $devUser->save();
-
-        // Assign dev role
-        /** @var Role|null $devRole */
-        $devRole = Role::where('slug', 'dev')->first();
-        if ($devRole) {
-            $devUser->roles()->attach($devRole->id);
-            $this->components->info('Dev role assigned to user.');
+        ];
+        if ($devPassword !== '') {
+            $attributes['password'] = $devPassword;
         }
-        $this->components->info('Developer user created successfully!');
+
+        if ($devUser) {
+            $this->components->info('Updating dev user...');
+            $devUser->fill($attributes);
+            $devUser->save();
+        } else {
+            $this->components->info('Creating dev user...');
+
+            /** @var User $devUser */
+            $devUser = User::create($attributes);
+            $devUser->email_verified_at = now();
+            $devUser->save();
+
+            // Assign dev role
+            /** @var Role|null $devRole */
+            $devRole = Role::where('slug', 'dev')->first();
+            if ($devRole) {
+                $devUser->roles()->attach($devRole->id);
+                $this->components->info('Dev role assigned to user.');
+            }
+        }
+
+        $this->components->info('Developer user '.($devUser->wasRecentlyCreated ? 'created' : 'updated').' successfully!');
 
         return 0;
     }
