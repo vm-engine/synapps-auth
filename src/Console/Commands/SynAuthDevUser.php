@@ -90,6 +90,14 @@ class SynAuthDevUser extends Command
             },
         );
 
+        if ($devPassword !== '') {
+            password(
+                label: 'Confirm dev user password',
+                required: true,
+                validate: fn ($value) => $value === $devPassword ? null : 'Password confirmation does not match',
+            );
+        }
+
         $this->components->info('Seeding');
         $this->call('db:seed', [
             '--class' => '\\VmEngine\\SynAuth\\Database\\Seeders\\SynAuthSeeder',

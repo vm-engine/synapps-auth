@@ -5,6 +5,11 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.28] - 2026-08-21
+
+### Changed
+- **`synauth:dev-user` now asks for password confirmation whenever a new password is entered** — on initial creation, and on update whenever the password prompt isn't left blank. A mismatched confirmation aborts the command before any changes are made.
+
 ## [2.3.27] - 2026-08-21
 
 ### Changed
