@@ -1,15 +1,5 @@
 <div
-    x-data="{
-        pageName: '{{ __('synauth::activity.title') }}',
-        isHome: false,
-        filtersExpanded: false,
-        downloadCsv(filename, content) {
-            const link = document.createElement('a');
-            link.href = 'data:text/csv;base64,' + content;
-            link.download = filename;
-            link.click();
-        }
-    }"
+    x-data="authActivityLogViewer()"
     @download-csv.window="downloadCsv($event.detail.filename, $event.detail.content)"
 >
     @include('synapps::components.layouts.partials.breadcrumbs')
@@ -332,3 +322,25 @@
         </div>
     </div>
 </div>
+
+<script nonce="{{ csp_nonce() }}">
+    (() => {
+        const register = () => {
+        Alpine.data('authActivityLogViewer', () => ({
+            pageName: '{{ __('synauth::activity.title') }}',
+            isHome: false,
+            filtersExpanded: false,
+            downloadCsv(filename, content) {
+                const link = document.createElement('a');
+                link.href = 'data:text/csv;base64,' + content;
+                link.download = filename;
+                link.click();
+            }
+        }));
+        };
+    document.addEventListener('alpine:init', register);
+    if (window.Alpine) {
+        register();
+    }
+    })();
+</script>

@@ -267,7 +267,8 @@
                                                     <button
                                                         class="btn-icon warning has-tooltip group"
                                                         type="button"
-                                                        @click="$wire.confirmBan({{ $user->id }}); $dispatch('open-modal-ban-user');"
+                                                        @click="$dispatch('open-modal-ban-user')"
+                                                        wire:click="confirmBan({{ $user->id }})"
                                                     >
                                                         <span class="fa-solid fa-user-slash"></span>
                                                         <span class="tooltip">{{ __('synauth::users.ban') }}</span>
@@ -277,23 +278,8 @@
                                                 <button
                                                     class="btn-icon danger has-tooltip group"
                                                     type="button"
-                                                    @click="
-                                                        $wire.confirmDelete('{{ $user->delete_token }}');
-                                                        $dispatch('confirm-dialog', {
-                                                            title: '{{ __('synauth::users.delete_user_title') }}',
-                                                            message: '{{ __('synauth::users.delete_user_message', ['name' => $user?->name ?? '']) }}',
-                                                            confirmText: '{{ __('synauth::users.confirm_delete') }}',
-                                                            cancelText: '{{ __('synauth::users.cancel') }}',
-                                                            confirmColor: 'danger',
-                                                            icon: 'fa-solid fa-trash',
-                                                            onConfirm: () => {
-                                                                $wire.deleteUser();
-                                                            },
-                                                            onCancel: () => {
-                                                                $wire.cancelDelete();
-                                                            }
-                                                        });
-                                                    "
+                                                    x-data="authUserDeleteConfirm('{{ $user->delete_token }}', '{{ __('synauth::users.delete_user_title') }}', '{{ __('synauth::users.delete_user_message', ['name' => $user?->name ?? '']) }}', '{{ __('synauth::users.confirm_delete') }}', '{{ __('synauth::users.cancel') }}')"
+                                                    @click="handleClick()"
                                                 >
                                                     <span class="fa-solid fa-trash-can"></span>
                                                     <span class="tooltip">{{ __('synauth::users.delete') }}</span>
@@ -492,3 +478,33 @@
         </div>
     </x-synapse-modal>
 </div>
+
+<script nonce="{{ csp_nonce() }}">
+    (() => {
+        const register = () => {
+        Alpine.data('authUserDeleteConfirm', (token, title, message, confirmText, cancelText) => ({
+            handleClick() {
+                this.$wire.confirmDelete(token);
+                this.$dispatch('confirm-dialog', {
+                    title,
+                    message,
+                    confirmText,
+                    cancelText,
+                    confirmColor: 'danger',
+                    icon: 'fa-solid fa-trash',
+                    onConfirm: () => {
+                        this.$wire.deleteUser();
+                    },
+                    onCancel: () => {
+                        this.$wire.cancelDelete();
+                    }
+                });
+            }
+        }));
+        };
+    document.addEventListener('alpine:init', register);
+    if (window.Alpine) {
+        register();
+    }
+    })();
+</script>

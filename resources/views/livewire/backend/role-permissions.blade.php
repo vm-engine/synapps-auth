@@ -1,82 +1,6 @@
 <div
     class="relative overflow-y-auto"
-    x-data="{
-        pageName: '{{ __('synauth::roles.permissions.title', ['name' => $role->name]) }}',
-        isHome: false,
-        permissions: @js((object) $permissions),
-        moduleAcl: @js($moduleAcl),
-    
-        togglePermission(module, feature, subFeature, action) {
-            const key = subFeature ?
-                `${module}.${feature}.${subFeature}` :
-                `${module}.${feature}`;
-    
-            if (!this.permissions[key]) {
-                this.permissions[key] = {
-                    create: false,
-                    read: false,
-                    update: false,
-                    delete: false
-                };
-            }
-    
-            this.permissions[key][action] = !this.permissions[key][action];
-        },
-    
-        isChecked(module, feature, subFeature, action) {
-            const key = subFeature ?
-                `${module}.${feature}.${subFeature}` :
-                `${module}.${feature}`;
-            return this.permissions[key]?.[action] ?? false;
-        },
-    
-        toggleAllInModule(module) {
-            const moduleFeatures = this.getModuleFeatures(module);
-            const allChecked = this.isModuleAllChecked(module);
-    
-            moduleFeatures.forEach(({ key }) => {
-                if (!this.permissions[key]) {
-                    this.permissions[key] = {
-                        create: false,
-                        read: false,
-                        update: false,
-                        delete: false
-                    };
-                }
-    
-                ['create', 'read', 'update', 'delete'].forEach(action => {
-                    this.permissions[key][action] = !allChecked;
-                });
-            });
-        },
-    
-        isModuleAllChecked(module) {
-            const moduleFeatures = this.getModuleFeatures(module);
-            if (moduleFeatures.length === 0) return false;
-    
-            return moduleFeatures.every(({ key }) => {
-                const perms = this.permissions[key];
-                return perms && (perms.create || perms.read || perms.update || perms.delete);
-            });
-        },
-    
-        getModuleFeatures(module) {
-            const features = [];
-            const moduleDef = this.moduleAcl[module];
-            if (!moduleDef) return features;
-    
-            Object.keys(moduleDef).forEach(featureSlug => {
-                features.push({ key: `${module}.${featureSlug}` });
-                const featureData = moduleDef[featureSlug];
-                if (featureData.sub) {
-                    Object.keys(featureData.sub).forEach(subSlug => {
-                        features.push({ key: `${module}.${featureSlug}.${subSlug}` });
-                    });
-                }
-            });
-            return features;
-        },
-    }"
+    x-data="authRolePermissions()"
 >
     @include('synapps::components.layouts.partials.breadcrumbs')
 
@@ -375,3 +299,99 @@
         </div>
     </div>
 </div>
+
+<script nonce="{{ csp_nonce() }}">
+    (() => {
+        const register = () => {
+        Alpine.data('authRolePermissions', () => ({
+            pageName: '{{ __('synauth::roles.permissions.title', ['name' => $role->name]) }}',
+            isHome: false,
+            permissions: @js((object) $permissions),
+            moduleAcl: @js($moduleAcl),
+
+            togglePermission(module, feature, subFeature, action) {
+                const key = subFeature ?
+                    `${module}.${feature}.${subFeature}` :
+                    `${module}.${feature}`;
+
+                if (!this.permissions[key]) {
+                    this.permissions[key] = {
+                        create: false,
+                        read: false,
+                        update: false,
+                        delete: false
+                    };
+                }
+
+                this.permissions[key][action] = !this.permissions[key][action];
+            },
+
+            isChecked(module, feature, subFeature, action) {
+                const key = subFeature ?
+                    `${module}.${feature}.${subFeature}` :
+                    `${module}.${feature}`;
+                return this.permissions[key]?.[action] ?? false;
+            },
+
+            toggleAllInModule(module) {
+                const moduleFeatures = this.getModuleFeatures(module);
+                const allChecked = this.isModuleAllChecked(module);
+
+                moduleFeatures.forEach(({
+                    key
+                }) => {
+                    if (!this.permissions[key]) {
+                        this.permissions[key] = {
+                            create: false,
+                            read: false,
+                            update: false,
+                            delete: false
+                        };
+                    }
+
+                    ['create', 'read', 'update', 'delete'].forEach(action => {
+                        this.permissions[key][action] = !allChecked;
+                    });
+                });
+            },
+
+            isModuleAllChecked(module) {
+                const moduleFeatures = this.getModuleFeatures(module);
+                if (moduleFeatures.length === 0) return false;
+
+                return moduleFeatures.every(({
+                    key
+                }) => {
+                    const perms = this.permissions[key];
+                    return perms && (perms.create || perms.read || perms.update || perms.delete);
+                });
+            },
+
+            getModuleFeatures(module) {
+                const features = [];
+                const moduleDef = this.moduleAcl[module];
+                if (!moduleDef) return features;
+
+                Object.keys(moduleDef).forEach(featureSlug => {
+                    features.push({
+                        key: `${module}.${featureSlug}`
+                    });
+                    const featureData = moduleDef[featureSlug];
+                    if (featureData.sub) {
+                        Object.keys(featureData.sub).forEach(subSlug => {
+                            features.push({
+                                key: `${module}.${featureSlug}.${subSlug}`
+                            });
+                        });
+                    }
+                });
+                return features;
+            },
+        }));
+        };
+    document.addEventListener('alpine:init', register);
+    if (window.Alpine) {
+        register();
+    }
+    })();
+</script>

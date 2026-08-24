@@ -1,19 +1,6 @@
 <div
     class="relative overflow-y-auto"
-    x-data="{
-        pageName: 'Create Role',
-        isHome: false,
-        autoSlug: true,
-        generateSlug(name) {
-            if (this.autoSlug) {
-                return name.toLowerCase()
-                    .replace(/[^\w\s-]/g, '')
-                    .replace(/\s+/g, '-')
-                    .replace(/-+/g, '-')
-                    .trim();
-            }
-        }
-    }"
+    x-data="authRoleCreatePage()"
 >
     @include('synapps::components.layouts.partials.breadcrumbs')
 
@@ -35,7 +22,7 @@
                                 type="text"
                                 placeholder="{{ __('synauth::roles.form.name_placeholder') }}"
                                 wire:model="name"
-                                @input="if (autoSlug) { $wire.slug = generateSlug($event.target.value); }"
+                                @input="handleNameInput($event.target.value)"
                             >
                         </div>
                         @error('name')
@@ -171,7 +158,8 @@
                     <div class="form-box">
                         <div class="flex items-center justify-between gap-4">
                             <div>
-                                <label class="text-sm font-medium">{{ __('synauth::roles.form.can_access_frontend') }}</label>
+                                <label
+                                    class="text-sm font-medium">{{ __('synauth::roles.form.can_access_frontend') }}</label>
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                     {{ __('synauth::roles.form.can_access_frontend_help') }}
                                 </p>
@@ -190,7 +178,8 @@
                     <div class="form-box">
                         <div class="flex items-center justify-between gap-4">
                             <div>
-                                <label class="text-sm font-medium">{{ __('synauth::roles.form.can_access_backend') }}</label>
+                                <label
+                                    class="text-sm font-medium">{{ __('synauth::roles.form.can_access_backend') }}</label>
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                     {{ __('synauth::roles.form.can_access_backend_help') }}
                                 </p>
@@ -245,3 +234,33 @@
         </div>
     </div>
 </div>
+
+<script nonce="{{ csp_nonce() }}">
+    (() => {
+        const register = () => {
+        Alpine.data('authRoleCreatePage', () => ({
+            pageName: 'Create Role',
+            isHome: false,
+            autoSlug: true,
+            generateSlug(name) {
+                if (this.autoSlug) {
+                    return name.toLowerCase()
+                        .replace(/[^\w\s-]/g, '')
+                        .replace(/\s+/g, '-')
+                        .replace(/-+/g, '-')
+                        .trim();
+                }
+            },
+            handleNameInput(value) {
+                if (this.autoSlug) {
+                    this.$wire.slug = this.generateSlug(value);
+                }
+            }
+        }));
+        };
+    document.addEventListener('alpine:init', register);
+    if (window.Alpine) {
+        register();
+    }
+    })();
+</script>

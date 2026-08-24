@@ -116,17 +116,8 @@
                                                 <button
                                                     class="btn-icon danger has-tooltip group"
                                                     type="button"
-                                                    @click="$dispatch('confirm-dialog', {
-                                                        title: 'Delete Role',
-                                                        message: 'Are you sure you want to delete the role &quot;{{ $role->name }}&quot;? {{ $role->users_count > 0 ? 'This role is assigned to ' . $role->users_count . ' user(s).' : '' }}',
-                                                        confirmText: 'Yes, Delete',
-                                                        cancelText: 'Cancel',
-                                                        confirmColor: 'danger',
-                                                        icon: 'fa-solid fa-trash',
-                                                        onConfirm: () => {
-                                                            $wire.deleteRole();
-                                                        }
-                                                    })"
+                                                    x-data="authRoleDeleteConfirm('Are you sure you want to delete the role &quot;{{ $role->name }}&quot;? {{ $role->users_count > 0 ? 'This role is assigned to ' . $role->users_count . ' user(s).' : '' }}')"
+                                                    @click="handleClick()"
                                                     wire:click="confirmDelete('{{ $role->delete_token }}')"
                                                 >
                                                     <span class="fa-solid fa-trash-can"></span>
@@ -167,3 +158,29 @@
         </div>
     </div>
 </div>
+
+<script nonce="{{ csp_nonce() }}">
+    (() => {
+        const register = () => {
+        Alpine.data('authRoleDeleteConfirm', (message) => ({
+            handleClick() {
+                this.$dispatch('confirm-dialog', {
+                    title: 'Delete Role',
+                    message,
+                    confirmText: 'Yes, Delete',
+                    cancelText: 'Cancel',
+                    confirmColor: 'danger',
+                    icon: 'fa-solid fa-trash',
+                    onConfirm: () => {
+                        this.$wire.deleteRole();
+                    }
+                });
+            }
+        }));
+        };
+    document.addEventListener('alpine:init', register);
+    if (window.Alpine) {
+        register();
+    }
+    })();
+</script>

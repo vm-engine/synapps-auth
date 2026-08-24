@@ -314,15 +314,8 @@
                                                     <button
                                                         class="btn-icon warning btn-xs has-tooltip group"
                                                         type="button"
-                                                        @click="$dispatch('confirm-dialog', {
-                                                            title: '{{ __('synauth::api_users.signing_secret.confirm_rotate_title') }}',
-                                                            message: '{{ __('synauth::api_users.signing_secret.confirm_rotate_message') }}',
-                                                            confirmText: '{{ __('synauth::api_users.signing_secret.rotate') }}',
-                                                            cancelText: '{{ __('synauth::api_users.buttons.cancel') }}',
-                                                            confirmColor: 'warning',
-                                                            icon: 'fa-solid fa-rotate',
-                                                            onConfirm: () => { $wire.rotateSigningSecret({{ $token->id }}); }
-                                                        })"
+                                                        x-data="authTokenActionConfirm('rotateSigningSecret', {{ $token->id }}, '{{ __('synauth::api_users.signing_secret.confirm_rotate_title') }}', '{{ __('synauth::api_users.signing_secret.confirm_rotate_message') }}', '{{ __('synauth::api_users.signing_secret.rotate') }}', '{{ __('synauth::api_users.buttons.cancel') }}', 'warning', 'fa-solid fa-rotate')"
+                                                        @click="handleClick()"
                                                     >
                                                         <span class="fa-solid fa-rotate"></span>
                                                         <span
@@ -331,15 +324,8 @@
                                                     <button
                                                         class="btn-icon danger btn-xs has-tooltip group"
                                                         type="button"
-                                                        @click="$dispatch('confirm-dialog', {
-                                                            title: '{{ __('synauth::api_users.signing_secret.confirm_clear_title') }}',
-                                                            message: '{{ __('synauth::api_users.signing_secret.confirm_clear_message') }}',
-                                                            confirmText: '{{ __('synauth::api_users.signing_secret.clear') }}',
-                                                            cancelText: '{{ __('synauth::api_users.buttons.cancel') }}',
-                                                            confirmColor: 'danger',
-                                                            icon: 'fa-solid fa-trash',
-                                                            onConfirm: () => { $wire.clearSigningSecret({{ $token->id }}); }
-                                                        })"
+                                                        x-data="authTokenActionConfirm('clearSigningSecret', {{ $token->id }}, '{{ __('synauth::api_users.signing_secret.confirm_clear_title') }}', '{{ __('synauth::api_users.signing_secret.confirm_clear_message') }}', '{{ __('synauth::api_users.signing_secret.clear') }}', '{{ __('synauth::api_users.buttons.cancel') }}', 'danger', 'fa-solid fa-trash')"
+                                                        @click="handleClick()"
                                                     >
                                                         <span class="fa-solid fa-trash"></span>
                                                         <span
@@ -367,15 +353,8 @@
                                             <button
                                                 class="btn-icon danger btn-xs has-tooltip group"
                                                 type="button"
-                                                @click="$dispatch('confirm-dialog', {
-                                                    title: '{{ __('synauth::api_users.token.revoke_title') }}',
-                                                    message: '{{ __('synauth::api_users.token.revoke_message', ['name' => $token->name]) }}',
-                                                    confirmText: '{{ __('synauth::api_users.token.revoke_confirm') }}',
-                                                    cancelText: '{{ __('synauth::api_users.buttons.cancel') }}',
-                                                    confirmColor: 'danger',
-                                                    icon: 'fa-solid fa-trash',
-                                                    onConfirm: () => { $wire.revokeToken({{ $token->id }}); }
-                                                })"
+                                                x-data="authTokenActionConfirm('revokeToken', {{ $token->id }}, '{{ __('synauth::api_users.token.revoke_title') }}', '{{ __('synauth::api_users.token.revoke_message', ['name' => $token->name]) }}', '{{ __('synauth::api_users.token.revoke_confirm') }}', '{{ __('synauth::api_users.buttons.cancel') }}', 'danger', 'fa-solid fa-trash')"
+                                                @click="handleClick()"
                                             >
                                                 <span class="fa-solid fa-trash"></span>
                                                 <span
@@ -697,3 +676,30 @@
         </div>
     </x-synapse-modal>
 </div>
+
+<script nonce="{{ csp_nonce() }}">
+    (() => {
+        const register = () => {
+        Alpine.data('authTokenActionConfirm', (method, id, title, message, confirmText, cancelText, confirmColor, icon) =>
+        ({
+            handleClick() {
+                this.$dispatch('confirm-dialog', {
+                    title,
+                    message,
+                    confirmText,
+                    cancelText,
+                    confirmColor,
+                    icon,
+                    onConfirm: () => {
+                        this.$wire[method](id);
+                    }
+                });
+            }
+        }));
+        };
+    document.addEventListener('alpine:init', register);
+    if (window.Alpine) {
+        register();
+    }
+    })();
+</script>

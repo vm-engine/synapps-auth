@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use VmEngine\SynAuth\Models\Api2faSession;
@@ -222,7 +222,7 @@ test('session has created_at timestamp', function () {
         ->create();
 
     expect($session->created_at)->not->toBeNull();
-    expect($session->created_at)->toBeInstanceOf(Carbon::class);
+    expect($session->created_at)->toBeInstanceOf(CarbonImmutable::class);
 });
 
 test('session does not have updated_at timestamp', function () {

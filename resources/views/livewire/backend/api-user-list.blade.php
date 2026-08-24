@@ -191,23 +191,8 @@
                                                 <button
                                                     class="btn-icon danger has-tooltip group"
                                                     type="button"
-                                                    @click="
-                                                        $wire.confirmDelete('{{ $user->delete_token }}');
-                                                        $dispatch('confirm-dialog', {
-                                                            title: '{{ __('synauth::api_users.delete_title') }}',
-                                                            message: '{{ __('synauth::api_users.delete_message', ['name' => $user?->name ?? '']) }}',
-                                                            confirmText: '{{ __('synauth::api_users.confirm_delete') }}',
-                                                            cancelText: '{{ __('synauth::api_users.cancel') }}',
-                                                            confirmColor: 'danger',
-                                                            icon: 'fa-solid fa-trash',
-                                                            onConfirm: () => {
-                                                                $wire.deleteUser();
-                                                            },
-                                                            onCancel: () => {
-                                                                $wire.cancelDelete();
-                                                            }
-                                                        });
-                                                    "
+                                                    x-data="authApiUserDeleteConfirm('{{ $user->delete_token }}', '{{ __('synauth::api_users.delete_title') }}', '{{ __('synauth::api_users.delete_message', ['name' => $user?->name ?? '']) }}', '{{ __('synauth::api_users.confirm_delete') }}', '{{ __('synauth::api_users.cancel') }}')"
+                                                    @click="handleClick()"
                                                 >
                                                     <span class="fa-solid fa-trash-can"></span>
                                                     <span class="tooltip">{{ __('synauth::api_users.delete') }}</span>
@@ -302,3 +287,33 @@
         </div>
     </x-synapse-drawer>
 </div>
+
+<script nonce="{{ csp_nonce() }}">
+    (() => {
+        const register = () => {
+        Alpine.data('authApiUserDeleteConfirm', (token, title, message, confirmText, cancelText) => ({
+            handleClick() {
+                this.$wire.confirmDelete(token);
+                this.$dispatch('confirm-dialog', {
+                    title,
+                    message,
+                    confirmText,
+                    cancelText,
+                    confirmColor: 'danger',
+                    icon: 'fa-solid fa-trash',
+                    onConfirm: () => {
+                        this.$wire.deleteUser();
+                    },
+                    onCancel: () => {
+                        this.$wire.cancelDelete();
+                    }
+                });
+            }
+        }));
+        };
+    document.addEventListener('alpine:init', register);
+    if (window.Alpine) {
+        register();
+    }
+    })();
+</script>

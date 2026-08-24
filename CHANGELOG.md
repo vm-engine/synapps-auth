@@ -5,6 +5,12 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - Unreleased
+
+### Fixed
+- **CSP-safe Alpine.js compatibility.** `user-list`, `role-list`, `role-permissions`, `role-create`, `activity-log-viewer`, `api-user-list`, and `api-user-form` views migrated off inline `x-data="{ ... }"` object literals with methods and multi-statement `@click`/`x-on:*` expressions to the `Alpine.data()` registry pattern (required by `vm-engine/synapse` ^3.0's new default CSP-safe Alpine build), guarded against the `alpine:init`/`wire:navigate` timing race with a self-registering IIFE. Includes splitting mixed Alpine+Livewire action attributes (e.g. `@click="$dispatch(...); $wire.dispatch(...)"`) into separate `@click`/`wire:click` attributes on the same element.
+- `Api2faSessionTest` updated to assert `Carbon\CarbonImmutable` instead of `Illuminate\Support\Carbon` for `created_at`, matching the app's `Date::use(CarbonImmutable::class)` default.
+
 ## [2.3.28] - 2026-08-21
 
 ### Changed
