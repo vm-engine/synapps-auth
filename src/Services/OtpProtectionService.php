@@ -216,6 +216,40 @@ class OtpProtectionService
     }
 
     /**
+     * Check if an action purpose has been OTP-verified within the remember window.
+     */
+    public function isPurposeVerified(string $purpose, int $minutes): bool
+    {
+        if ($minutes <= 0) {
+            return false;
+        }
+
+        $verifiedAt = session($this->getPurposeSessionKey($purpose));
+
+        if ($verifiedAt === null) {
+            return false;
+        }
+
+        return (now()->timestamp - (int) $verifiedAt) < ($minutes * 60);
+    }
+
+    /**
+     * Mark an action purpose as OTP-verified in the session.
+     */
+    public function markPurposeVerified(string $purpose): void
+    {
+        session([$this->getPurposeSessionKey($purpose) => now()->timestamp]);
+    }
+
+    /**
+     * Get the session key for an action purpose's OTP verification timestamp.
+     */
+    protected function getPurposeSessionKey(string $purpose): string
+    {
+        return 'otp_verified_purpose.'.md5($purpose);
+    }
+
+    /**
      * Get the default challenge layout from config.
      */
     public function getDefaultChallengeLayout(): string

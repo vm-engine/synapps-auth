@@ -29,6 +29,13 @@ class OtpVerifyAction extends Component
 
     public string $modalName = 'otp-verify-action';
 
+    /**
+     * Minutes to remember this purpose as verified, skipping the prompt on
+     * repeat requests. Null means always prompt (the default). Capped to
+     * the app's configured default_remember_minutes.
+     */
+    public ?int $rememberMinutes = null;
+
     public function mount(string $modalName = 'otp-verify-action'): void
     {
         $this->modalName = $modalName;
@@ -44,15 +51,28 @@ class OtpVerifyAction extends Component
      * Handle OTP verification request from parent component.
      */
     #[On('request-otp-verification')]
-    public function requestVerification(string $purpose = 'action'): void
+    public function requestVerification(string $purpose = 'action', ?int $rememberMinutes = null): void
     {
         $this->purpose = $purpose;
         $this->resetState();
 
-        // Re-detect method in case user's 2FA status changed
         /** @var User $user */
         $user = Auth::user();
         $service = app(OtpProtectionService::class);
+
+        $this->rememberMinutes = $rememberMinutes !== null
+            ? min($rememberMinutes, $service->getDefaultRememberMinutes())
+            : null;
+
+        if ($this->rememberMinutes !== null && $service->isPurposeVerified($purpose, $this->rememberMinutes)) {
+            $token = $service->generateActionToken($user, $purpose);
+            $service->logActivity($user->id, 'otp_action_verified', 'OTP verification reused (cached) for action: '.$purpose);
+            $this->dispatch('otp-verified', token: $token, purpose: $purpose);
+
+            return;
+        }
+
+        // Re-detect method in case user's 2FA status changed
         $this->otpMethod = $service->getUserOtpMethod($user);
 
         $this->dispatch('open-modal-'.$this->modalName);
@@ -104,6 +124,10 @@ class OtpVerifyAction extends Component
 
         // Generate one-time action token
         $token = $service->generateActionToken($user, $this->purpose);
+
+        if ($this->rememberMinutes !== null) {
+            $service->markPurposeVerified($this->purpose);
+        }
 
         // Log activity
         $service->logActivity($user->id, 'otp_action_verified', 'OTP verified for action: '.$this->purpose);

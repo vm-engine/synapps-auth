@@ -46,10 +46,15 @@ trait WithOtpProtection
      *
      * Dispatches the 'request-otp-verification' event that the
      * VmEngine\SynAuth\Livewire\OtpVerifyAction component listens for.
+     *
+     * Pass $rememberMinutes to skip the prompt on repeat calls with the same
+     * purpose within that window (capped to the app's
+     * otp_protection.default_remember_minutes config). Omit it (default) to
+     * always prompt.
      */
-    protected function requireOtp(string $purpose): void
+    protected function requireOtp(string $purpose, ?int $rememberMinutes = null): void
     {
-        $this->dispatch('request-otp-verification', purpose: $purpose);
+        $this->dispatch('request-otp-verification', purpose: $purpose, rememberMinutes: $rememberMinutes);
     }
 
     /**

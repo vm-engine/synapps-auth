@@ -5,6 +5,12 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.29] - 2026-09-03
+
+### Added
+- **`OtpVerifyAction` can now remember a verified purpose** — `WithOtpProtection::requireOtp()` and the `request-otp-verification` event take an optional `rememberMinutes` (capped to `otp_protection.default_remember_minutes`, default 15). When set, a repeat request for the same purpose within that window skips the OTP modal entirely and mints a fresh action token directly, via new `OtpProtectionService::isPurposeVerified()`/`markPurposeVerified()` (session-cached, mirroring the existing route-level remember mechanism). Omitting the parameter keeps the previous always-prompt behavior.
+- **OTP input auto-focuses when the `otp-verify-action` modal opens** — both the email and TOTP code inputs now carry `x-effect="show && $nextTick(() => $el.focus())"`, reading the modal's own Alpine `show` state so focus fires every time it opens, not just on first render.
+
 ## [2.3.28] - 2026-08-21
 
 ### Changed

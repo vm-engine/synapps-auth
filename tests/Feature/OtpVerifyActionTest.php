@@ -144,3 +144,56 @@ test('verification token from otp-verified event is valid', function () {
     expect($result['purpose'])->toBe('verify-test');
     expect($result['user_id'])->toBe($this->user->id);
 });
+
+test('requestVerification with rememberMinutes skips modal on repeat call within window', function () {
+    Notification::fake();
+
+    $service = app(OtpProtectionService::class);
+    $service->sendOtp($this->user);
+    $otpCode = Notification::sent($this->user, SendOtpCode::class)->first()->code;
+
+    // First call: no cache yet, modal opens and must be verified normally.
+    Livewire::actingAs($this->user)
+        ->test(OtpVerifyAction::class)
+        ->dispatch('request-otp-verification', purpose: 'remember-test', rememberMinutes: 15)
+        ->assertDispatched('open-modal-otp-verify-action')
+        ->set('otpCode', $otpCode)
+        ->call('verifyOtp')
+        ->assertDispatched('otp-verified');
+
+    // Second call: purpose was marked verified, so it should bypass the modal entirely.
+    Livewire::actingAs($this->user)
+        ->test(OtpVerifyAction::class)
+        ->dispatch('request-otp-verification', purpose: 'remember-test', rememberMinutes: 15)
+        ->assertNotDispatched('open-modal-otp-verify-action')
+        ->assertDispatched('otp-verified');
+});
+
+test('requestVerification without rememberMinutes always opens the modal', function () {
+    Notification::fake();
+
+    $service = app(OtpProtectionService::class);
+    $service->sendOtp($this->user);
+    $otpCode = Notification::sent($this->user, SendOtpCode::class)->first()->code;
+
+    Livewire::actingAs($this->user)
+        ->test(OtpVerifyAction::class)
+        ->dispatch('request-otp-verification', purpose: 'no-remember-test')
+        ->set('otpCode', $otpCode)
+        ->call('verifyOtp')
+        ->assertDispatched('otp-verified');
+
+    Livewire::actingAs($this->user)
+        ->test(OtpVerifyAction::class)
+        ->dispatch('request-otp-verification', purpose: 'no-remember-test')
+        ->assertDispatched('open-modal-otp-verify-action');
+});
+
+test('requestVerification caps rememberMinutes to the configured default', function () {
+    Config::set('synapps.auth.otp_protection.default_remember_minutes', 5);
+
+    Livewire::actingAs($this->user)
+        ->test(OtpVerifyAction::class)
+        ->dispatch('request-otp-verification', purpose: 'cap-test', rememberMinutes: 999)
+        ->assertSet('rememberMinutes', 5);
+});
