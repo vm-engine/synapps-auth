@@ -6,26 +6,26 @@
         <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
             <div class="flex border-b border-gray-200 dark:border-gray-800">
                 <button
-                    class="px-6 py-4 text-sm font-medium transition-colors @if($activeTab === 'security') border-b-2 border-blue-500 text-blue-600 dark:text-blue-400 @else text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 @endif"
+                    class="px-6 py-4 text-sm font-medium transition-colors @if ($activeTab === 'security') border-b-2 border-blue-500 text-blue-600 dark:text-blue-400 @else text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 @endif"
                     type="button"
                     wire:click="$set('activeTab', 'security')"
                 >
-                    <span class="fa-solid fa-shield-halved mr-2"></span>
+                    <span class="ph ph-shield-check mr-2"></span>
                     {{ __('synauth::recaptcha.tabs.security') }}
                 </button>
                 <button
-                    class="px-6 py-4 text-sm font-medium transition-colors @if($activeTab === 'general') border-b-2 border-blue-500 text-blue-600 dark:text-blue-400 @else text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 @endif"
+                    class="px-6 py-4 text-sm font-medium transition-colors @if ($activeTab === 'general') border-b-2 border-blue-500 text-blue-600 dark:text-blue-400 @else text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 @endif"
                     type="button"
                     wire:click="$set('activeTab', 'general')"
                 >
-                    <span class="fa-solid fa-gear mr-2"></span>
+                    <span class="ph ph-gear mr-2"></span>
                     {{ __('synauth::recaptcha.tabs.general') }}
                 </button>
             </div>
         </div>
 
         {{-- Security Tab Content --}}
-        @if($activeTab === 'security')
+        @if ($activeTab === 'security')
             <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
                 <div class="px-5 py-4 sm:px-6 sm:py-5">
                     <h3 class="text-base font-medium text-gray-800 dark:text-white/90">
@@ -37,7 +37,10 @@
                         <div class="space-y-4 p-5 sm:p-6">
                             {{-- Enable/Disable --}}
                             <div class="form-box">
-                                <label class="flex cursor-pointer items-center" for="enabled">
+                                <label
+                                    class="flex cursor-pointer items-center"
+                                    for="enabled"
+                                >
                                     <input
                                         class="form-checkbox"
                                         id="enabled"
@@ -51,7 +54,7 @@
                                 </p>
                             </div>
 
-                            @if($enabled)
+                            @if ($enabled)
                                 {{-- Version Selection --}}
                                 <div class="form-box required">
                                     <label for="version">{{ __('synauth::recaptcha.fields.version') }}</label>
@@ -119,7 +122,7 @@
                                             type="button"
                                             wire:click="$toggle('showSecretKey')"
                                         >
-                                            <span class="fa-solid fa-{{ $showSecretKey ? 'eye-slash' : 'eye' }}"></span>
+                                            <span class="ph ph-{{ $showSecretKey ? 'eye-slash' : 'eye' }}"></span>
                                         </button>
                                     </div>
                                     @error('secretKey')
@@ -131,7 +134,7 @@
                                 </div>
 
                                 {{-- v3 Threshold (only for v3) --}}
-                                @if($version === 'v3')
+                                @if ($version === 'v3')
                                     <div class="form-box required">
                                         <label for="v3Threshold">
                                             {{ __('synauth::recaptcha.fields.v3_threshold') }}
@@ -186,12 +189,24 @@
                         </div>
 
                         <div class="border-t border-gray-100 px-5 py-4 dark:border-gray-800 sm:px-6 sm:py-5">
-                            <button class="btn primary" type="submit" wire:loading.attr="disabled">
-                                <span wire:loading.remove wire:target="save">
-                                    <span class="fa-solid fa-save"></span> {{ __('synauth::recaptcha.actions.save') }}
+                            <button
+                                class="btn primary"
+                                type="submit"
+                                wire:loading.attr="disabled"
+                            >
+                                <span
+                                    wire:loading.remove
+                                    wire:target="save"
+                                >
+                                    <span class="ph ph-floppy-disk"></span>
+                                    {{ __('synauth::recaptcha.actions.save') }}
                                 </span>
-                                <span wire:loading wire:target="save">
-                                    <span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::recaptcha.actions.saving') }}
+                                <span
+                                    wire:loading
+                                    wire:target="save"
+                                >
+                                    <span class="ph ph-spinner-gap syn-spin"></span>
+                                    {{ __('synauth::recaptcha.actions.saving') }}
                                 </span>
                             </button>
                         </div>
@@ -201,7 +216,7 @@
         @endif
 
         {{-- General Tab Content --}}
-        @if($activeTab === 'general')
+        @if ($activeTab === 'general')
             <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
                 <div class="p-5 text-center sm:p-6">
                     <p class="text-gray-600 dark:text-gray-400">

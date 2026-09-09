@@ -21,7 +21,7 @@
                                 href="{{ backend_route('auth.users.create') }}"
                                 wire:navigate
                             >
-                                <span class="fa-solid fa-plus"></span>
+                                <span class="ph ph-plus"></span>
                                 {{ __('synauth::users.create_user') }}
                             </a>
                         </div>
@@ -33,7 +33,7 @@
                             title="{{ __('synauth::users.advanced_filter') }}"
                             @click="drawerOpen = true"
                         >
-                            <span class="fa-solid fa-filter"></span>
+                            <span class="ph ph-funnel"></span>
                         </button>
                         <input
                             class="form-input w-full p-2"
@@ -58,41 +58,32 @@
                                 <th class="sortable">
                                     <div>
                                         <p>{{ __('synauth::users.name') }}</p>
-                                        <a
-                                            href="#"
-                                            wire:click.prevent="sortBy('name')"
-                                        >
-                                            <span
-                                                class="fa fa-solid {{ $sortField != 'name' ? 'fa-sort' : ($sortDirection == 'asc' ? 'fa-sort-up' : 'fa-sort-down') }}"
-                                            ></span>
-                                        </a>
+                                        <x-synapse-sort-icon
+                                            field="name"
+                                            :sort-field="$sortField"
+                                            :sort-direction="$sortDirection"
+                                        />
                                     </div>
                                 </th>
                                 <th class="sortable">
                                     <div>
                                         <p>{{ __('synauth::users.email') }}</p>
-                                        <a
-                                            href="#"
-                                            wire:click.prevent="sortBy('email')"
-                                        >
-                                            <span
-                                                class="fa fa-solid {{ $sortField != 'email' ? 'fa-sort' : ($sortDirection == 'asc' ? 'fa-sort-up' : 'fa-sort-down') }}"
-                                            ></span>
-                                        </a>
+                                        <x-synapse-sort-icon
+                                            field="email"
+                                            :sort-field="$sortField"
+                                            :sort-direction="$sortDirection"
+                                        />
                                     </div>
                                 </th>
                                 @if (in_array(config('synapps.auth.login_credential', 'email'), ['username', 'both']))
                                     <th class="sortable">
                                         <div>
                                             <p>{{ __('synauth::users.username') }}</p>
-                                            <a
-                                                href="#"
-                                                wire:click.prevent="sortBy('username')"
-                                            >
-                                                <span
-                                                    class="fa fa-solid {{ $sortField != 'username' ? 'fa-sort' : ($sortDirection == 'asc' ? 'fa-sort-up' : 'fa-sort-down') }}"
-                                                ></span>
-                                            </a>
+                                            <x-synapse-sort-icon
+                                                field="username"
+                                                :sort-field="$sortField"
+                                                :sort-direction="$sortDirection"
+                                            />
                                         </div>
                                     </th>
                                 @endif
@@ -114,14 +105,11 @@
                                 <th class="sortable">
                                     <div>
                                         <p>{{ __('synauth::users.created_at') }}</p>
-                                        <a
-                                            href="#"
-                                            wire:click.prevent="sortBy('created_at')"
-                                        >
-                                            <span
-                                                class="fa fa-solid {{ $sortField != 'created_at' ? 'fa-sort' : ($sortDirection == 'asc' ? 'fa-sort-up' : 'fa-sort-down') }}"
-                                            ></span>
-                                        </a>
+                                        <x-synapse-sort-icon
+                                            field="created_at"
+                                            :sort-field="$sortField"
+                                            :sort-direction="$sortDirection"
+                                        />
                                     </div>
                                 </th>
                                 <th>
@@ -135,9 +123,9 @@
                                     <td>
                                         <div class="flex items-center gap-2">
                                             @if ($user->isDev())
-                                                <span class="fa-solid fa-crown text-warning"></span>
+                                                <span class="ph ph-crown text-warning"></span>
                                             @else
-                                                <span class="fa-solid fa-user text-primary"></span>
+                                                <span class="ph ph-user text-primary"></span>
                                             @endif
                                             <p class="font-medium">{{ $user->name }}</p>
                                         </div>
@@ -199,23 +187,23 @@
                                         <div class="flex items-center justify-center">
                                             @if ($user->email_verified_at)
                                                 <span
-                                                    class="fa-solid fa-circle-check text-success has-tooltip group"
+                                                    class="ph ph-check-circle text-success has-tooltip group"
                                                     title="{{ __('synauth::users.verified_at', ['date' => $user->email_verified_at->format('Y-m-d H:i')]) }}"
                                                 >
                                                     <span
                                                         class="tooltip">{{ __('synauth::users.verified_at', ['date' => $user->email_verified_at->format('Y-m-d H:i')]) }}</span>
                                                 </span>
                                             @else
-                                                <span class="fa-solid fa-circle-xmark text-gray-400"></span>
+                                                <span class="ph ph-x-circle text-gray-400"></span>
                                             @endif
                                         </div>
                                     </td>
                                     <td>
                                         <div class="flex items-center justify-center">
                                             @if ($user->two_factor_enabled)
-                                                <span class="fa-solid fa-lock text-success"></span>
+                                                <span class="ph ph-lock text-success"></span>
                                             @else
-                                                <span class="fa-solid fa-lock-open text-gray-400"></span>
+                                                <span class="ph ph-lock-open text-gray-400"></span>
                                             @endif
                                         </div>
                                     </td>
@@ -245,7 +233,7 @@
                                                     href="{{ backend_route('auth.users.edit', ['userId' => $user->id]) }}"
                                                     wire:navigate
                                                 >
-                                                    <span class="fa-solid fa-pen-to-square"></span>
+                                                    <span class="ph ph-note-pencil"></span>
                                                     <span class="tooltip">{{ __('synauth::users.edit') }}</span>
                                                 </a>
                                             @endif
@@ -260,7 +248,7 @@
                                                         type="button"
                                                         wire:click="unbanUser({{ $user->id }})"
                                                     >
-                                                        <span class="fa-solid fa-user-check"></span>
+                                                        <span class="ph ph-user-check"></span>
                                                         <span class="tooltip">{{ __('synauth::users.unban') }}</span>
                                                     </button>
                                                 @else
@@ -270,7 +258,7 @@
                                                         @click="$dispatch('open-modal-ban-user')"
                                                         wire:click="confirmBan({{ $user->id }})"
                                                     >
-                                                        <span class="fa-solid fa-user-slash"></span>
+                                                        <span class="ph ph-user-minus"></span>
                                                         <span class="tooltip">{{ __('synauth::users.ban') }}</span>
                                                     </button>
                                                 @endif
@@ -281,7 +269,7 @@
                                                     x-data="authUserDeleteConfirm('{{ $user->delete_token }}', '{{ __('synauth::users.delete_user_title') }}', '{{ __('synauth::users.delete_user_message', ['name' => $user?->name ?? '']) }}', '{{ __('synauth::users.confirm_delete') }}', '{{ __('synauth::users.cancel') }}')"
                                                     @click="handleClick()"
                                                 >
-                                                    <span class="fa-solid fa-trash-can"></span>
+                                                    <span class="ph ph-trash"></span>
                                                     <span class="tooltip">{{ __('synauth::users.delete') }}</span>
                                                 </button>
                                             @endif
@@ -330,7 +318,7 @@
 
     <!-- Advanced Filters Drawer -->
     @php
-        $filterTitle = '<span class="fa-solid fa-filter mr-2"></span>' . __('synauth::users.advanced_filter');
+        $filterTitle = '<span class="ph ph-funnel mr-2"></span>' . __('synauth::users.advanced_filter');
     @endphp
     <x-synapse-drawer :title="$filterTitle">
         <div class="space-y-6">
@@ -339,12 +327,13 @@
                 <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                     {{ __('synauth::users.filter_role') }}
                 </label>
-                <x-synapse-select
-                    id="filterRole"
-                    name="filterRole"
-                    wire:model.live="filterRole"
-                    :options="['' => __('synauth::users.filters.all')] +
-                        $roles->mapWithKeys(fn($v, $k) => [$v->id => $v->name])->toArray()"
+                <x-synapse-adv-select
+                    wire-model="filterRole"
+                    :live="true"
+                    :options="array_merge(
+                        [['value' => '', 'label' => __('synauth::users.filters.all')]],
+                        $roles->map(fn($v) => ['value' => $v->id, 'label' => $v->name])->values()->all(),
+                    )"
                 />
             </div>
 
@@ -353,13 +342,11 @@
                 <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                     {{ __('synauth::users.filter_status') }}
                 </label>
-                <x-synapse-select
-                    id="filterStatus"
-                    name="filterStatus"
-                    wire:model.live="filterStatus"
+                <x-synapse-adv-select
+                    wire-model="filterStatus"
+                    :live="true"
                     :options="$statusOptions"
-                >
-                </x-synapse-select>
+                />
             </div>
 
             <!-- Email Verified Filter -->
@@ -367,13 +354,11 @@
                 <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                     {{ __('synauth::users.filter_email_verified') }}
                 </label>
-                <x-synapse-select
-                    id="filterEmailVerified"
-                    name="filterEmailVerified"
-                    wire:model.live="filterEmailVerified"
+                <x-synapse-adv-select
+                    wire-model="filterEmailVerified"
+                    :live="true"
                     :options="$verifiedOptions"
-                >
-                </x-synapse-select>
+                />
             </div>
 
             <!-- Blocked Filter -->
@@ -381,13 +366,11 @@
                 <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                     {{ __('synauth::users.filter_blocked') }}
                 </label>
-                <x-synapse-select
-                    id="filterBlocked"
-                    name="filterBlocked"
-                    wire:model.live="filterBlocked"
+                <x-synapse-adv-select
+                    wire-model="filterBlocked"
+                    :live="true"
                     :options="$blockedOptions"
-                >
-                </x-synapse-select>
+                />
             </div>
 
             <!-- 2FA Filter -->
@@ -395,13 +378,11 @@
                 <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                     {{ __('synauth::users.filter_2fa') }}
                 </label>
-                <x-synapse-select
-                    id="filter2FA"
-                    name="filter2FA"
-                    wire:model.live="filter2FA"
+                <x-synapse-adv-select
+                    wire-model="filter2FA"
+                    :live="true"
                     :options="$twoFAOptions"
-                >
-                </x-synapse-select>
+                />
             </div>
 
             <!-- Clear Filters Button -->
@@ -411,7 +392,7 @@
                     type="button"
                     wire:click="clearFilters"
                 >
-                    <span class="fa-solid fa-times mr-2"></span>
+                    <span class="ph ph-x mr-2"></span>
                     {{ __('synauth::users.clear_filters') }}
                 </button>
             </div>
@@ -426,7 +407,7 @@
         <div class="p-6">
             <div class="mb-4 flex items-center gap-3">
                 <div class="bg-warning/10 flex h-12 w-12 items-center justify-center rounded-full">
-                    <span class="fa-solid fa-user-slash text-warning text-xl"></span>
+                    <span class="ph ph-user-minus text-warning text-xl"></span>
                 </div>
                 <div>
                     <h3 class="text-lg font-medium text-gray-900 dark:text-white">
@@ -464,7 +445,7 @@
                     type="button"
                     wire:click="banUser"
                 >
-                    <span class="fa-solid fa-user-slash mr-2"></span>
+                    <span class="ph ph-user-minus mr-2"></span>
                     {{ __('synauth::users.confirm_ban') }}
                 </button>
                 <button
@@ -482,29 +463,29 @@
 <script nonce="{{ csp_nonce() }}">
     (() => {
         const register = () => {
-        Alpine.data('authUserDeleteConfirm', (token, title, message, confirmText, cancelText) => ({
-            handleClick() {
-                this.$wire.confirmDelete(token);
-                this.$dispatch('confirm-dialog', {
-                    title,
-                    message,
-                    confirmText,
-                    cancelText,
-                    confirmColor: 'danger',
-                    icon: 'fa-solid fa-trash',
-                    onConfirm: () => {
-                        this.$wire.deleteUser();
-                    },
-                    onCancel: () => {
-                        this.$wire.cancelDelete();
-                    }
-                });
-            }
-        }));
+            Alpine.data('authUserDeleteConfirm', (token, title, message, confirmText, cancelText) => ({
+                handleClick() {
+                    this.$wire.confirmDelete(token);
+                    this.$dispatch('confirm-dialog', {
+                        title,
+                        message,
+                        confirmText,
+                        cancelText,
+                        confirmColor: 'danger',
+                        icon: 'ph ph-trash',
+                        onConfirm: () => {
+                            this.$wire.deleteUser();
+                        },
+                        onCancel: () => {
+                            this.$wire.cancelDelete();
+                        }
+                    });
+                }
+            }));
         };
-    document.addEventListener('alpine:init', register);
-    if (window.Alpine) {
-        register();
-    }
+        document.addEventListener('alpine:init', register);
+        if (window.Alpine) {
+            register();
+        }
     })();
 </script>

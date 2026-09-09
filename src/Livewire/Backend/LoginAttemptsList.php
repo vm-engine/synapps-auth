@@ -136,10 +136,10 @@ class LoginAttemptsList extends Component
 
         $breadcrumbs = Breadcrumbs::make(
             label: __('auth::menu.be.auth'),
-            icon: 'fa-solid fa-users-gear',
+            icon: 'ph ph-user-gear',
         )->add(
             label: __('synauth::login_attempts.title'),
-            icon: 'fa-solid fa-triangle-exclamation',
+            icon: 'ph ph-warning',
         );
 
         return view('synauth::livewire.backend.login-attempts-list', [

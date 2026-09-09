@@ -208,19 +208,19 @@ class BlockedLoginsList extends Component
     public function render()
     {
         $statusOptions = [
-            'all' => __('synauth::blocked_logins.filters.all'),
-            'blocked' => __('synauth::blocked_logins.filters.currently_blocked'),
-            'failed_attempts' => __('synauth::blocked_logins.filters.failed_attempts'),
+            ['value' => 'all', 'label' => __('synauth::blocked_logins.filters.all')],
+            ['value' => 'blocked', 'label' => __('synauth::blocked_logins.filters.currently_blocked')],
+            ['value' => 'failed_attempts', 'label' => __('synauth::blocked_logins.filters.failed_attempts')],
         ];
 
         synav()->setActiveMenu('auth.blocked_logins');
 
         $breadcrumbs = Breadcrumbs::make(
             label: __('auth::menu.be.auth'),
-            icon: 'fa-solid fa-users-gear',
+            icon: 'ph ph-user-gear',
         )->add(
             label: __('synauth::blocked_logins.title'),
-            icon: 'fa-solid fa-ban',
+            icon: 'ph ph-prohibit',
         );
 
         return view('synauth::livewire.backend.blocked-logins-list', [

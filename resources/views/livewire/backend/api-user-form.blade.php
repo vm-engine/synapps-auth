@@ -145,13 +145,11 @@
 
                     <!-- Status -->
                     <div class="form-box required">
-                        <label for="status">{{ __('synauth::api_users.form.status') }}</label>
-                        <x-synapse-select
-                            id="status"
-                            name="status"
-                            wire:model="status"
+                        <label>{{ __('synauth::api_users.form.status') }}</label>
+                        <x-synapse-adv-select
+                            wire-model="status"
                             :options="$statusOptions"
-                        ></x-synapse-select>
+                        />
                         @error('status')
                             <p class="form-error-message">{{ $message }}</p>
                         @else
@@ -165,7 +163,7 @@
                     <div class="border-primary/20 bg-primary/5 mt-6 rounded-lg border p-4">
                         <div class="flex gap-3">
                             <div class="bg-primary/10 flex h-9 w-9 items-center justify-center rounded-full">
-                                <span class="fa-solid fa-robot text-primary"></span>
+                                <span class="ph ph-robot text-primary"></span>
                             </div>
                             <div class="flex-1">
                                 <h5 class="mb-2 font-medium text-gray-800 dark:text-white/90">
@@ -227,7 +225,7 @@
                                 wire:click="generateNewToken"
                                 wire:loading.attr="disabled"
                             >
-                                <span class="fa-solid fa-plus mr-1"></span>
+                                <span class="ph ph-plus mr-1"></span>
                                 {{ __('synauth::api_users.token.generate_new') }}
                             </button>
                         </div>
@@ -256,7 +254,7 @@
                                     <tr wire:key="token-{{ $token->id }}">
                                         <td>
                                             <div class="flex items-center gap-2">
-                                                <span class="fa-solid fa-key text-primary"></span>
+                                                <span class="ph ph-key text-primary"></span>
                                                 <span class="font-medium">{{ $token->name }}</span>
                                             </div>
                                         </td>
@@ -274,14 +272,14 @@
                                                             type="button"
                                                             wire:click="updateTokenIps"
                                                         >
-                                                            <span class="fa-solid fa-check"></span>
+                                                            <span class="ph ph-check"></span>
                                                         </button>
                                                         <button
                                                             class="btn-icon secondary btn-xs"
                                                             type="button"
                                                             wire:click="cancelEditTokenIps"
                                                         >
-                                                            <span class="fa-solid fa-xmark"></span>
+                                                            <span class="ph ph-x"></span>
                                                         </button>
                                                     </div>
                                                 </div>
@@ -295,7 +293,7 @@
                                                     wire:click="editTokenIps({{ $token->id }})"
                                                 >
                                                     <span
-                                                        class="fa-solid fa-pen-to-square text-xs opacity-0 transition group-hover:opacity-100"
+                                                        class="ph ph-note-pencil text-xs opacity-0 transition group-hover:opacity-100"
                                                     ></span>
                                                     @if ($token->allowed_ips && count($token->allowed_ips) > 0)
                                                         {{ implode(', ', $token->allowed_ips) }}
@@ -314,20 +312,20 @@
                                                     <button
                                                         class="btn-icon warning btn-xs has-tooltip group"
                                                         type="button"
-                                                        x-data="authTokenActionConfirm('rotateSigningSecret', {{ $token->id }}, '{{ __('synauth::api_users.signing_secret.confirm_rotate_title') }}', '{{ __('synauth::api_users.signing_secret.confirm_rotate_message') }}', '{{ __('synauth::api_users.signing_secret.rotate') }}', '{{ __('synauth::api_users.buttons.cancel') }}', 'warning', 'fa-solid fa-rotate')"
+                                                        x-data="authTokenActionConfirm('rotateSigningSecret', {{ $token->id }}, '{{ __('synauth::api_users.signing_secret.confirm_rotate_title') }}', '{{ __('synauth::api_users.signing_secret.confirm_rotate_message') }}', '{{ __('synauth::api_users.signing_secret.rotate') }}', '{{ __('synauth::api_users.buttons.cancel') }}', 'warning', 'ph ph-arrow-clockwise')"
                                                         @click="handleClick()"
                                                     >
-                                                        <span class="fa-solid fa-rotate"></span>
+                                                        <span class="ph ph-arrow-clockwise"></span>
                                                         <span
                                                             class="tooltip">{{ __('synauth::api_users.signing_secret.rotate') }}</span>
                                                     </button>
                                                     <button
                                                         class="btn-icon danger btn-xs has-tooltip group"
                                                         type="button"
-                                                        x-data="authTokenActionConfirm('clearSigningSecret', {{ $token->id }}, '{{ __('synauth::api_users.signing_secret.confirm_clear_title') }}', '{{ __('synauth::api_users.signing_secret.confirm_clear_message') }}', '{{ __('synauth::api_users.signing_secret.clear') }}', '{{ __('synauth::api_users.buttons.cancel') }}', 'danger', 'fa-solid fa-trash')"
+                                                        x-data="authTokenActionConfirm('clearSigningSecret', {{ $token->id }}, '{{ __('synauth::api_users.signing_secret.confirm_clear_title') }}', '{{ __('synauth::api_users.signing_secret.confirm_clear_message') }}', '{{ __('synauth::api_users.signing_secret.clear') }}', '{{ __('synauth::api_users.buttons.cancel') }}', 'danger', 'ph ph-trash')"
                                                         @click="handleClick()"
                                                     >
-                                                        <span class="fa-solid fa-trash"></span>
+                                                        <span class="ph ph-trash"></span>
                                                         <span
                                                             class="tooltip">{{ __('synauth::api_users.signing_secret.clear') }}</span>
                                                     </button>
@@ -338,7 +336,7 @@
                                                     type="button"
                                                     wire:click="generateSigningSecret({{ $token->id }})"
                                                 >
-                                                    <span class="fa-solid fa-signature mr-1"></span>
+                                                    <span class="ph ph-signature mr-1"></span>
                                                     {{ __('synauth::api_users.signing_secret.generate') }}
                                                 </button>
                                             @endif
@@ -353,10 +351,10 @@
                                             <button
                                                 class="btn-icon danger btn-xs has-tooltip group"
                                                 type="button"
-                                                x-data="authTokenActionConfirm('revokeToken', {{ $token->id }}, '{{ __('synauth::api_users.token.revoke_title') }}', '{{ __('synauth::api_users.token.revoke_message', ['name' => $token->name]) }}', '{{ __('synauth::api_users.token.revoke_confirm') }}', '{{ __('synauth::api_users.buttons.cancel') }}', 'danger', 'fa-solid fa-trash')"
+                                                x-data="authTokenActionConfirm('revokeToken', {{ $token->id }}, '{{ __('synauth::api_users.token.revoke_title') }}', '{{ __('synauth::api_users.token.revoke_message', ['name' => $token->name]) }}', '{{ __('synauth::api_users.token.revoke_confirm') }}', '{{ __('synauth::api_users.buttons.cancel') }}', 'danger', 'ph ph-trash')"
                                                 @click="handleClick()"
                                             >
-                                                <span class="fa-solid fa-trash"></span>
+                                                <span class="ph ph-trash"></span>
                                                 <span
                                                     class="tooltip">{{ __('synauth::api_users.token.revoke') }}</span>
                                             </button>
@@ -403,7 +401,7 @@
                             wire:click="generateClientToken"
                             wire:loading.attr="disabled"
                         >
-                            <span class="fa-solid fa-shield-halved mr-1"></span>
+                            <span class="ph ph-shield-check mr-1"></span>
                             {{ __('synauth::api_users.client_token.generate_new') }}
                         </button>
                     </div>
@@ -429,7 +427,7 @@
                                     <tr wire:key="client-token-{{ $ctoken->id }}">
                                         <td>
                                             <div class="flex items-center gap-2">
-                                                <span class="fa-solid fa-shield-halved text-primary"></span>
+                                                <span class="ph ph-shield-check text-primary"></span>
                                                 <span class="font-medium">{{ $ctoken->name }}</span>
                                             </div>
                                         </td>
@@ -449,11 +447,11 @@
                                                     confirmText: '{{ __('synauth::api_users.client_token.revoke_confirm') }}',
                                                     cancelText: '{{ __('synauth::api_users.buttons.cancel') }}',
                                                     confirmColor: 'danger',
-                                                    icon: 'fa-solid fa-trash',
+                                                    icon: 'ph ph-trash',
                                                     onConfirm: () => { $wire.revokeClientToken({{ $ctoken->id }}); }
                                                 })"
                                             >
-                                                <span class="fa-solid fa-trash"></span>
+                                                <span class="ph ph-trash"></span>
                                                 <span
                                                     class="tooltip">{{ __('synauth::api_users.client_token.revoke') }}</span>
                                             </button>
@@ -486,13 +484,13 @@
                     wire:loading.remove
                     wire:target="save"
                 >
-                    <span class="fa-solid fa-save"></span> {{ __('synauth::api_users.buttons.save') }}
+                    <span class="ph ph-floppy-disk"></span> {{ __('synauth::api_users.buttons.save') }}
                 </span>
                 <span
                     wire:loading
                     wire:target="save"
                 >
-                    <span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::api_users.buttons.saving') }}
+                    <span class="ph ph-spinner-gap syn-spin"></span> {{ __('synauth::api_users.buttons.saving') }}
                 </span>
             </button>
             <button
@@ -514,7 +512,7 @@
         <div class="p-6">
             <div class="mb-4 flex items-center gap-3">
                 <div class="bg-success/10 flex h-12 w-12 items-center justify-center rounded-full">
-                    <span class="fa-solid fa-key text-success text-xl"></span>
+                    <span class="ph ph-key text-success text-xl"></span>
                 </div>
                 <div>
                     <h3 class="text-lg font-medium text-gray-900 dark:text-white">
@@ -559,12 +557,12 @@
                         >
                             <span
                                 x-show="!copied"
-                                class="fa-solid fa-copy"
+                                class="ph ph-copy"
                             ></span>
                             <span
                                 x-show="copied"
                                 x-cloak
-                                class="fa-solid fa-check text-success"
+                                class="ph ph-check text-success"
                             ></span>
                         </button>
                     </div>
@@ -573,7 +571,7 @@
 
             <div class="border-warning/20 bg-warning/5 mb-4 rounded-lg border p-3">
                 <div class="flex gap-2">
-                    <span class="fa-solid fa-triangle-exclamation text-warning mt-0.5"></span>
+                    <span class="ph ph-warning text-warning mt-0.5"></span>
                     <p class="text-sm text-gray-700 dark:text-gray-300">
                         {{ __('synauth::api_users.token_modal.warning') }}
                     </p>
@@ -600,7 +598,7 @@
         <div class="p-6">
             <div class="mb-4 flex items-center gap-3">
                 <div class="bg-success/10 flex h-12 w-12 items-center justify-center rounded-full">
-                    <span class="fa-solid fa-signature text-success text-xl"></span>
+                    <span class="ph ph-signature text-success text-xl"></span>
                 </div>
                 <div>
                     <h3 class="text-lg font-medium text-gray-900 dark:text-white">
@@ -643,12 +641,12 @@
                         >
                             <span
                                 x-show="!copied"
-                                class="fa-solid fa-copy"
+                                class="ph ph-copy"
                             ></span>
                             <span
                                 x-show="copied"
                                 x-cloak
-                                class="fa-solid fa-check text-success"
+                                class="ph ph-check text-success"
                             ></span>
                         </button>
                     </div>
@@ -657,7 +655,7 @@
 
             <div class="border-warning/20 bg-warning/5 mb-4 rounded-lg border p-3">
                 <div class="flex gap-2">
-                    <span class="fa-solid fa-triangle-exclamation text-warning mt-0.5"></span>
+                    <span class="ph ph-warning text-warning mt-0.5"></span>
                     <p class="text-sm text-gray-700 dark:text-gray-300">
                         {{ __('synauth::api_users.signing_secret.generated_warning') }}
                     </p>
@@ -680,26 +678,27 @@
 <script nonce="{{ csp_nonce() }}">
     (() => {
         const register = () => {
-        Alpine.data('authTokenActionConfirm', (method, id, title, message, confirmText, cancelText, confirmColor, icon) =>
-        ({
-            handleClick() {
-                this.$dispatch('confirm-dialog', {
-                    title,
-                    message,
-                    confirmText,
-                    cancelText,
-                    confirmColor,
-                    icon,
-                    onConfirm: () => {
-                        this.$wire[method](id);
+            Alpine.data('authTokenActionConfirm', (method, id, title, message, confirmText, cancelText,
+                    confirmColor, icon) =>
+                ({
+                    handleClick() {
+                        this.$dispatch('confirm-dialog', {
+                            title,
+                            message,
+                            confirmText,
+                            cancelText,
+                            confirmColor,
+                            icon,
+                            onConfirm: () => {
+                                this.$wire[method](id);
+                            }
+                        });
                     }
-                });
-            }
-        }));
+                }));
         };
-    document.addEventListener('alpine:init', register);
-    if (window.Alpine) {
-        register();
-    }
+        document.addEventListener('alpine:init', register);
+        if (window.Alpine) {
+            register();
+        }
     })();
 </script>

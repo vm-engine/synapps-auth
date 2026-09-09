@@ -24,7 +24,7 @@
                                 href="{{ backend_route('auth.api_users.create') }}"
                                 wire:navigate
                             >
-                                <span class="fa-solid fa-plus"></span>
+                                <span class="ph ph-plus"></span>
                                 {{ __('synauth::api_users.create_api_user') }}
                             </a>
                         </div>
@@ -36,7 +36,7 @@
                             title="{{ __('synauth::api_users.search_placeholder') }}"
                             @click="drawerOpen = true"
                         >
-                            <span class="fa-solid fa-filter"></span>
+                            <span class="ph ph-funnel"></span>
                         </button>
                         <input
                             class="form-input w-full p-2"
@@ -61,27 +61,21 @@
                                 <th class="sortable">
                                     <div>
                                         <p>{{ __('synauth::api_users.name') }}</p>
-                                        <a
-                                            href="#"
-                                            wire:click.prevent="sortBy('name')"
-                                        >
-                                            <span
-                                                class="fa fa-solid {{ $sortField != 'name' ? 'fa-sort' : ($sortDirection == 'asc' ? 'fa-sort-up' : 'fa-sort-down') }}"
-                                            ></span>
-                                        </a>
+                                        <x-synapse-sort-icon
+                                            field="name"
+                                            :sort-field="$sortField"
+                                            :sort-direction="$sortDirection"
+                                        />
                                     </div>
                                 </th>
                                 <th class="sortable">
                                     <div>
                                         <p>{{ __('synauth::api_users.email') }}</p>
-                                        <a
-                                            href="#"
-                                            wire:click.prevent="sortBy('email')"
-                                        >
-                                            <span
-                                                class="fa fa-solid {{ $sortField != 'email' ? 'fa-sort' : ($sortDirection == 'asc' ? 'fa-sort-up' : 'fa-sort-down') }}"
-                                            ></span>
-                                        </a>
+                                        <x-synapse-sort-icon
+                                            field="email"
+                                            :sort-field="$sortField"
+                                            :sort-direction="$sortDirection"
+                                        />
                                     </div>
                                 </th>
                                 <th>
@@ -96,14 +90,11 @@
                                 <th class="sortable">
                                     <div>
                                         <p>{{ __('synauth::api_users.created_at') }}</p>
-                                        <a
-                                            href="#"
-                                            wire:click.prevent="sortBy('created_at')"
-                                        >
-                                            <span
-                                                class="fa fa-solid {{ $sortField != 'created_at' ? 'fa-sort' : ($sortDirection == 'asc' ? 'fa-sort-up' : 'fa-sort-down') }}"
-                                            ></span>
-                                        </a>
+                                        <x-synapse-sort-icon
+                                            field="created_at"
+                                            :sort-field="$sortField"
+                                            :sort-direction="$sortDirection"
+                                        />
                                     </div>
                                 </th>
                                 <th>
@@ -116,7 +107,7 @@
                                 <tr wire:key="api-user-{{ $user->id }}">
                                     <td>
                                         <div class="flex items-center gap-2">
-                                            <span class="fa-solid fa-robot text-primary"></span>
+                                            <span class="ph ph-robot text-primary"></span>
                                             <p class="font-medium">{{ $user->name }}</p>
                                         </div>
                                     </td>
@@ -182,7 +173,7 @@
                                                     href="{{ backend_route('auth.api_users.edit', ['userId' => $user->id]) }}"
                                                     wire:navigate
                                                 >
-                                                    <span class="fa-solid fa-pen-to-square"></span>
+                                                    <span class="ph ph-note-pencil"></span>
                                                     <span class="tooltip">{{ __('synauth::api_users.edit') }}</span>
                                                 </a>
                                             @endif
@@ -194,7 +185,7 @@
                                                     x-data="authApiUserDeleteConfirm('{{ $user->delete_token }}', '{{ __('synauth::api_users.delete_title') }}', '{{ __('synauth::api_users.delete_message', ['name' => $user?->name ?? '']) }}', '{{ __('synauth::api_users.confirm_delete') }}', '{{ __('synauth::api_users.cancel') }}')"
                                                     @click="handleClick()"
                                                 >
-                                                    <span class="fa-solid fa-trash-can"></span>
+                                                    <span class="ph ph-trash"></span>
                                                     <span class="tooltip">{{ __('synauth::api_users.delete') }}</span>
                                                 </button>
                                             @endif
@@ -242,7 +233,7 @@
 
     <!-- Filters Drawer -->
     @php
-        $filterTitle = '<span class="fa-solid fa-filter mr-2"></span>Filters';
+        $filterTitle = '<span class="ph ph-funnel mr-2"></span>Filters';
     @endphp
     <x-synapse-drawer :title="$filterTitle">
         <div class="space-y-6">
@@ -251,12 +242,13 @@
                 <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                     {{ __('synauth::api_users.roles') }}
                 </label>
-                <x-synapse-select
-                    id="filterRole"
-                    name="filterRole"
-                    wire:model.live="filterRole"
-                    :options="['' => __('synauth::api_users.filters.all')] +
-                        $roles->mapWithKeys(fn($v, $k) => [$v->id => $v->name])->toArray()"
+                <x-synapse-adv-select
+                    wire-model="filterRole"
+                    :live="true"
+                    :options="array_merge(
+                        [['value' => '', 'label' => __('synauth::api_users.filters.all')]],
+                        $roles->map(fn($v) => ['value' => $v->id, 'label' => $v->name])->values()->all(),
+                    )"
                 />
             </div>
 
@@ -265,10 +257,9 @@
                 <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                     {{ __('synauth::api_users.status_column') }}
                 </label>
-                <x-synapse-select
-                    id="filterStatus"
-                    name="filterStatus"
-                    wire:model.live="filterStatus"
+                <x-synapse-adv-select
+                    wire-model="filterStatus"
+                    :live="true"
                     :options="$statusOptions"
                 />
             </div>
@@ -280,7 +271,7 @@
                     type="button"
                     wire:click="clearFilters"
                 >
-                    <span class="fa-solid fa-times mr-2"></span>
+                    <span class="ph ph-x mr-2"></span>
                     Clear Filters
                 </button>
             </div>
@@ -291,29 +282,29 @@
 <script nonce="{{ csp_nonce() }}">
     (() => {
         const register = () => {
-        Alpine.data('authApiUserDeleteConfirm', (token, title, message, confirmText, cancelText) => ({
-            handleClick() {
-                this.$wire.confirmDelete(token);
-                this.$dispatch('confirm-dialog', {
-                    title,
-                    message,
-                    confirmText,
-                    cancelText,
-                    confirmColor: 'danger',
-                    icon: 'fa-solid fa-trash',
-                    onConfirm: () => {
-                        this.$wire.deleteUser();
-                    },
-                    onCancel: () => {
-                        this.$wire.cancelDelete();
-                    }
-                });
-            }
-        }));
+            Alpine.data('authApiUserDeleteConfirm', (token, title, message, confirmText, cancelText) => ({
+                handleClick() {
+                    this.$wire.confirmDelete(token);
+                    this.$dispatch('confirm-dialog', {
+                        title,
+                        message,
+                        confirmText,
+                        cancelText,
+                        confirmColor: 'danger',
+                        icon: 'ph ph-trash',
+                        onConfirm: () => {
+                            this.$wire.deleteUser();
+                        },
+                        onCancel: () => {
+                            this.$wire.cancelDelete();
+                        }
+                    });
+                }
+            }));
         };
-    document.addEventListener('alpine:init', register);
-    if (window.Alpine) {
-        register();
-    }
+        document.addEventListener('alpine:init', register);
+        if (window.Alpine) {
+            register();
+        }
     })();
 </script>

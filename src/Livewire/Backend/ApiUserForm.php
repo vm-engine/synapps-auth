@@ -524,8 +524,8 @@ class ApiUserForm extends Component
         $availableRoles = $userService->getAvailableRolesForUser($actor);
 
         $statusOptions = [
-            (string) User::STATUS_ACTIVE => __('synauth::api_users.status.active'),
-            (string) User::STATUS_INACTIVE => __('synauth::api_users.status.inactive'),
+            ['value' => (string) User::STATUS_ACTIVE, 'label' => __('synauth::api_users.status.active')],
+            ['value' => (string) User::STATUS_INACTIVE, 'label' => __('synauth::api_users.status.inactive')],
         ];
 
         $tokens = [];
@@ -539,10 +539,10 @@ class ApiUserForm extends Component
 
         $breadcrumbs = Breadcrumbs::make(
             label: __('auth::menu.be.auth'),
-            icon: 'fa-solid fa-users-gear',
+            icon: 'ph ph-user-gear',
         )->add(
             label: __('auth::menu.be.api_users'),
-            icon: 'fa-solid fa-robot',
+            icon: 'ph ph-robot',
             url: backend_route('auth.api_users.index'),
         )->add(
             label: $this->isEditMode ? __('synauth::api_users.edit_api_user') : __('synauth::api_users.create_api_user'),

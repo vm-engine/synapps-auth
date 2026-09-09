@@ -506,36 +506,36 @@ class UserList extends Component
         $roles = $userService->getFilterableRoles($actor);
 
         $statusOptions = [
-            'all' => __('synauth::users.filters.all'),
-            (string) User::STATUS_ACTIVE => __('synauth::users.filters.active'),
-            (string) User::STATUS_INACTIVE => __('synauth::users.filters.inactive'),
-            (string) User::STATUS_BANNED => __('synauth::users.filters.banned'),
+            ['value' => 'all', 'label' => __('synauth::users.filters.all')],
+            ['value' => (string) User::STATUS_ACTIVE, 'label' => __('synauth::users.filters.active')],
+            ['value' => (string) User::STATUS_INACTIVE, 'label' => __('synauth::users.filters.inactive')],
+            ['value' => (string) User::STATUS_BANNED, 'label' => __('synauth::users.filters.banned')],
         ];
 
         $verifiedOptions = [
-            'all' => __('synauth::users.filters.all'),
-            'verified' => __('synauth::users.filters.verified'),
-            'unverified' => __('synauth::users.filters.unverified'),
+            ['value' => 'all', 'label' => __('synauth::users.filters.all')],
+            ['value' => 'verified', 'label' => __('synauth::users.filters.verified')],
+            ['value' => 'unverified', 'label' => __('synauth::users.filters.unverified')],
         ];
 
         $blockedOptions = [
-            'all' => __('synauth::users.filters.all'),
-            'blocked' => __('synauth::users.filters.blocked'),
-            'not_blocked' => __('synauth::users.filters.not_blocked'),
+            ['value' => 'all', 'label' => __('synauth::users.filters.all')],
+            ['value' => 'blocked', 'label' => __('synauth::users.filters.blocked')],
+            ['value' => 'not_blocked', 'label' => __('synauth::users.filters.not_blocked')],
         ];
 
         $twoFAOptions = [
-            'all' => __('synauth::users.filters.all'),
-            'enabled' => __('synauth::users.filters.2fa_enabled'),
-            'disabled' => __('synauth::users.filters.2fa_disabled'),
+            ['value' => 'all', 'label' => __('synauth::users.filters.all')],
+            ['value' => 'enabled', 'label' => __('synauth::users.filters.2fa_enabled')],
+            ['value' => 'disabled', 'label' => __('synauth::users.filters.2fa_disabled')],
         ];
 
         $breadcrumbs = Breadcrumbs::make(
             label: __('auth::menu.be.auth'),
-            icon: 'fa-solid fa-users-gear',
+            icon: 'ph ph-user-gear',
         )->add(
             label: __('auth::menu.be.users'),
-            icon: 'fa-solid fa-users',
+            icon: 'ph ph-users',
         );
 
         synav()->setActiveMenu('auth.users');

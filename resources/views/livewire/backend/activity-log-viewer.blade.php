@@ -12,7 +12,7 @@
         >
             <div class="flex items-center justify-between w-full">
                 <h3 class="card-title">
-                    <span class="fa-solid fa-filter mr-2"></span>
+                    <span class="ph ph-funnel mr-2"></span>
                     {{ __('synauth::activity.filters.title') }}
                 </h3>
                 <button
@@ -20,7 +20,7 @@
                     type="button"
                 >
                     <span
-                        class="fa-solid fa-chevron-down transition-transform duration-200"
+                        class="ph ph-caret-down transition-transform duration-200"
                         :class="{ 'rotate-180': filtersExpanded }"
                     ></span>
                 </button>
@@ -50,7 +50,7 @@
                                     type="button"
                                     wire:click="$set('search', '')"
                                 >
-                                    <span class="fa-solid fa-times text-gray-400"></span>
+                                    <span class="ph ph-x text-gray-400"></span>
                                 </button>
                             @endif
                         </div>
@@ -68,26 +68,28 @@
 
                     <!-- Module Filter -->
                     <div class="form-box">
-                        <label for="filterModule">{{ __('synauth::activity.filters.module') }}</label>
-                        <x-synapse-select
-                            id="filterModule"
-                            name="filterModule"
-                            wire:model.live="filterModule"
-                            :options="['' => __('synauth::activity.filters.all_modules')] +
-                                $this->modules->mapWithKeys(fn($m) => [$m => ucfirst($m)])->toArray()"
-                        ></x-synapse-select>
+                        <label>{{ __('synauth::activity.filters.module') }}</label>
+                        <x-synapse-adv-select
+                            wire-model="filterModule"
+                            :live="true"
+                            :options="array_merge(
+                                [['value' => '', 'label' => __('synauth::activity.filters.all_modules')]],
+                                $this->modules->map(fn($m) => ['value' => $m, 'label' => ucfirst($m)])->all(),
+                            )"
+                        />
                     </div>
 
                     <!-- Action Filter -->
                     <div class="form-box">
-                        <label for="filterAction">{{ __('synauth::activity.filters.action') }}</label>
-                        <x-synapse-select
-                            id="filterAction"
-                            name="filterAction"
-                            wire:model.live="filterAction"
-                            :options="['' => __('synauth::activity.filters.all_actions')] +
-                                $this->actions->mapWithKeys(fn($a) => [$a => ucfirst($a)])->toArray()"
-                        ></x-synapse-select>
+                        <label>{{ __('synauth::activity.filters.action') }}</label>
+                        <x-synapse-adv-select
+                            wire-model="filterAction"
+                            :live="true"
+                            :options="array_merge(
+                                [['value' => '', 'label' => __('synauth::activity.filters.all_actions')]],
+                                $this->actions->map(fn($a) => ['value' => $a, 'label' => ucfirst($a)])->all(),
+                            )"
+                        />
                     </div>
 
                     <!-- Date From (Flatpickr) -->
@@ -120,7 +122,7 @@
                         type="button"
                         wire:click="clearFilters"
                     >
-                        <span class="fa-solid fa-filter-circle-xmark mr-1"></span>
+                        <span class="ph ph-funnel-x mr-1"></span>
                         {{ __('synauth::activity.filters.clear') }}
                     </button>
 
@@ -134,14 +136,14 @@
                             wire:loading.remove
                             wire:target="exportCsv"
                         >
-                            <span class="fa-solid fa-file-csv mr-1"></span>
+                            <span class="ph ph-file-csv mr-1"></span>
                             {{ __('synauth::activity.actions.export_csv') }}
                         </span>
                         <span
                             wire:loading
                             wire:target="exportCsv"
                         >
-                            <span class="fa-solid fa-spinner fa-spin mr-1"></span>
+                            <span class="ph ph-spinner-gap syn-spin mr-1"></span>
                             {{ __('synauth::activity.actions.exporting') }}
                         </span>
                     </button>
@@ -173,7 +175,7 @@
                                     {{ __('synauth::activity.table.user') }}
                                     @if ($sortField === 'user_id')
                                         <span
-                                            class="fa-solid fa-sort-{{ $sortDirection === 'asc' ? 'up' : 'down' }} text-xs"
+                                            class="ph ph-caret-{{ $sortDirection === 'asc' ? 'up' : 'down' }} text-xs"
                                         ></span>
                                     @endif
                                 </p>
@@ -186,7 +188,7 @@
                                     {{ __('synauth::activity.table.action') }}
                                     @if ($sortField === 'action')
                                         <span
-                                            class="fa-solid fa-sort-{{ $sortDirection === 'asc' ? 'up' : 'down' }} text-xs"
+                                            class="ph ph-caret-{{ $sortDirection === 'asc' ? 'up' : 'down' }} text-xs"
                                         ></span>
                                     @endif
                                 </p>
@@ -199,7 +201,7 @@
                                     {{ __('synauth::activity.table.module') }}
                                     @if ($sortField === 'module')
                                         <span
-                                            class="fa-solid fa-sort-{{ $sortDirection === 'asc' ? 'up' : 'down' }} text-xs"
+                                            class="ph ph-caret-{{ $sortDirection === 'asc' ? 'up' : 'down' }} text-xs"
                                         ></span>
                                     @endif
                                 </p>
@@ -218,7 +220,7 @@
                                     {{ __('synauth::activity.table.date') }}
                                     @if ($sortField === 'created_at')
                                         <span
-                                            class="fa-solid fa-sort-{{ $sortDirection === 'asc' ? 'up' : 'down' }} text-xs"
+                                            class="ph ph-caret-{{ $sortDirection === 'asc' ? 'up' : 'down' }} text-xs"
                                         ></span>
                                     @endif
                                 </p>
@@ -281,10 +283,10 @@
                                     colspan="6"
                                 >
                                     @if ($search || $filterUser || $filterModule || $filterAction)
-                                        <span class="fa-solid fa-filter-circle-xmark text-4xl mb-3 block"></span>
+                                        <span class="ph ph-funnel-x text-4xl mb-3 block"></span>
                                         {{ __('synauth::activity.no_results') }}
                                     @else
-                                        <span class="fa-solid fa-clock-rotate-left text-4xl mb-3 block"></span>
+                                        <span class="ph ph-clock-counter-clockwise text-4xl mb-3 block"></span>
                                         {{ __('synauth::activity.no_activities') }}
                                     @endif
                                 </td>
@@ -326,21 +328,21 @@
 <script nonce="{{ csp_nonce() }}">
     (() => {
         const register = () => {
-        Alpine.data('authActivityLogViewer', () => ({
-            pageName: '{{ __('synauth::activity.title') }}',
-            isHome: false,
-            filtersExpanded: false,
-            downloadCsv(filename, content) {
-                const link = document.createElement('a');
-                link.href = 'data:text/csv;base64,' + content;
-                link.download = filename;
-                link.click();
-            }
-        }));
+            Alpine.data('authActivityLogViewer', () => ({
+                pageName: '{{ __('synauth::activity.title') }}',
+                isHome: false,
+                filtersExpanded: false,
+                downloadCsv(filename, content) {
+                    const link = document.createElement('a');
+                    link.href = 'data:text/csv;base64,' + content;
+                    link.download = filename;
+                    link.click();
+                }
+            }));
         };
-    document.addEventListener('alpine:init', register);
-    if (window.Alpine) {
-        register();
-    }
+        document.addEventListener('alpine:init', register);
+        if (window.Alpine) {
+            register();
+        }
     })();
 </script>

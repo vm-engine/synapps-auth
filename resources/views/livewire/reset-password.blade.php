@@ -27,7 +27,7 @@
                 <label for="email">{{ __('synauth::auth.password_reset.email') }}</label>
                 <div class="input-group">
                     <span class="input-group-item left">
-                        <span class="fa-solid fa-envelope"></span>
+                        <span class="ph ph-envelope"></span>
                     </span>
                     <input
                         class="form-input pl-[62px]! bg-gray-50 dark:bg-gray-700"
@@ -45,7 +45,7 @@
                 <label for="password">
                     {{ __('synauth::auth.password_reset.new_password') }}
                     <span class="has-tooltip group inline-block ml-1 cursor-help">
-                        <span class="fa-solid fa-circle-info text-primary"></span>
+                        <span class="ph ph-info text-primary"></span>
                         <span class="tooltip w-64">
                             <strong class="block mb-1">{{ __('synauth::auth.register.password_requirements') }}</strong>
                             <ul class="space-y-0.5 list-disc list-inside text-xs">
@@ -91,11 +91,11 @@
                     wire:loading.attr="disabled"
                 >
                     <span wire:loading.remove>
-                        <span class="fa-solid fa-key"></span>
+                        <span class="ph ph-key"></span>
                         {{ __('synauth::auth.password_reset.reset_password') }}
                     </span>
                     <span wire:loading>
-                        <span class="fa-solid fa-spinner fa-spin"></span>
+                        <span class="ph ph-spinner-gap syn-spin"></span>
                         {{ __('synauth::auth.password_reset.resetting') }}
                     </span>
                 </button>
@@ -108,7 +108,7 @@
                     href="{{ route('auth.login') }}"
                     wire:navigate
                 >
-                    <span class="fa-solid fa-arrow-left mr-1"></span>
+                    <span class="ph ph-arrow-left mr-1"></span>
                     {{ __('synauth::auth.password_reset.back_to_login') }}
                 </a>
             </div>
@@ -117,7 +117,7 @@
         {{-- Invalid Token Message --}}
         <div class="text-center mb-6">
             <div class="mb-4">
-                <span class="fa-solid fa-triangle-exclamation text-6xl text-danger"></span>
+                <span class="ph ph-warning text-6xl text-danger"></span>
             </div>
             <h2 class="text-2xl font-bold mb-2">
                 {{ __('synauth::auth.password_reset.invalid_token_title') }}
@@ -132,7 +132,7 @@
                     href="{{ route('auth.login') }}"
                     wire:navigate
                 >
-                    <span class="fa-solid fa-arrow-left"></span>
+                    <span class="ph ph-arrow-left"></span>
                     {{ __('synauth::auth.password_reset.back_to_login') }}
                 </a>
                 <a
@@ -140,7 +140,7 @@
                     href="{{ route('auth.password.request') }}"
                     wire:navigate
                 >
-                    <span class="fa-solid fa-paper-plane"></span>
+                    <span class="ph ph-paper-plane"></span>
                     {{ __('synauth::auth.password_reset.request_new_link') }}
                 </a>
             </div>

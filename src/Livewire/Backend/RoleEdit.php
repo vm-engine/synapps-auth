@@ -175,19 +175,19 @@ class RoleEdit extends Component
     public function render(RoleService $roleService)
     {
         $availableParentRoles = $roleService->getAvailableParentRoles($this->role);
-        $roleOptions = ['' => __('synauth::roles.form.based_on_none')];
+        $roleOptions = [['value' => '', 'label' => __('synauth::roles.form.based_on_none')]];
         foreach ($availableParentRoles as $parentRole) {
-            $roleOptions[$parentRole->id] = $parentRole->name;
+            $roleOptions[] = ['value' => $parentRole->id, 'label' => $parentRole->name];
         }
 
         synav()->setActiveMenu('auth.roles');
 
         $breadcrumbs = Breadcrumbs::make(
             label: __('auth::menu.be.auth'),
-            icon: 'fa-solid fa-users-gear',
+            icon: 'ph ph-user-gear',
         )->add(
             label: __('auth::menu.be.roles'),
-            icon: 'fa-solid fa-user-group',
+            icon: 'ph ph-users-three',
             url: backend_route('auth.roles.index'),
         )->add(
             label: __('auth::roles.edit_title'),

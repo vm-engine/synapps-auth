@@ -9,7 +9,7 @@
         <div class="mb-6 rounded-lg border border-warning/20 bg-warning/5 p-4">
             <div class="flex gap-3">
                 <div class="flex h-9 w-9 items-center justify-center rounded-full bg-warning/10">
-                    <span class="fa-solid fa-crown text-warning"></span>
+                    <span class="ph ph-crown text-warning"></span>
                 </div>
                 <div class="flex-1">
                     <h5 class="font-medium text-gray-800 dark:text-white/90 mb-2">
@@ -107,14 +107,12 @@
                 <div class="card-body">
                     <!-- Based On -->
                     <div class="form-box">
-                        <label for="based_on_id">{{ __('synauth::roles.form.based_on') }}</label>
-                        <x-synapse-select
-                            id="based_on_id"
-                            name="based_on_id"
-                            wire:model="based_on_id"
+                        <label>{{ __('synauth::roles.form.based_on') }}</label>
+                        <x-synapse-adv-select
+                            wire-model="based_on_id"
                             :options="$roleOptions"
                             :disabled="$isDevRole"
-                        ></x-synapse-select>
+                        />
                         @error('based_on_id')
                             <p class="form-error-message">{{ $message }}</p>
                         @else
@@ -147,7 +145,7 @@
                         <div class="rounded-lg border border-primary/20 bg-primary/5 p-4">
                             <div class="flex gap-3">
                                 <div class="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10">
-                                    <span class="fa-solid fa-users text-primary"></span>
+                                    <span class="ph ph-users text-primary"></span>
                                 </div>
                                 <div class="flex-1">
                                     <h5 class="font-medium text-gray-800 dark:text-white/90 mb-2">
@@ -182,7 +180,8 @@
                     >
                         <div class="flex items-center justify-between gap-4">
                             <div>
-                                <label class="text-sm font-medium">{{ __('synauth::roles.form.can_access_frontend') }}</label>
+                                <label
+                                    class="text-sm font-medium">{{ __('synauth::roles.form.can_access_frontend') }}</label>
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                     {{ __('synauth::roles.form.can_access_frontend_help') }}
                                 </p>
@@ -201,7 +200,8 @@
                     >
                         <div class="flex items-center justify-between gap-4">
                             <div>
-                                <label class="text-sm font-medium">{{ __('synauth::roles.form.can_access_backend') }}</label>
+                                <label
+                                    class="text-sm font-medium">{{ __('synauth::roles.form.can_access_backend') }}</label>
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                     {{ __('synauth::roles.form.can_access_backend_help') }}
                                 </p>
@@ -233,13 +233,13 @@
                     wire:loading.remove
                     wire:target="save"
                 >
-                    <span class="fa-solid fa-save"></span> {{ __('synauth::roles.buttons.save') }}
+                    <span class="ph ph-floppy-disk"></span> {{ __('synauth::roles.buttons.save') }}
                 </span>
                 <span
                     wire:loading
                     wire:target="save"
                 >
-                    <span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::roles.buttons.saving') }}
+                    <span class="ph ph-spinner-gap syn-spin"></span> {{ __('synauth::roles.buttons.saving') }}
                 </span>
             </button>
             @if (!$role->isDev())
@@ -248,7 +248,7 @@
                     href="{{ backend_route('auth.roles.permissions', ['role' => $role->id]) }}"
                     wire:navigate
                 >
-                    <span class="fa-solid fa-key"></span> {{ __('synauth::roles.buttons.manage_permissions') }}
+                    <span class="ph ph-key"></span> {{ __('synauth::roles.buttons.manage_permissions') }}
                 </a>
             @endif
             <button

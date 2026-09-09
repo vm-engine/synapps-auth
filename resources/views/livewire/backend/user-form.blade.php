@@ -9,7 +9,7 @@
         <div class="border-warning/20 bg-warning/5 mb-6 rounded-lg border p-4">
             <div class="flex gap-3">
                 <div class="bg-warning/10 flex h-9 w-9 items-center justify-center rounded-full">
-                    <span class="fa-solid fa-crown text-warning"></span>
+                    <span class="ph ph-crown text-warning"></span>
                 </div>
                 <div class="flex-1">
                     <h5 class="mb-2 font-medium text-gray-800 dark:text-white/90">
@@ -198,14 +198,12 @@
 
                     <!-- Status -->
                     <div class="form-box required">
-                        <label for="status">{{ __('synauth::users.form.status') }}</label>
-                        <x-synapse-select
-                            id="status"
-                            name="status"
-                            wire:model="status"
+                        <label>{{ __('synauth::users.form.status') }}</label>
+                        <x-synapse-adv-select
+                            wire-model="status"
                             :options="$statusOptions"
                             :disabled="$isDevUser"
-                        ></x-synapse-select>
+                        />
                         @error('status')
                             <p class="form-error-message">{{ $message }}</p>
                         @else
@@ -255,7 +253,7 @@
                         <div class="border-primary/20 bg-primary/5 mt-6 rounded-lg border p-4">
                             <div class="flex gap-3">
                                 <div class="bg-primary/10 flex h-9 w-9 items-center justify-center rounded-full">
-                                    <span class="fa-solid fa-shield-halved text-primary"></span>
+                                    <span class="ph ph-shield-check text-primary"></span>
                                 </div>
                                 <div class="flex-1">
                                     <h5 class="mb-2 font-medium text-gray-800 dark:text-white/90">
@@ -263,19 +261,19 @@
                                     </h5>
                                     <ul class="space-y-1 text-sm text-gray-600 dark:text-gray-400">
                                         <li><span
-                                                class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_min_length') }}
+                                                class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_min_length') }}
                                         </li>
                                         <li><span
-                                                class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_uppercase') }}
+                                                class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_uppercase') }}
                                         </li>
                                         <li><span
-                                                class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_lowercase') }}
+                                                class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_lowercase') }}
                                         </li>
                                         <li><span
-                                                class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_number') }}
+                                                class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_number') }}
                                         </li>
                                         <li><span
-                                                class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_symbol') }}
+                                                class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_symbol') }}
                                         </li>
                                     </ul>
                                 </div>
@@ -301,13 +299,13 @@
                     wire:loading.remove
                     wire:target="save"
                 >
-                    <span class="fa-solid fa-save"></span> {{ __('synauth::users.buttons.save') }}
+                    <span class="ph ph-floppy-disk"></span> {{ __('synauth::users.buttons.save') }}
                 </span>
                 <span
                     wire:loading
                     wire:target="save"
                 >
-                    <span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::users.buttons.saving') }}
+                    <span class="ph ph-spinner-gap syn-spin"></span> {{ __('synauth::users.buttons.saving') }}
                 </span>
             </button>
             <button

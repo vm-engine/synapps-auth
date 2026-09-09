@@ -242,19 +242,19 @@ class UserForm extends Component
         $availableRoles = $userService->getAvailableRolesForUser($actor);
 
         $statusOptions = [
-            (string) User::STATUS_ACTIVE => __('synauth::users.status.active'),
-            (string) User::STATUS_INACTIVE => __('synauth::users.status.inactive'),
-            (string) User::STATUS_BANNED => __('synauth::users.status.banned'),
+            ['value' => (string) User::STATUS_ACTIVE, 'label' => __('synauth::users.status.active')],
+            ['value' => (string) User::STATUS_INACTIVE, 'label' => __('synauth::users.status.inactive')],
+            ['value' => (string) User::STATUS_BANNED, 'label' => __('synauth::users.status.banned')],
         ];
 
         synav()->setActiveMenu('auth.users');
 
         $breadcrumbs = Breadcrumbs::make(
             label: __('auth::menu.be.auth'),
-            icon: 'fa-solid fa-users-gear',
+            icon: 'ph ph-user-gear',
         )->add(
             label: __('auth::menu.be.users'),
-            icon: 'fa-solid fa-users',
+            icon: 'ph ph-users',
             url: backend_route('auth.users.index'),
         )->add(
             label: $this->isEditMode ? __('synauth::users.edit_user') : __('synauth::users.create_user'),

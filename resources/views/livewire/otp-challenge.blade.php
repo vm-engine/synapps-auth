@@ -108,7 +108,7 @@
                 type="button"
                 wire:click="goBack"
             >
-                <span class="fa-solid fa-arrow-left"></span> {{ __('synauth::otp_protect.go_back') }}
+                <span class="ph ph-arrow-left"></span> {{ __('synauth::otp_protect.go_back') }}
             </button>
             <button
                 class="btn primary flex-1"

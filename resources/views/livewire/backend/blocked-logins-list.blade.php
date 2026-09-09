@@ -25,7 +25,7 @@
                             title="{{ __('synauth::blocked_logins.advanced_filter') }}"
                             @click="drawerOpen = true"
                         >
-                            <span class="fa-solid fa-filter"></span>
+                            <span class="ph ph-funnel"></span>
                         </button>
                         <input
                             class="form-input w-full p-2"
@@ -43,7 +43,7 @@
             <div class="mx-5 mb-4 rounded-lg bg-blue-50 p-4 dark:bg-blue-900/20">
                 <div class="flex">
                     <div class="shrink-0">
-                        <span class="fa-solid fa-circle-info text-blue-400"></span>
+                        <span class="ph ph-info text-blue-400"></span>
                     </div>
                     <div class="ml-3">
                         <h3 class="text-sm font-medium text-blue-800 dark:text-blue-300">
@@ -68,27 +68,21 @@
                                 <th class="sortable">
                                     <div>
                                         <p>{{ __('synauth::blocked_logins.table.name') }}</p>
-                                        <a
-                                            href="#"
-                                            wire:click.prevent="sortBy('name')"
-                                        >
-                                            <span
-                                                class="fa fa-solid {{ $sortField != 'name' ? 'fa-sort' : ($sortDirection == 'asc' ? 'fa-sort-up' : 'fa-sort-down') }}"
-                                            ></span>
-                                        </a>
+                                        <x-synapse-sort-icon
+                                            field="name"
+                                            :sort-field="$sortField"
+                                            :sort-direction="$sortDirection"
+                                        />
                                     </div>
                                 </th>
                                 <th class="sortable">
                                     <div>
                                         <p>{{ __('synauth::blocked_logins.table.email') }}</p>
-                                        <a
-                                            href="#"
-                                            wire:click.prevent="sortBy('email')"
-                                        >
-                                            <span
-                                                class="fa fa-solid {{ $sortField != 'email' ? 'fa-sort' : ($sortDirection == 'asc' ? 'fa-sort-up' : 'fa-sort-down') }}"
-                                            ></span>
-                                        </a>
+                                        <x-synapse-sort-icon
+                                            field="email"
+                                            :sort-field="$sortField"
+                                            :sort-direction="$sortDirection"
+                                        />
                                     </div>
                                 </th>
                                 <th>
@@ -97,40 +91,31 @@
                                 <th class="sortable">
                                     <div>
                                         <p>{{ __('synauth::blocked_logins.table.failed_attempts') }}</p>
-                                        <a
-                                            href="#"
-                                            wire:click.prevent="sortBy('failed_login_attempts')"
-                                        >
-                                            <span
-                                                class="fa fa-solid {{ $sortField != 'failed_login_attempts' ? 'fa-sort' : ($sortDirection == 'asc' ? 'fa-sort-up' : 'fa-sort-down') }}"
-                                            ></span>
-                                        </a>
+                                        <x-synapse-sort-icon
+                                            field="failed_login_attempts"
+                                            :sort-field="$sortField"
+                                            :sort-direction="$sortDirection"
+                                        />
                                     </div>
                                 </th>
                                 <th class="sortable">
                                     <div>
                                         <p>{{ __('synauth::blocked_logins.table.blocked_until') }}</p>
-                                        <a
-                                            href="#"
-                                            wire:click.prevent="sortBy('blocked_until')"
-                                        >
-                                            <span
-                                                class="fa fa-solid {{ $sortField != 'blocked_until' ? 'fa-sort' : ($sortDirection == 'asc' ? 'fa-sort-up' : 'fa-sort-down') }}"
-                                            ></span>
-                                        </a>
+                                        <x-synapse-sort-icon
+                                            field="blocked_until"
+                                            :sort-field="$sortField"
+                                            :sort-direction="$sortDirection"
+                                        />
                                     </div>
                                 </th>
                                 <th class="sortable">
                                     <div>
                                         <p>{{ __('synauth::blocked_logins.table.last_failed_login') }}</p>
-                                        <a
-                                            href="#"
-                                            wire:click.prevent="sortBy('last_failed_login_at')"
-                                        >
-                                            <span
-                                                class="fa fa-solid {{ $sortField != 'last_failed_login_at' ? 'fa-sort' : ($sortDirection == 'asc' ? 'fa-sort-up' : 'fa-sort-down') }}"
-                                            ></span>
-                                        </a>
+                                        <x-synapse-sort-icon
+                                            field="last_failed_login_at"
+                                            :sort-field="$sortField"
+                                            :sort-direction="$sortDirection"
+                                        />
                                     </div>
                                 </th>
                                 <th>
@@ -166,14 +151,14 @@
                                                 <span
                                                     class="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-sm font-medium text-red-700 dark:bg-red-900/30 dark:text-red-300"
                                                 >
-                                                    <span class="fa-solid fa-ban text-xs"></span>
+                                                    <span class="ph ph-prohibit text-xs"></span>
                                                     {{ __('synauth::blocked_logins.status.blocked') }}
                                                 </span>
                                             @elseif ($user->failed_login_attempts > 0)
                                                 <span
                                                     class="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2.5 py-0.5 text-sm font-medium text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300"
                                                 >
-                                                    <span class="fa-solid fa-triangle-exclamation text-xs"></span>
+                                                    <span class="ph ph-warning text-xs"></span>
                                                     {{ __('synauth::blocked_logins.status.failed_attempts') }}
                                                 </span>
                                             @else
@@ -237,7 +222,7 @@
                                                     wire:click="unblockUser({{ $user->id }})"
                                                     wire:loading.attr="disabled"
                                                 >
-                                                    <span class="fa-solid fa-unlock"></span>
+                                                    <span class="ph ph-lock-open"></span>
                                                     <span
                                                         class="tooltip">{{ __('synauth::blocked_logins.actions.unblock') }}</span>
                                                 </button>
@@ -248,7 +233,7 @@
                                                     wire:click="resetFailedAttempts({{ $user->id }})"
                                                     wire:loading.attr="disabled"
                                                 >
-                                                    <span class="fa-solid fa-rotate-left"></span>
+                                                    <span class="ph ph-arrow-counter-clockwise"></span>
                                                     <span
                                                         class="tooltip">{{ __('synauth::blocked_logins.actions.reset_attempts') }}</span>
                                                 </button>
@@ -264,7 +249,7 @@
                                     >
                                         <div class="text-gray-500 dark:text-gray-400">
                                             <span
-                                                class="fa-solid fa-circle-check mb-3 block text-4xl text-green-500"></span>
+                                                class="ph ph-check-circle mb-3 block text-4xl text-green-500"></span>
                                             <p class="text-lg font-medium">
                                                 {{ __('synauth::blocked_logins.no_blocked_users') }}
                                             </p>
@@ -305,7 +290,7 @@
 
     <!-- Filter Drawer -->
     @php
-        $advanceTitle = '<span class="fa-solid fa-filter mr-2"></span>' . __('synauth::blocked_logins.advanced_filter');
+        $advanceTitle = '<span class="ph ph-funnel mr-2"></span>' . __('synauth::blocked_logins.advanced_filter');
     @endphp
     <x-synapse-drawer :title="$advanceTitle">
         <div class="space-y-6">
@@ -313,13 +298,11 @@
                 <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                     {{ __('synauth::blocked_logins.filter_status') }}
                 </label>
-                <x-synapse-select
-                    id="filterStatus"
-                    name="filterStatus"
-                    wire:model.live="filterStatus"
+                <x-synapse-adv-select
+                    wire-model="filterStatus"
+                    :live="true"
                     :options="$statusOptions"
-                >
-                </x-synapse-select>
+                />
             </div>
 
             <div class="mt-6">
@@ -328,7 +311,7 @@
                     type="button"
                     wire:click="clearFilters"
                 >
-                    <span class="fa-solid fa-filter-circle-xmark"></span>
+                    <span class="ph ph-funnel-x"></span>
                     {{ __('synauth::blocked_logins.clear_filters') }}
                 </button>
             </div>

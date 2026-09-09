@@ -51,7 +51,7 @@
                 $loginMode = config('synapps.auth.login_credential', 'email');
                 $credentialLabel = __('synauth::auth.login.credential_' . $loginMode);
                 $credentialPlaceholder = __('synauth::auth.login.credential_placeholder_' . $loginMode);
-                $credentialIcon = $loginMode === 'email' ? 'fa-envelope' : 'fa-user';
+                $credentialIcon = $loginMode === 'email' ? 'ph-envelope' : 'ph-user';
                 $inputType = $loginMode === 'email' ? 'email' : 'text';
             @endphp
 
@@ -59,7 +59,7 @@
                 <label for="credential">{{ $credentialLabel }}</label>
                 <div class="input-group">
                     <span class="input-group-item left">
-                        <span class="fa-solid {{ $credentialIcon }}"></span>
+                        <span class="ph {{ $credentialIcon }}"></span>
                     </span>
                     <input
                         class="form-input pl-[62px]! @error('credential') has-error @enderror"
@@ -118,9 +118,9 @@
                     type="submit"
                     wire:loading.attr="disabled"
                 >
-                    <span wire:loading.remove><span class="fa-solid fa-right-to-bracket"></span>
+                    <span wire:loading.remove><span class="ph ph-sign-in"></span>
                         {{ __('synauth::auth.login.submit') }}</span>
-                    <span wire:loading><span class="fa-solid fa-spinner fa-spin"></span>
+                    <span wire:loading><span class="ph ph-spinner-gap syn-spin"></span>
                         {{ __('synauth::auth.login.submitting') }}</span>
                 </button>
             </div>
@@ -145,7 +145,7 @@
                             href="{{ route('auth.verification.notice') }}"
                             wire:navigate
                         >
-                            <span class="fa-solid fa-envelope-circle-check mr-1"></span>
+                            <span class="ph ph-envelope-open mr-1"></span>
                             {{ __('synauth::auth.login.resend_verification') }}
                         </a>
                     </div>
@@ -221,16 +221,16 @@
                     type="button"
                     wire:click="cancel2FA"
                 >
-                    <span class="fa-solid fa-times"></span> {{ __('synauth::auth.2fa.cancel') }}
+                    <span class="ph ph-x"></span> {{ __('synauth::auth.2fa.cancel') }}
                 </button>
                 <button
                     class="btn primary flex-1"
                     type="submit"
                     wire:loading.attr="disabled"
                 >
-                    <span wire:loading.remove><span class="fa-solid fa-check"></span>
+                    <span wire:loading.remove><span class="ph ph-check"></span>
                         {{ __('synauth::auth.2fa.verify') }}</span>
-                    <span wire:loading><span class="fa-solid fa-spinner fa-spin"></span>
+                    <span wire:loading><span class="ph ph-spinner-gap syn-spin"></span>
                         {{ __('synauth::auth.2fa.verifying') }}</span>
                 </button>
             </div>
@@ -245,10 +245,10 @@
                             wire:click="toggleBackupCodeInput"
                         >
                             @if ($showBackupCodeInput)
-                                <span class="fa-solid fa-mobile-screen mr-1"></span>
+                                <span class="ph ph-device-mobile mr-1"></span>
                                 {{ __('synauth::auth.2fa.use_app_code') }}
                             @else
-                                <span class="fa-solid fa-key mr-1"></span>
+                                <span class="ph ph-key mr-1"></span>
                                 {{ __('synauth::auth.2fa.use_backup_code') }}
                             @endif
                         </button>
@@ -268,14 +268,14 @@
                                 wire:loading.remove
                                 wire:target="resendOtp"
                             >
-                                <span class="fa-solid fa-envelope mr-1"></span>
+                                <span class="ph ph-envelope mr-1"></span>
                                 {{ __('synauth::auth.2fa.resend_code') }}
                             </span>
                             <span
                                 wire:loading
                                 wire:target="resendOtp"
                             >
-                                <span class="fa-solid fa-spinner fa-spin mr-1"></span>
+                                <span class="ph ph-spinner-gap syn-spin mr-1"></span>
                                 {{ __('synauth::auth.2fa.sending') }}
                             </span>
                         </button>
@@ -291,10 +291,10 @@
                             wire:click="toggleBackupCodeInput"
                         >
                             @if ($showBackupCodeInput)
-                                <span class="fa-solid fa-envelope mr-1"></span>
+                                <span class="ph ph-envelope mr-1"></span>
                                 {{ __('synauth::auth.2fa.use_email_code') }}
                             @else
-                                <span class="fa-solid fa-key mr-1"></span>
+                                <span class="ph ph-key mr-1"></span>
                                 {{ __('synauth::auth.2fa.use_backup_code') }}
                             @endif
                         </button>

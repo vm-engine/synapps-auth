@@ -3,7 +3,7 @@
         <div class="card">
             <div class="card-header">
                 <h2 class="text-xl font-bold">
-                    <span class="fa-solid fa-shield-halved mr-2"></span>
+                    <span class="ph ph-shield-check mr-2"></span>
                     Two-Factor Authentication
                 </h2>
                 <p class="text-sm mt-1">
@@ -35,12 +35,12 @@
                         <p class="text-sm">
                             @if ($twoFactorEnabled)
                                 <span class="text-green-600 dark:text-green-400">
-                                    <span class="fa-solid fa-check-circle mr-1"></span>
+                                    <span class="ph ph-check-circle mr-1"></span>
                                     Two-factor authentication is enabled
                                 </span>
                             @else
                                 <span class="text-gray-600 dark:text-gray-400">
-                                    <span class="fa-solid fa-times-circle mr-1"></span>
+                                    <span class="ph ph-x-circle mr-1"></span>
                                     Two-factor authentication is disabled
                                 </span>
                             @endif
@@ -55,7 +55,7 @@
                                     wire:click="startDisable"
                                     wire:loading.attr="disabled"
                                 >
-                                    <span class="fa-solid fa-shield-xmark mr-1"></span>
+                                    <span class="ph ph-shield-slash mr-1"></span>
                                     Disable
                                 </button>
                             @else
@@ -74,14 +74,14 @@
                                     wire:loading.remove
                                     wire:target="startEnable"
                                 >
-                                    <span class="fa-solid fa-shield-check mr-1"></span>
+                                    <span class="ph ph-shield-check mr-1"></span>
                                     Enable 2FA
                                 </span>
                                 <span
                                     wire:loading
                                     wire:target="startEnable"
                                 >
-                                    <span class="fa-solid fa-spinner fa-spin mr-1"></span>
+                                    <span class="ph ph-spinner-gap syn-spin mr-1"></span>
                                     Loading...
                                 </span>
                             </button>
@@ -94,7 +94,7 @@
                     <div class="border border-primary/20 dark:border-primary/40 rounded-lg p-6 space-y-4">
                         <div>
                             <h3 class="font-semibold text-lg mb-2">
-                                <span class="fa-solid fa-envelope-circle-check mr-2"></span>
+                                <span class="ph ph-envelope-open mr-2"></span>
                                 Verify Your Email
                             </h3>
                             <p class="text-sm">
@@ -130,7 +130,7 @@
                                     type="button"
                                     wire:click="cancelEnable"
                                 >
-                                    <span class="fa-solid fa-times"></span> Cancel
+                                    <span class="ph ph-x"></span> Cancel
                                 </button>
                                 <button
                                     class="btn primary flex-1"
@@ -141,13 +141,13 @@
                                         wire:loading.remove
                                         wire:target="enable"
                                     >
-                                        <span class="fa-solid fa-check"></span> Enable 2FA
+                                        <span class="ph ph-check"></span> Enable 2FA
                                     </span>
                                     <span
                                         wire:loading
                                         wire:target="enable"
                                     >
-                                        <span class="fa-solid fa-spinner fa-spin"></span> Enabling...
+                                        <span class="ph ph-spinner-gap syn-spin"></span> Enabling...
                                     </span>
                                 </button>
                             </div>
@@ -163,14 +163,14 @@
                                         wire:loading.remove
                                         wire:target="resendCode"
                                     >
-                                        <span class="fa-solid fa-envelope mr-1"></span>
+                                        <span class="ph ph-envelope mr-1"></span>
                                         Resend Code
                                     </span>
                                     <span
                                         wire:loading
                                         wire:target="resendCode"
                                     >
-                                        <span class="fa-solid fa-spinner fa-spin mr-1"></span>
+                                        <span class="ph ph-spinner-gap syn-spin mr-1"></span>
                                         Sending...
                                     </span>
                                 </button>
@@ -184,7 +184,7 @@
                     <div class="border border-danger/20 dark:border-danger/40 rounded-lg p-6 space-y-4">
                         <div>
                             <h3 class="font-semibold text-lg mb-2 text-danger">
-                                <span class="fa-solid fa-exclamation-triangle mr-2"></span>
+                                <span class="ph ph-warning mr-2"></span>
                                 Disable Two-Factor Authentication
                             </h3>
                             <p class="text-sm">
@@ -215,7 +215,7 @@
                                     type="button"
                                     wire:click="cancelDisable"
                                 >
-                                    <span class="fa-solid fa-times"></span> Cancel
+                                    <span class="ph ph-x"></span> Cancel
                                 </button>
                                 <button
                                     class="btn danger flex-1"
@@ -226,13 +226,13 @@
                                         wire:loading.remove
                                         wire:target="disable"
                                     >
-                                        <span class="fa-solid fa-shield-xmark"></span> Disable 2FA
+                                        <span class="ph ph-shield-slash"></span> Disable 2FA
                                     </span>
                                     <span
                                         wire:loading
                                         wire:target="disable"
                                     >
-                                        <span class="fa-solid fa-spinner fa-spin"></span> Disabling...
+                                        <span class="ph ph-spinner-gap syn-spin"></span> Disabling...
                                     </span>
                                 </button>
                             </div>
@@ -246,17 +246,17 @@
                         <h3 class="font-semibold">How It Works</h3>
                         <ul class="space-y-2 text-sm">
                             <li class="flex items-start gap-2">
-                                <span class="fa-solid fa-check text-primary mt-1"></span>
+                                <span class="ph ph-check text-primary mt-1"></span>
                                 <span>When enabled, you'll need to enter a verification code sent to your email each
                                     time you log in.</span>
                             </li>
                             <li class="flex items-start gap-2">
-                                <span class="fa-solid fa-check text-primary mt-1"></span>
+                                <span class="ph ph-check text-primary mt-1"></span>
                                 <span>This adds an extra layer of security to protect your account from unauthorized
                                     access.</span>
                             </li>
                             <li class="flex items-start gap-2">
-                                <span class="fa-solid fa-check text-primary mt-1"></span>
+                                <span class="ph ph-check text-primary mt-1"></span>
                                 <span>Verification codes expire after
                                     {{ config('synapps.auth.security.otp_expiry_minutes', 10) }} minutes.</span>
                             </li>

@@ -132,10 +132,10 @@ class RoleList extends Component
 
         $breadcrumbs = Breadcrumbs::make(
             label: __('auth::menu.be.auth'),
-            icon: 'fa-solid fa-users-gear',
+            icon: 'ph ph-user-gear',
         )->add(
             label: __('auth::menu.be.roles'),
-            icon: 'fa-solid fa-user-group',
+            icon: 'ph ph-users-three',
         );
 
         return view('synauth::livewire.backend.role-list', [

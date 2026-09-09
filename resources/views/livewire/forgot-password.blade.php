@@ -37,7 +37,7 @@
             $loginMode = config('synapps.auth.login_credential', 'email');
             $credentialLabel = __('synauth::auth.password_reset.credential_' . $loginMode);
             $credentialPlaceholder = __('synauth::auth.password_reset.credential_placeholder_' . $loginMode);
-            $credentialIcon = $loginMode === 'email' ? 'fa-envelope' : 'fa-user';
+            $credentialIcon = $loginMode === 'email' ? 'ph-envelope' : 'ph-user';
             $inputType = $loginMode === 'email' ? 'email' : 'text';
         @endphp
 
@@ -45,7 +45,7 @@
             <label for="credential">{{ $credentialLabel }}</label>
             <div class="input-group">
                 <span class="input-group-item left">
-                    <span class="fa-solid {{ $credentialIcon }}"></span>
+                    <span class="ph {{ $credentialIcon }}"></span>
                 </span>
                 <input
                     class="form-input pl-[62px]! @error('credential') has-error @enderror"
@@ -71,11 +71,11 @@
                 wire:loading.attr="disabled"
             >
                 <span wire:loading.remove>
-                    <span class="fa-solid fa-paper-plane"></span>
+                    <span class="ph ph-paper-plane"></span>
                     {{ __('synauth::auth.password_reset.send_link') }}
                 </span>
                 <span wire:loading>
-                    <span class="fa-solid fa-spinner fa-spin"></span>
+                    <span class="ph ph-spinner-gap syn-spin"></span>
                     {{ __('synauth::auth.password_reset.sending') }}
                 </span>
             </button>
@@ -88,7 +88,7 @@
                 href="{{ route('auth.login') }}"
                 wire:navigate
             >
-                <span class="fa-solid fa-arrow-left mr-1"></span>
+                <span class="ph ph-arrow-left mr-1"></span>
                 {{ __('synauth::auth.password_reset.back_to_login') }}
             </a>
         </div>

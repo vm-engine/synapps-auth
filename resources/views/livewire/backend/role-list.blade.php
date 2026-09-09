@@ -21,7 +21,7 @@
                                 href="{{ backend_route('auth.roles.create') }}"
                                 wire:navigate
                             >
-                                <span class="fa-solid fa-plus"></span>
+                                <span class="ph ph-plus"></span>
                                 Create Role
                             </a>
                         </div>
@@ -73,9 +73,9 @@
                                     <td>
                                         <div class="flex items-center gap-2">
                                             @if ($role->level === 0)
-                                                <span class="fa-solid fa-crown text-warning"></span>
+                                                <span class="ph ph-crown text-warning"></span>
                                             @else
-                                                <span class="fa-solid fa-shield-halved text-primary"></span>
+                                                <span class="ph ph-shield-check text-primary"></span>
                                             @endif
                                             <p class="font-medium">{{ $role->name }}</p>
                                         </div>
@@ -108,7 +108,7 @@
                                                     href="{{ backend_route('auth.roles.edit', ['role' => $role->id]) }}"
                                                     wire:navigate
                                                 >
-                                                    <span class="fa-solid fa-pen-to-square"></span>
+                                                    <span class="ph ph-note-pencil"></span>
                                                     <span class="tooltip">Edit</span>
                                                 </a>
                                             @endif
@@ -120,7 +120,7 @@
                                                     @click="handleClick()"
                                                     wire:click="confirmDelete('{{ $role->delete_token }}')"
                                                 >
-                                                    <span class="fa-solid fa-trash-can"></span>
+                                                    <span class="ph ph-trash"></span>
                                                     <span class="tooltip">Delete</span>
                                                 </button>
                                             @endif
@@ -130,7 +130,7 @@
                                                     href="{{ backend_route('auth.roles.permissions', ['role' => $role->id]) }}"
                                                     wire:navigate
                                                 >
-                                                    <span class="fa-solid fa-key"></span>
+                                                    <span class="ph ph-key"></span>
                                                     <span class="tooltip">Permissions</span>
                                                 </a>
                                             @endif
@@ -170,7 +170,7 @@
                     confirmText: 'Yes, Delete',
                     cancelText: 'Cancel',
                     confirmColor: 'danger',
-                    icon: 'fa-solid fa-trash',
+                    icon: 'ph ph-trash',
                     onConfirm: () => {
                         this.$wire.deleteRole();
                     }

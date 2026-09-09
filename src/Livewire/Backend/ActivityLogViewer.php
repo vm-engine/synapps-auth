@@ -242,10 +242,10 @@ class ActivityLogViewer extends Component
 
         $breadcrumbs = Breadcrumbs::make(
             label: __('auth::menu.be.auth'),
-            icon: 'fa-solid fa-users-gear',
+            icon: 'ph ph-user-gear',
         )->add(
             label: __('synauth::activity.title'),
-            icon: 'fa-solid fa-clock-rotate-left',
+            icon: 'ph ph-clock-counter-clockwise',
         );
 
         return view('synauth::livewire.backend.activity-log-viewer', [

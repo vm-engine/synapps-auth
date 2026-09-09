@@ -132,7 +132,7 @@
 
                         {{-- Warning about resize/crop --}}
                         <div class="mb-3 rounded-md bg-blue-50 p-3 text-sm text-blue-700">
-                            <i class="fa-solid fa-info-circle mr-1"></i>
+                            <i class="ph ph-info mr-1"></i>
                             {{ __('synauth::profile.profile.avatar_warning') }}
                         </div>
 
@@ -210,7 +210,7 @@
                                 wire:loading
                                 wire:target="avatar"
                             >
-                                <i class="fa-solid fa-circle-notch fa-spin mr-1"></i>
+                                <i class="ph ph-spinner-gap syn-spin mr-1"></i>
                                 Uploading avatar...
                             </div>
                         </div>

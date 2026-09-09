@@ -13,7 +13,7 @@
         >
             <div class="flex items-center justify-between w-full">
                 <h3 class="card-title">
-                    <span class="fa-solid fa-filter mr-2"></span>
+                    <span class="ph ph-funnel mr-2"></span>
                     {{ __('synauth::login_attempts.filters.title') }}
                 </h3>
                 <button
@@ -21,7 +21,7 @@
                     type="button"
                 >
                     <span
-                        class="fa-solid fa-chevron-down transition-transform duration-200"
+                        class="ph ph-caret-down transition-transform duration-200"
                         :class="{ 'rotate-180': filtersExpanded }"
                     ></span>
                 </button>
@@ -51,7 +51,7 @@
                                     type="button"
                                     wire:click="$set('search', '')"
                                 >
-                                    <span class="fa-solid fa-times text-gray-400"></span>
+                                    <span class="ph ph-x text-gray-400"></span>
                                 </button>
                             @endif
                         </div>
@@ -69,14 +69,15 @@
 
                     <!-- Reason Filter -->
                     <div class="form-box">
-                        <label for="filterReason">{{ __('synauth::login_attempts.filters.reason') }}</label>
-                        <x-synapse-select
-                            id="filterReason"
-                            name="filterReason"
-                            wire:model.live="filterReason"
-                            :options="['' => __('synauth::login_attempts.filters.all_reasons')] +
-                                collect($this->reasonOptions)->pluck('label', 'value')->toArray()"
-                        ></x-synapse-select>
+                        <label>{{ __('synauth::login_attempts.filters.reason') }}</label>
+                        <x-synapse-adv-select
+                            wire-model="filterReason"
+                            :live="true"
+                            :options="array_merge(
+                                [['value' => '', 'label' => __('synauth::login_attempts.filters.all_reasons')]],
+                                $this->reasonOptions,
+                            )"
+                        />
                     </div>
 
                     <!-- Date From (Flatpickr) -->
@@ -109,7 +110,7 @@
                         type="button"
                         wire:click="clearFilters"
                     >
-                        <span class="fa-solid fa-filter-circle-xmark mr-1"></span>
+                        <span class="ph ph-funnel-x mr-1"></span>
                         {{ __('synauth::login_attempts.filters.clear') }}
                     </button>
 
@@ -140,7 +141,7 @@
                                     {{ __('synauth::login_attempts.table.user') }}
                                     @if ($sortField === 'email')
                                         <span
-                                            class="fa-solid fa-sort-{{ $sortDirection === 'asc' ? 'up' : 'down' }} text-xs"
+                                            class="ph ph-caret-{{ $sortDirection === 'asc' ? 'up' : 'down' }} text-xs"
                                         ></span>
                                     @endif
                                 </p>
@@ -162,7 +163,7 @@
                                     {{ __('synauth::login_attempts.table.attempted_at') }}
                                     @if ($sortField === 'attempted_at')
                                         <span
-                                            class="fa-solid fa-sort-{{ $sortDirection === 'asc' ? 'up' : 'down' }} text-xs"
+                                            class="ph ph-caret-{{ $sortDirection === 'asc' ? 'up' : 'down' }} text-xs"
                                         ></span>
                                     @endif
                                 </p>
@@ -217,10 +218,10 @@
                                     colspan="5"
                                 >
                                     @if ($search || $filterUser || $filterReason)
-                                        <span class="fa-solid fa-filter-circle-xmark text-4xl mb-3 block"></span>
+                                        <span class="ph ph-funnel-x text-4xl mb-3 block"></span>
                                         {{ __('synauth::login_attempts.no_results') }}
                                     @else
-                                        <span class="fa-solid fa-triangle-exclamation text-4xl mb-3 block"></span>
+                                        <span class="ph ph-warning text-4xl mb-3 block"></span>
                                         {{ __('synauth::login_attempts.no_attempts') }}
                                     @endif
                                 </td>

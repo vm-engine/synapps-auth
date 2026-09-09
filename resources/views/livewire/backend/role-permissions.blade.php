@@ -10,9 +10,9 @@
             <div class="flex gap-3">
                 <div class="bg-primary/10 flex h-12 w-12 items-center justify-center rounded-full">
                     @if ($role->level === 0)
-                        <span class="fa-solid fa-crown text-warning text-xl"></span>
+                        <span class="ph ph-crown text-warning text-xl"></span>
                     @else
-                        <span class="fa-solid fa-shield-halved text-primary text-xl"></span>
+                        <span class="ph ph-shield-check text-primary text-xl"></span>
                     @endif
                 </div>
                 <div class="flex-1">
@@ -48,7 +48,7 @@
                     <div class="flex w-full items-center justify-between">
                         <h3 class="card-title">
                             <span
-                                class="{{ config('synapps.modules.' . $moduleId . '.acl_icon', 'fa-solid fa-cube') }} mr-2"
+                                class="{{ config('synapps.modules.' . $moduleId . '.acl_icon', 'ph ph-cube') }} mr-2"
                             ></span>
                             {{ __('synauth::roles.permissions.module_title', ['module' => ucfirst($moduleId)]) }}
                         </h3>
@@ -76,25 +76,25 @@
                                     </th>
                                     <th class="w-2/12! text-center">
                                         <p>
-                                            <span class="fa-solid fa-plus mr-1"></span>
+                                            <span class="ph ph-plus mr-1"></span>
                                             {{ __('synauth::roles.permissions.create') }}
                                         </p>
                                     </th>
                                     <th class="w-2/12! text-center">
                                         <p>
-                                            <span class="fa-solid fa-eye mr-1"></span>
+                                            <span class="ph ph-eye mr-1"></span>
                                             {{ __('synauth::roles.permissions.read') }}
                                         </p>
                                     </th>
                                     <th class="w-2/12! text-center">
                                         <p>
-                                            <span class="fa-solid fa-pen mr-1"></span>
+                                            <span class="ph ph-pencil-simple mr-1"></span>
                                             {{ __('synauth::roles.permissions.update') }}
                                         </p>
                                     </th>
                                     <th class="w-2/12! text-center">
                                         <p>
-                                            <span class="fa-solid fa-trash mr-1"></span>
+                                            <span class="ph ph-trash mr-1"></span>
                                             {{ __('synauth::roles.permissions.delete') }}
                                         </p>
                                     </th>
@@ -181,7 +181,7 @@
                                             >
                                                 <td>
                                                     <p class="pl-6 text-sm text-gray-600 dark:text-gray-400">
-                                                        <span class="fa-solid fa-arrow-turn-down mr-2 text-xs"></span>
+                                                        <span class="ph ph-arrow-bend-down-right mr-2 text-xs"></span>
                                                         {{ isset($subFeatureData['label']) ? synav()->translate($subFeatureData['label']) : ucfirst($subFeatureSlug) }}
                                                     </p>
                                                 </td>
@@ -253,7 +253,7 @@
         @empty
             <div class="card">
                 <div class="card-body py-12 text-center">
-                    <span class="fa-solid fa-shield-halved mb-4 text-6xl text-gray-300 dark:text-gray-600"></span>
+                    <span class="ph ph-shield-check mb-4 text-6xl text-gray-300 dark:text-gray-600"></span>
                     <p class="text-gray-500 dark:text-gray-400">
                         {{ __('synauth::roles.permissions.no_modules') }}
                     </p>
@@ -277,14 +277,14 @@
                     wire:loading.remove
                     wire:target="save"
                 >
-                    <span class="fa-solid fa-floppy-disk"></span>
+                    <span class="ph ph-floppy-disk"></span>
                     {{ __('synauth::roles.buttons.save_permissions') }}
                 </span>
                 <span
                     wire:loading
                     wire:target="save"
                 >
-                    <span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::roles.buttons.saving') }}
+                    <span class="ph ph-spinner-gap syn-spin"></span> {{ __('synauth::roles.buttons.saving') }}
                 </span>
             </button>
             @endCanAccess
