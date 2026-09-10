@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Services;
 
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Support\Traits\Macroable;
@@ -396,6 +399,40 @@ class UserService
     }
 
     /**
+     * Restore a soft-deleted user, de-anonymizing its username/email.
+     */
+    public function restore(User $user, User $actor): bool
+    {
+        if (! $this->canModifyUser($actor, $user)) {
+            return false;
+        }
+
+        if (! $user->trashed()) {
+            return false;
+        }
+
+        try {
+            $user->restore();
+        } catch (QueryException) {
+            return false;
+        }
+
+        $this->authService->logActivity(
+            $actor->id,
+            'user.restored',
+            "Restored user: {$user->name} ({$user->email}): \n"
+                .json_encode([
+                    'target_user_id' => $user->id,
+                    'target_user_name' => $user->name,
+                    'target_user_email' => $user->email,
+                ], JSON_PRETTY_PRINT),
+            'auth.users',
+        );
+
+        return true;
+    }
+
+    /**
      * Check if actor can modify target user.
      */
     public function canModifyUser(User $actor, User $target): bool
@@ -415,6 +452,85 @@ class UserService
 
         // Can only modify users with same or lower role level (higher number = lower privilege)
         return $actorHighestRole->level <= $targetHighestRole->level;
+    }
+
+    /**
+     * Find every table with a real foreign key to users.id that still has a
+     * row referencing the given user, regardless of that FK's ON DELETE
+     * behavior (cascade/null/restrict) — a row that would silently cascade
+     * or null out still counts as a blocking dependent here.
+     *
+     * @return list<string> "table.column" for every table/column with a matching row
+     */
+    public function findDependentTables(User $user): array
+    {
+        $blocking = [];
+
+        foreach (Schema::getTables() as $tableInfo) {
+            $table = $tableInfo['name'];
+
+            foreach (Schema::getForeignKeys($table) as $foreignKey) {
+                if ($foreignKey['foreign_table'] !== 'users') {
+                    continue;
+                }
+
+                foreach ($foreignKey['columns'] as $index => $column) {
+                    if (($foreignKey['foreign_columns'][$index] ?? null) !== 'id') {
+                        continue;
+                    }
+
+                    if (DB::table($table)->where($column, $user->id)->exists()) {
+                        $blocking[] = "{$table}.{$column}";
+                    }
+                }
+            }
+        }
+
+        return $blocking;
+    }
+
+    /**
+     * Permanently delete an already soft-deleted user, refusing if any other
+     * table still has a row referencing them. Dev-only, mirroring the
+     * existing dev-protection pattern used elsewhere in this service.
+     *
+     * @return array{success: bool, blocking: list<string>}
+     */
+    public function permanentlyDelete(User $user, User $actor): array
+    {
+        if (! $actor->isDev() || $user->id === $actor->id) {
+            return ['success' => false, 'blocking' => []];
+        }
+
+        if (! $user->trashed()) {
+            return ['success' => false, 'blocking' => []];
+        }
+
+        $blocking = $this->findDependentTables($user);
+
+        if ($blocking !== []) {
+            return ['success' => false, 'blocking' => $blocking];
+        }
+
+        $userName = $user->name;
+        $userEmail = $user->email;
+        $userId = $user->id;
+
+        $user->forceDelete();
+
+        $this->authService->logActivity(
+            $actor->id,
+            'user.permanently_deleted',
+            "Permanently deleted user: {$userName} ({$userEmail}): \n"
+                .json_encode([
+                    'target_user_id' => $userId,
+                    'target_user_name' => $userName,
+                    'target_user_email' => $userEmail,
+                ], JSON_PRETTY_PRINT),
+            'auth.users',
+        );
+
+        return ['success' => true, 'blocking' => []];
     }
 
     /**

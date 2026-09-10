@@ -26,6 +26,15 @@
                             </a>
                         </div>
                     @endif
+                    <button
+                        class="btn secondary w-full justify-center sm:w-auto {{ $showTrashed ? 'active' : '' }}"
+                        type="button"
+                        title="{{ __('synauth::users.show_trashed') }}"
+                        wire:click="$toggle('showTrashed')"
+                    >
+                        <span class="ph ph-trash"></span>
+                        {{ __('synauth::users.show_trashed') }}
+                    </button>
                     <div class="input-group w-full sm:w-auto">
                         <button
                             class="input-group-item right btn mr-[2px] rounded-lg bg-white dark:bg-surface-700 dark:text-gray-300 dark:border-surface-600"
@@ -227,51 +236,76 @@
                                     </td>
                                     <td>
                                         <div class="flex items-center gap-2">
-                                            @if (auth()->user()->can('auth.users.update'))
-                                                <a
-                                                    class="btn-icon warning has-tooltip group"
-                                                    href="{{ backend_route('auth.users.edit', ['userId' => $user->id]) }}"
-                                                    wire:navigate
-                                                >
-                                                    <span class="ph ph-note-pencil"></span>
-                                                    <span class="tooltip">{{ __('synauth::users.edit') }}</span>
-                                                </a>
-                                            @endif
-
-                                            @if (auth()->user()->can('auth.users.delete') &&
-                                                    $userService->canModifyUser(auth()->user(), $user) &&
-                                                    !$user->isDev() &&
-                                                    auth()->user()->id !== $user->id)
-                                                @if ($user->isBanned())
-                                                    <button
-                                                        class="btn-icon success has-tooltip group"
-                                                        type="button"
-                                                        wire:click="unbanUser({{ $user->id }})"
-                                                    >
-                                                        <span class="ph ph-user-check"></span>
-                                                        <span class="tooltip">{{ __('synauth::users.unban') }}</span>
-                                                    </button>
-                                                @else
-                                                    <button
+                                            @if (!$showTrashed)
+                                                @if (auth()->user()->can('auth.users.update'))
+                                                    <a
                                                         class="btn-icon warning has-tooltip group"
-                                                        type="button"
-                                                        @click="$dispatch('open-modal-ban-user')"
-                                                        wire:click="confirmBan({{ $user->id }})"
+                                                        href="{{ backend_route('auth.users.edit', ['userId' => $user->id]) }}"
+                                                        wire:navigate
                                                     >
-                                                        <span class="ph ph-user-minus"></span>
-                                                        <span class="tooltip">{{ __('synauth::users.ban') }}</span>
-                                                    </button>
+                                                        <span class="ph ph-note-pencil"></span>
+                                                        <span class="tooltip">{{ __('synauth::users.edit') }}</span>
+                                                    </a>
                                                 @endif
 
+                                                @if (auth()->user()->can('auth.users.delete') &&
+                                                        $userService->canModifyUser(auth()->user(), $user) &&
+                                                        !$user->isDev() &&
+                                                        auth()->user()->id !== $user->id)
+                                                    @if ($user->isBanned())
+                                                        <button
+                                                            class="btn-icon success has-tooltip group"
+                                                            type="button"
+                                                            wire:click="unbanUser({{ $user->id }})"
+                                                        >
+                                                            <span class="ph ph-user-check"></span>
+                                                            <span
+                                                                class="tooltip">{{ __('synauth::users.unban') }}</span>
+                                                        </button>
+                                                    @else
+                                                        <button
+                                                            class="btn-icon warning has-tooltip group"
+                                                            type="button"
+                                                            @click="$dispatch('open-modal-ban-user')"
+                                                            wire:click="confirmBan({{ $user->id }})"
+                                                        >
+                                                            <span class="ph ph-user-minus"></span>
+                                                            <span class="tooltip">{{ __('synauth::users.ban') }}</span>
+                                                        </button>
+                                                    @endif
+
+                                                    <button
+                                                        class="btn-icon danger has-tooltip group"
+                                                        type="button"
+                                                        x-data="authUserDeleteConfirm('{{ $user->delete_token }}', '{{ __('synauth::users.delete_user_title') }}', '{{ __('synauth::users.delete_user_message', ['name' => $user?->name ?? '']) }}', '{{ __('synauth::users.confirm_delete') }}', '{{ __('synauth::users.cancel') }}')"
+                                                        @click="handleClick()"
+                                                    >
+                                                        <span class="ph ph-trash"></span>
+                                                        <span class="tooltip">{{ __('synauth::users.delete') }}</span>
+                                                    </button>
+                                                @endif
+                                            @else
                                                 <button
-                                                    class="btn-icon danger has-tooltip group"
+                                                    class="btn-icon success has-tooltip group"
                                                     type="button"
-                                                    x-data="authUserDeleteConfirm('{{ $user->delete_token }}', '{{ __('synauth::users.delete_user_title') }}', '{{ __('synauth::users.delete_user_message', ['name' => $user?->name ?? '']) }}', '{{ __('synauth::users.confirm_delete') }}', '{{ __('synauth::users.cancel') }}')"
-                                                    @click="handleClick()"
+                                                    wire:click="restoreUser({{ $user->id }})"
                                                 >
-                                                    <span class="ph ph-trash"></span>
-                                                    <span class="tooltip">{{ __('synauth::users.delete') }}</span>
+                                                    <span class="ph ph-clock-counter-clockwise"></span>
+                                                    <span class="tooltip">{{ __('synauth::users.restore') }}</span>
                                                 </button>
+
+                                                @if (auth()->user()->isDev())
+                                                    <button
+                                                        class="btn-icon danger has-tooltip group"
+                                                        type="button"
+                                                        wire:click="permanentDeleteUser({{ $user->id }})"
+                                                        wire:confirm="{{ __('synauth::users.permanent_delete_confirm', ['name' => $user?->name ?? '']) }}"
+                                                    >
+                                                        <span class="ph ph-trash-simple"></span>
+                                                        <span
+                                                            class="tooltip">{{ __('synauth::users.permanent_delete') }}</span>
+                                                    </button>
+                                                @endif
                                             @endif
                                         </div>
                                     </td>

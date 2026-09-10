@@ -60,6 +60,10 @@ return [
     'ban' => 'Ban User',
     'unban' => 'Unban User',
     'delete' => 'Delete',
+    'restore' => 'Restore',
+    'permanent_delete' => 'Permanently Delete',
+    'show_trashed' => 'Show Trashed',
+    'permanent_delete_confirm' => 'Permanently delete :name? This cannot be undone and will fail if any other data still references this user.',
     'toggle_status' => 'Toggle Active/Inactive',
 
     // Form
@@ -148,6 +152,11 @@ return [
         'cannot_toggle_banned' => 'Cannot toggle status of banned users. Please unban first.',
         'permission_denied' => 'Permission denied.',
         'invalid_delete_token' => 'Invalid delete token. Please refresh the page.',
+        'user_restored' => 'User has been restored successfully.',
+        'restore_failed' => 'Failed to restore user.',
+        'user_permanently_deleted' => 'User has been permanently deleted.',
+        'permanent_delete_failed' => 'Failed to permanently delete user.',
+        'permanent_delete_blocked' => 'Cannot permanently delete this user — data still exists in: :tables.',
     ],
 
     // Validation

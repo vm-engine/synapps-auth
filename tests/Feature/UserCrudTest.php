@@ -512,6 +512,85 @@ test('delete logs activity', function () {
 });
 
 // ============================================
+// TRASHED / RESTORE / PERMANENT DELETE TESTS
+// ============================================
+
+test('trashed toggle shows soft-deleted users and hides them by default', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserList::class)
+        ->call('confirmDelete', $this->testUser->delete_token)
+        ->call('deleteUser');
+
+    $default = Livewire::test(UserList::class);
+    expect($default->users->pluck('id'))->not->toContain($this->testUser->id);
+
+    $trashedView = Livewire::test(UserList::class)
+        ->set('showTrashed', true);
+    expect($trashedView->users->pluck('id'))->toContain($this->testUser->id);
+});
+
+test('dev user can restore a soft-deleted user', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserList::class)
+        ->call('confirmDelete', $this->testUser->delete_token)
+        ->call('deleteUser');
+
+    Livewire::test(UserList::class)
+        ->set('showTrashed', true)
+        ->call('restoreUser', $this->testUser->id);
+
+    expect(User::find($this->testUser->id))->not->toBeNull();
+});
+
+test('dev user can permanently delete a trashed user with no dependents', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserList::class)
+        ->call('confirmDelete', $this->testUser->delete_token)
+        ->call('deleteUser');
+    $this->testUser->roles()->detach();
+
+    Livewire::test(UserList::class)
+        ->set('showTrashed', true)
+        ->call('permanentDeleteUser', $this->testUser->id);
+
+    expect(User::withTrashed()->find($this->testUser->id))->toBeNull();
+});
+
+test('non-dev user cannot permanently delete a trashed user', function () {
+    $this->actingAs($this->adminUser);
+
+    Livewire::test(UserList::class)
+        ->call('confirmDelete', $this->testUser->delete_token)
+        ->call('deleteUser');
+    $trashedId = $this->testUser->id;
+
+    Livewire::test(UserList::class)
+        ->set('showTrashed', true)
+        ->call('permanentDeleteUser', $trashedId);
+
+    expect(User::withTrashed()->find($trashedId))->not->toBeNull();
+});
+
+test('permanently deleting a trashed user with dependents is blocked', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserList::class)
+        ->call('confirmDelete', $this->testUser->delete_token)
+        ->call('deleteUser');
+
+    UserActivity::factory()->forUser($this->testUser->id)->create();
+
+    Livewire::test(UserList::class)
+        ->set('showTrashed', true)
+        ->call('permanentDeleteUser', $this->testUser->id);
+
+    expect(User::withTrashed()->find($this->testUser->id))->not->toBeNull();
+});
+
+// ============================================
 // ADDITIONAL FILTER TESTS
 // ============================================
 

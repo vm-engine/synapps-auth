@@ -11,10 +11,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use VmEngine\Synapse\Traits\WithDeleteToken;
 use VmEngine\SynAuth\Database\Factories\UserFactory;
@@ -55,6 +57,7 @@ use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
  * @property-read Collection<int, Role> $roles
  * @property-read string $avatar_url
  * @property-read string $initials
@@ -68,6 +71,7 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasFactory;
     use LoadsExtensionTraits;
     use Notifiable;
+    use SoftDeletes;
     use WithDeleteToken;
 
     /**
@@ -753,5 +757,32 @@ class User extends Authenticatable implements MustVerifyEmail
             'totp_backup_codes' => null,
             'totp_backup_codes_used' => null,
         ]);
+    }
+
+    /**
+     * Anonymize username/email on soft delete (freeing them for reuse), and
+     * reverse that anonymization when the user is restored.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (User $user) {
+            if ($user->isForceDeleting()) {
+                return;
+            }
+
+            $token = Str::lower(Str::random(8));
+
+            $user->forceFill([
+                'username' => $user->username ? "{$user->username}_deleted_{$token}" : null,
+                'email' => "deleted_{$token}_{$user->email}",
+            ])->saveQuietly();
+        });
+
+        static::restoring(function (User $user) {
+            $user->forceFill([
+                'username' => $user->username ? preg_replace('/_deleted_[a-z0-9]{8}$/', '', $user->username) : null,
+                'email' => preg_replace('/^deleted_[a-z0-9]{8}_/', '', $user->email),
+            ])->saveQuietly();
+        });
     }
 }

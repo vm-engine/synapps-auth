@@ -42,6 +42,9 @@ class UserList extends Component
     #[Url()]
     public $filter2FA = null;
 
+    #[Url()]
+    public bool $showTrashed = false;
+
     public ?string $userToDelete = null;
 
     public ?int $userToBan = null;
@@ -60,7 +63,7 @@ class UserList extends Component
 
     protected function rememberedParams(): array
     {
-        return ['search', 'filterRole', 'filterStatus', 'filterEmailVerified', 'filterBlocked', 'filter2FA', 'sortField', 'sortDirection'];
+        return ['search', 'filterRole', 'filterStatus', 'filterEmailVerified', 'filterBlocked', 'filter2FA', 'showTrashed', 'sortField', 'sortDirection'];
     }
 
     protected function allowedSortFields(): array
@@ -433,10 +436,92 @@ class UserList extends Component
         }
     }
 
+    public function restoreUser(int $userId, UserService $userService): void
+    {
+        try {
+            $user = User::withTrashed()->findOrFail($userId);
+            $actor = Auth::user();
+
+            $success = $userService->restore($user, $actor);
+
+            if ($success) {
+                unset($this->users);
+
+                $this->dispatch('notify', [
+                    'variant' => 'success',
+                    'title' => 'Success',
+                    'message' => __('synauth::users.messages.user_restored'),
+                ]);
+            } else {
+                $this->dispatch('notify', [
+                    'variant' => 'danger',
+                    'title' => 'Error',
+                    'message' => __('synauth::users.messages.restore_failed'),
+                ]);
+            }
+        } catch (ModelNotFoundException) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::users.messages.user_not_found'),
+            ]);
+        }
+    }
+
+    public function permanentDeleteUser(int $userId, UserService $userService): void
+    {
+        try {
+            $user = User::withTrashed()->findOrFail($userId);
+            $actor = Auth::user();
+
+            if (! $actor->isDev()) {
+                $this->dispatch('notify', [
+                    'variant' => 'danger',
+                    'title' => 'Error',
+                    'message' => __('synauth::users.messages.cannot_modify_user'),
+                ]);
+
+                return;
+            }
+
+            $result = $userService->permanentlyDelete($user, $actor);
+
+            if ($result['success']) {
+                unset($this->users);
+
+                $this->dispatch('notify', [
+                    'variant' => 'success',
+                    'title' => 'Success',
+                    'message' => __('synauth::users.messages.user_permanently_deleted'),
+                ]);
+            } else {
+                $message = $result['blocking'] !== []
+                    ? __('synauth::users.messages.permanent_delete_blocked', ['tables' => implode(', ', $result['blocking'])])
+                    : __('synauth::users.messages.permanent_delete_failed');
+
+                $this->dispatch('notify', [
+                    'variant' => 'danger',
+                    'title' => 'Error',
+                    'message' => $message,
+                ]);
+            }
+        } catch (ModelNotFoundException) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::users.messages.user_not_found'),
+            ]);
+        }
+    }
+
     #[Computed()]
     public function users()
     {
         $query = User::query()->with(['roles'])->where('is_api_user', false);
+
+        if ($this->showTrashed) {
+            $query->onlyTrashed();
+        }
 
         // Apply search filter
         if (! empty($this->search) && strlen($this->search) >= 2) {
