@@ -35,25 +35,24 @@
                     <!-- Search -->
                     <div class="form-box">
                         <label for="search">{{ __('synauth::activity.filters.search') }}</label>
-                        <div class="input-group">
-                            <input
-                                class="form-input"
-                                id="search"
-                                name="search"
-                                type="text"
-                                placeholder="{{ __('synauth::activity.filters.search_placeholder') }}"
-                                wire:model.live.debounce.300ms="search"
-                            >
+                        <x-synapse-search-box
+                            id="search"
+                            name="search"
+                            :placeholder="__('synauth::activity.filters.search_placeholder')"
+                            wire:model.live.debounce.300ms="search"
+                        >
                             @if ($search)
-                                <button
-                                    class="input-group-item right"
-                                    type="button"
-                                    wire:click="$set('search', '')"
-                                >
-                                    <span class="ph ph-x text-gray-400"></span>
-                                </button>
+                                <x-slot:trailing>
+                                    <button
+                                        type="button"
+                                        class="btn"
+                                        wire:click="$set('search', '')"
+                                    >
+                                        <span class="ph ph-x text-gray-400"></span>
+                                    </button>
+                                </x-slot:trailing>
                             @endif
-                        </div>
+                        </x-synapse-search-box>
                     </div>
 
                     <!-- User Filter (Select2) -->
@@ -244,16 +243,18 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <span
-                                        class="inline-flex rounded-full px-3 py-1 text-xs font-medium
-                                        @if ($activity->action === 'created') bg-success/10 text-success
-                                        @elseif ($activity->action === 'updated') bg-primary/10 text-primary
-                                        @elseif ($activity->action === 'deleted') bg-danger/10 text-danger
-                                        @elseif (in_array($activity->action, ['login', 'logout'])) bg-info/10 text-info
-                                        @else bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-300 @endif"
-                                    >
+                                    @php
+                                        $activityBadgeColor = match (true) {
+                                            $activity->action === 'created' => 'success',
+                                            $activity->action === 'updated' => 'brand',
+                                            $activity->action === 'deleted' => 'danger',
+                                            in_array($activity->action, ['login', 'logout']) => 'info',
+                                            default => 'gray',
+                                        };
+                                    @endphp
+                                    <x-synapse-badge :color="$activityBadgeColor">
                                         {{ ucfirst($activity->action) }}
-                                    </span>
+                                    </x-synapse-badge>
                                 </td>
                                 <td>
                                     <p class="font-mono text-sm">{{ $activity->module ?? '-' }}</p>

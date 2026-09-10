@@ -332,7 +332,7 @@
                                                 </div>
                                             @else
                                                 <button
-                                                    class="btn secondary btn-xs"
+                                                    class="btn secondary xs"
                                                     type="button"
                                                     wire:click="generateSigningSecret({{ $token->id }})"
                                                 >

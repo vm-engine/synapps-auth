@@ -18,12 +18,10 @@
                     {{-- Search --}}
                     <div class="form-box">
                         <label for="searchTerm">{{ __('synauth::profile.activity.search') }}</label>
-                        <input
+                        <x-synapse-search-box
                             id="searchTerm"
-                            type="text"
+                            :placeholder="__('synauth::profile.activity.search_placeholder')"
                             wire:model.live.debounce.300ms="searchTerm"
-                            class="form-input"
-                            placeholder="{{ __('synauth::profile.activity.search_placeholder') }}"
                         />
                     </div>
 
@@ -73,7 +71,7 @@
                         <button
                             type="button"
                             wire:click="clearFilters"
-                            class="btn btn-sm btn-secondary"
+                            class="btn sm secondary"
                         >
                             {{ __('synauth::profile.activity.clear_filters') }}
                         </button>
@@ -130,11 +128,12 @@
                                             </div>
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap">
-                                            <span
-                                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
+                                            <x-synapse-badge
+                                                color="info"
+                                                size="sm"
                                             >
                                                 {{ __('synauth::profile.activity.actions.' . $activity->action, [], $activity->action) }}
-                                            </span>
+                                            </x-synapse-badge>
                                         </td>
                                         <td class="px-6 py-4 text-sm text-gray-900">
                                             <div class="max-w-md">

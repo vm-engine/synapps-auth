@@ -141,23 +141,26 @@
                             <p class="font-medium text-gray-900">{{ __('synauth::profile.2fa.status') }}</p>
                             <p class="mt-1 text-sm text-gray-600">
                                 @if ($twoFactorRequired)
-                                    <span
-                                        class="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800"
+                                    <x-synapse-badge
+                                        color="info"
+                                        size="sm"
                                     >
                                         {{ __('synauth::profile.2fa.required') }}
-                                    </span>
+                                    </x-synapse-badge>
                                 @elseif ($twoFactorEnabled)
-                                    <span
-                                        class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800"
+                                    <x-synapse-badge
+                                        color="success"
+                                        size="sm"
                                     >
                                         {{ __('synauth::profile.2fa.enabled') }}
-                                    </span>
+                                    </x-synapse-badge>
                                 @else
-                                    <span
-                                        class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-800"
+                                    <x-synapse-badge
+                                        color="gray"
+                                        size="sm"
                                     >
                                         {{ __('synauth::profile.2fa.disabled') }}
-                                    </span>
+                                    </x-synapse-badge>
                                 @endif
                             </p>
                         </div>
@@ -208,20 +211,22 @@
                             <p class="font-medium text-gray-900">{{ __('synauth::profile.totp.status') }}</p>
                             <div class="mt-1 flex items-center gap-2">
                                 @if ($totpEnabled)
-                                    <span
-                                        class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800"
+                                    <x-synapse-badge
+                                        color="success"
+                                        size="sm"
                                     >
                                         {{ __('synauth::profile.totp.enabled') }}
-                                    </span>
+                                    </x-synapse-badge>
                                     <span class="text-sm text-gray-600">
                                         {{ __('synauth::profile.totp.backup_codes_available', ['count' => $availableBackupCodes]) }}
                                     </span>
                                 @else
-                                    <span
-                                        class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-800"
+                                    <x-synapse-badge
+                                        color="gray"
+                                        size="sm"
                                     >
                                         {{ __('synauth::profile.totp.disabled') }}
-                                    </span>
+                                    </x-synapse-badge>
                                 @endif
                             </div>
                         </div>

@@ -18,43 +18,36 @@
                     </p>
                 </div>
                 <div class="flex flex-col gap-3 px-5 pb-4 sm:my-auto sm:flex-row sm:items-center sm:pb-0">
-                    <div class="input-group w-full sm:w-auto">
-                        <button
-                            class="input-group-item right btn"
-                            type="button"
-                            title="{{ __('synauth::blocked_logins.advanced_filter') }}"
-                            @click="drawerOpen = true"
-                        >
-                            <span class="ph ph-funnel"></span>
-                        </button>
-                        <input
-                            class="form-input w-full p-2"
+                    <div class="w-full sm:w-auto">
+                        <x-synapse-search-box
                             id="search"
                             name="search"
-                            type="text"
-                            placeholder="{{ __('synauth::blocked_logins.search_placeholder') }}"
+                            :placeholder="__('synauth::blocked_logins.search_placeholder')"
                             wire:model.live.debounce="search"
                         >
+                            <x-slot:trailing>
+                                <button
+                                    type="button"
+                                    class="btn"
+                                    title="{{ __('synauth::blocked_logins.advanced_filter') }}"
+                                    @click="drawerOpen = true"
+                                >
+                                    <span class="ph ph-funnel"></span>
+                                </button>
+                            </x-slot:trailing>
+                        </x-synapse-search-box>
                     </div>
                 </div>
             </div>
 
             <!-- Info Banner -->
-            <div class="mx-5 mb-4 rounded-lg bg-blue-50 p-4 dark:bg-blue-900/20">
-                <div class="flex">
-                    <div class="shrink-0">
-                        <span class="ph ph-info text-blue-400"></span>
-                    </div>
-                    <div class="ml-3">
-                        <h3 class="text-sm font-medium text-blue-800 dark:text-blue-300">
-                            {{ __('synauth::blocked_logins.info.title') }}
-                        </h3>
-                        <div class="mt-2 text-sm text-blue-700 dark:text-blue-400">
-                            <p>{{ __('synauth::blocked_logins.info.description') }}</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <x-synapse-alert
+                class="mx-5 mb-4"
+                type="info"
+                :dismissible="false"
+                :title="__('synauth::blocked_logins.info.title')"
+                :message="__('synauth::blocked_logins.info.description')"
+            />
 
             <div class="border-t border-gray-100 dark:border-gray-800">
                 <div class="max-w-full overflow-x-auto">
@@ -148,36 +141,35 @@
                                     <td>
                                         <div class="flex items-center">
                                             @if ($user->isBlocked())
-                                                <span
-                                                    class="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-sm font-medium text-red-700 dark:bg-red-900/30 dark:text-red-300"
+                                                <x-synapse-badge
+                                                    color="danger"
+                                                    icon="ph ph-prohibit"
                                                 >
-                                                    <span class="ph ph-prohibit text-xs"></span>
                                                     {{ __('synauth::blocked_logins.status.blocked') }}
-                                                </span>
+                                                </x-synapse-badge>
                                             @elseif ($user->failed_login_attempts > 0)
-                                                <span
-                                                    class="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2.5 py-0.5 text-sm font-medium text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300"
+                                                <x-synapse-badge
+                                                    color="warning"
+                                                    icon="ph ph-warning"
                                                 >
-                                                    <span class="ph ph-warning text-xs"></span>
                                                     {{ __('synauth::blocked_logins.status.failed_attempts') }}
-                                                </span>
+                                                </x-synapse-badge>
                                             @else
-                                                <span
-                                                    class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-0.5 text-sm font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300"
-                                                >
+                                                <x-synapse-badge color="gray">
                                                     {{ __('synauth::blocked_logins.status.normal') }}
-                                                </span>
+                                                </x-synapse-badge>
                                             @endif
                                         </div>
                                     </td>
                                     <td>
                                         <div class="flex items-center">
                                             @if ($user->failed_login_attempts > 0)
-                                                <span
-                                                    class="inline-flex items-center rounded-full bg-red-50 px-2 py-1 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400"
+                                                <x-synapse-badge
+                                                    color="danger"
+                                                    size="sm"
                                                 >
                                                     {{ $user->failed_login_attempts }}
-                                                </span>
+                                                </x-synapse-badge>
                                             @else
                                                 <p class="text-gray-400 dark:text-gray-600">-</p>
                                             @endif
@@ -248,8 +240,7 @@
                                         colspan="7"
                                     >
                                         <div class="text-gray-500 dark:text-gray-400">
-                                            <span
-                                                class="ph ph-check-circle mb-3 block text-4xl text-green-500"></span>
+                                            <span class="ph ph-check-circle mb-3 block text-4xl text-green-500"></span>
                                             <p class="text-lg font-medium">
                                                 {{ __('synauth::blocked_logins.no_blocked_users') }}
                                             </p>

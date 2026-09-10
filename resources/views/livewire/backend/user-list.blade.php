@@ -35,23 +35,24 @@
                         <span class="ph ph-trash"></span>
                         {{ __('synauth::users.show_trashed') }}
                     </button>
-                    <div class="input-group w-full sm:w-auto">
-                        <button
-                            class="input-group-item right btn mr-[2px] rounded-lg bg-white dark:bg-surface-700 dark:text-gray-300 dark:border-surface-600"
-                            type="button"
-                            title="{{ __('synauth::users.advanced_filter') }}"
-                            @click="drawerOpen = true"
-                        >
-                            <span class="ph ph-funnel"></span>
-                        </button>
-                        <input
-                            class="form-input w-full p-2"
+                    <div class="w-full sm:w-auto">
+                        <x-synapse-search-box
                             id="search"
                             name="search"
-                            type="text"
-                            placeholder="{{ __('synauth::users.search_placeholder') }}"
+                            :placeholder="__('synauth::users.search_placeholder')"
                             wire:model.live.debounce="search"
                         >
+                            <x-slot:trailing>
+                                <button
+                                    type="button"
+                                    class="btn"
+                                    title="{{ __('synauth::users.advanced_filter') }}"
+                                    @click="drawerOpen = true"
+                                >
+                                    <span class="ph ph-funnel"></span>
+                                </button>
+                            </x-slot:trailing>
+                        </x-synapse-search-box>
                     </div>
                 </div>
             </div>
@@ -150,14 +151,17 @@
                                     <td>
                                         <div class="flex flex-wrap gap-1">
                                             @forelse ($user->roles as $role)
-                                                <span
+                                                <x-synapse-badge
                                                     wire:key="user-{{ $user->id }}-role-{{ $role->id }}"
-                                                    class="@if ($role->level === 0) bg-warning/10 text-warning
-                                                    @elseif ($role->level <= 5) bg-success/10 text-success
-                                                    @else bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-300 @endif inline-flex rounded-full px-2 py-1 text-xs font-medium"
+                                                    :color="$role->level === 0
+                                                        ? 'warning'
+                                                        : ($role->level <= 5
+                                                            ? 'success'
+                                                            : 'gray')"
+                                                    size="sm"
                                                 >
                                                     {{ $role->name }}
-                                                </span>
+                                                </x-synapse-badge>
                                             @empty
                                                 <span
                                                     class="text-xs text-gray-400">{{ __('synauth::users.no_roles') }}</span>
@@ -167,11 +171,9 @@
                                     <td>
                                         <div class="flex items-center">
                                             @if ($user->isBanned())
-                                                <span
-                                                    class="bg-danger/10 text-danger inline-flex rounded-full px-3 py-1 text-xs font-medium"
-                                                >
+                                                <x-synapse-badge color="danger">
                                                     {{ __('synauth::users.filters.banned') }}
-                                                </span>
+                                                </x-synapse-badge>
                                             @elseif ($userService->canModifyUser(auth()->user(), $user) && !$user->isDev())
                                                 <x-synapse-toggler
                                                     title="{{ __('synauth::users.toggle_status') }}"
@@ -183,12 +185,9 @@
                                                     activeColor="green"
                                                 />
                                             @else
-                                                <span
-                                                    class="@if ($user->isActive()) bg-success/10 text-success
-                                                    @else bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-300 @endif inline-flex rounded-full px-3 py-1 text-xs font-medium"
-                                                >
+                                                <x-synapse-badge :color="$user->isActive() ? 'success' : 'gray'">
                                                     {{ $user->isActive() ? __('synauth::users.filters.active') : __('synauth::users.filters.inactive') }}
-                                                </span>
+                                                </x-synapse-badge>
                                             @endif
                                         </div>
                                     </td>

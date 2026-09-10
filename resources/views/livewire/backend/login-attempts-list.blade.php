@@ -36,25 +36,24 @@
                     <!-- Search -->
                     <div class="form-box">
                         <label for="search">{{ __('synauth::login_attempts.filters.search') }}</label>
-                        <div class="input-group">
-                            <input
-                                class="form-input"
-                                id="search"
-                                name="search"
-                                type="text"
-                                placeholder="{{ __('synauth::login_attempts.filters.search_placeholder') }}"
-                                wire:model.live.debounce.300ms="search"
-                            >
+                        <x-synapse-search-box
+                            id="search"
+                            name="search"
+                            :placeholder="__('synauth::login_attempts.filters.search_placeholder')"
+                            wire:model.live.debounce.300ms="search"
+                        >
                             @if ($search)
-                                <button
-                                    class="input-group-item right"
-                                    type="button"
-                                    wire:click="$set('search', '')"
-                                >
-                                    <span class="ph ph-x text-gray-400"></span>
-                                </button>
+                                <x-slot:trailing>
+                                    <button
+                                        type="button"
+                                        class="btn"
+                                        wire:click="$set('search', '')"
+                                    >
+                                        <span class="ph ph-x text-gray-400"></span>
+                                    </button>
+                                </x-slot:trailing>
                             @endif
-                        </div>
+                        </x-synapse-search-box>
                     </div>
 
                     <!-- User Filter (Select2) -->
@@ -196,14 +195,19 @@
                                     </p>
                                 </td>
                                 <td>
-                                    @php $reason = $this->reasonBadge($attempt->failure_reason); @endphp
-                                    <span
-                                        class="inline-flex rounded-full px-3 py-1 text-xs font-medium
-                                        bg-{{ $reason['color'] }}-100 text-{{ $reason['color'] }}-700
-                                        dark:bg-{{ $reason['color'] }}-900/30 dark:text-{{ $reason['color'] }}-300"
-                                    >
+                                    @php
+                                        $reason = $this->reasonBadge($attempt->failure_reason);
+                                        $reasonBadgeColor = match ($reason['color']) {
+                                            'red' => 'danger',
+                                            'yellow' => 'warning',
+                                            'green' => 'success',
+                                            'blue' => 'info',
+                                            default => 'gray',
+                                        };
+                                    @endphp
+                                    <x-synapse-badge :color="$reasonBadgeColor">
                                         {{ $reason['label'] }}
-                                    </span>
+                                    </x-synapse-badge>
                                 </td>
                                 <td>
                                     <p class="text-sm">{{ $attempt->attempted_at->format('Y-m-d') }}</p>

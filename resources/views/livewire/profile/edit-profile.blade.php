@@ -131,10 +131,12 @@
                         <p class="mb-3 text-sm text-gray-500">{{ __('synauth::profile.profile.avatar_help') }}</p>
 
                         {{-- Warning about resize/crop --}}
-                        <div class="mb-3 rounded-md bg-blue-50 p-3 text-sm text-blue-700">
-                            <i class="ph ph-info mr-1"></i>
-                            {{ __('synauth::profile.profile.avatar_warning') }}
-                        </div>
+                        <x-synapse-alert
+                            class="mb-3"
+                            type="info"
+                            :dismissible="false"
+                            :message="__('synauth::profile.profile.avatar_warning')"
+                        />
 
                         {{-- Current Avatar Preview --}}
                         @if ($avatarPreview)
@@ -148,7 +150,7 @@
                                         alt="Current avatar"
                                     >
                                     <button
-                                        class="btn btn-sm danger"
+                                        class="btn sm danger"
                                         type="button"
                                         wire:click="removeAvatar"
                                         wire:loading.attr="disabled"
@@ -254,7 +256,7 @@
             </p>
             <div class="flex justify-end gap-3">
                 <button
-                    class="btn btn-secondary"
+                    class="btn secondary"
                     type="button"
                     @click="$dispatch('close-modal-email-change')"
                     wire:click="cancelEmailChangeConfirm"
@@ -262,7 +264,7 @@
                     {{ __('synauth::profile.email_change.cancel_button') }}
                 </button>
                 <button
-                    class="btn btn-primary"
+                    class="btn primary"
                     type="button"
                     wire:click="confirmEmailChange"
                     wire:loading.attr="disabled"
