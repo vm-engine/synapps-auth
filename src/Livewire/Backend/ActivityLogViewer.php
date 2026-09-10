@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Livewire\Backend;
 
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
@@ -23,28 +28,34 @@ class ActivityLogViewer extends Component
     use WithSortablePagination;
 
     #[Url()]
-    public $search = '';
+    public string $search = '';
 
     #[Url()]
-    public $filterUser = null;
+    public ?string $filterUser = null;
 
     #[Url()]
-    public $filterModule = null;
+    public ?string $filterModule = null;
 
     #[Url()]
-    public $filterAction = null;
+    public ?string $filterAction = null;
 
     #[Url()]
-    public $dateFrom = null;
+    public ?string $dateFrom = null;
 
     #[Url()]
-    public $dateTo = null;
+    public ?string $dateTo = null;
 
+    /**
+     * @return list<string>
+     */
     protected function rememberedParams(): array
     {
         return ['search', 'filterUser', 'filterModule', 'filterAction', 'dateFrom', 'dateTo', 'sortField', 'sortDirection'];
     }
 
+    /**
+     * @return list<string>
+     */
     protected function allowedSortFields(): array
     {
         return ['created_at', 'action', 'module', 'user_id'];
@@ -97,6 +108,10 @@ class ActivityLogViewer extends Component
         $filename = 'activity-log-'.now()->format('Y-m-d-His').'.csv';
         $handle = fopen('php://temp', 'w+');
 
+        if ($handle === false) {
+            throw new \RuntimeException('Failed to open temporary stream for CSV export');
+        }
+
         // CSV headers
         fputcsv($handle, [
             __('synauth::activity.table.user'),
@@ -125,6 +140,10 @@ class ActivityLogViewer extends Component
         $csv = stream_get_contents($handle);
         fclose($handle);
 
+        if ($csv === false) {
+            throw new \RuntimeException('Failed to read generated CSV content');
+        }
+
         // Dispatch download event (Livewire v3 uses named parameters)
         $this->dispatch('download-csv',
             filename: $filename,
@@ -134,7 +153,10 @@ class ActivityLogViewer extends Component
         session()->flash('success', __('synauth::activity.messages.exported'));
     }
 
-    public function searchUser($search, UserService $userService)
+    /**
+     * @return JsonResponse|Collection<int, array{value: int, label: non-falsy-string}>
+     */
+    public function searchUser(string $search, UserService $userService): JsonResponse|Collection
     {
         // Check permission
         /** @var User|null $user */
@@ -148,13 +170,16 @@ class ActivityLogViewer extends Component
 
         $result = $userService->usersWithActivities($page, $perPage, $search);
 
-        return $result['users']->map(fn ($user) => [
+        return $result['users']->map(fn (User $user) => [
             'value' => $user->id,
             'label' => "{$user->name} ({$user->email})",
         ]);
     }
 
-    protected function getFilteredQuery()
+    /**
+     * @return Builder<UserActivity>
+     */
+    protected function getFilteredQuery(): Builder
     {
         $query = UserActivity::query()->with('user:id,name,email');
 
@@ -195,17 +220,25 @@ class ActivityLogViewer extends Component
         return $query;
     }
 
+    /**
+     * @return LengthAwarePaginator<int, UserActivity>
+     */
     #[Computed()]
-    public function activities()
+    public function activities(): LengthAwarePaginator
     {
+        $sortDirection = $this->validatedSortDirection() === 'asc' ? 'asc' : 'desc';
+
         return $this->getFilteredQuery()
-            ->orderBy($this->validatedSortField(), $this->validatedSortDirection())
+            ->orderBy($this->validatedSortField(), $sortDirection)
             ->paginate($this->perPage)
             ->onEachSide(1);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Collection<int, User>
+     */
     #[Computed()]
-    public function users()
+    public function users(): \Illuminate\Database\Eloquent\Collection
     {
         // Get unique users who have activity logs
         return User::whereHas('activities')
@@ -213,8 +246,11 @@ class ActivityLogViewer extends Component
             ->get(['id', 'name', 'email']);
     }
 
+    /**
+     * @return Collection<int, string>
+     */
     #[Computed()]
-    public function modules()
+    public function modules(): Collection
     {
         // Get unique modules from activity logs
         return UserActivity::query()
@@ -225,8 +261,11 @@ class ActivityLogViewer extends Component
             ->pluck('module');
     }
 
+    /**
+     * @return Collection<int, string>
+     */
     #[Computed()]
-    public function actions()
+    public function actions(): Collection
     {
         // Get unique actions from activity logs
         return UserActivity::query()
@@ -236,7 +275,7 @@ class ActivityLogViewer extends Component
             ->pluck('action');
     }
 
-    public function render()
+    public function render(): View
     {
         synav()->setActiveMenu('auth.activity_log');
 

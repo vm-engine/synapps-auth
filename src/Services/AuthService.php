@@ -22,6 +22,8 @@ class AuthService
 
     /**
      * Attempt to authenticate a user.
+     *
+     * @return array<string, mixed>
      */
     public function login(string $credential, string $password, bool $remember = false): array
     {
@@ -158,6 +160,8 @@ class AuthService
 
     /**
      * Resend OTP code to user.
+     *
+     * @return array<string, mixed>
      */
     public function resendOtp(int $userId): array
     {
@@ -212,6 +216,8 @@ class AuthService
 
     /**
      * Verify 2FA code and complete login.
+     *
+     * @return array<string, mixed>
      */
     public function verify2FA(int $userId, string $code, bool $remember = false): array
     {
@@ -277,6 +283,9 @@ class AuthService
 
     /**
      * Register a new user.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
      */
     public function register(array $data): array
     {
@@ -355,6 +364,8 @@ class AuthService
 
     /**
      * Verify user's email address.
+     *
+     * @return array<string, mixed>
      */
     public function verifyEmail(int $userId, string $hash): array
     {
@@ -401,6 +412,8 @@ class AuthService
 
     /**
      * Resend email verification notification.
+     *
+     * @return array<string, mixed>
      */
     public function resendVerificationEmail(string $email): array
     {
@@ -461,6 +474,8 @@ class AuthService
 
     /**
      * Send a password reset link to the user.
+     *
+     * @return array<string, mixed>
      */
     public function sendResetLink(string $credential): array
     {
@@ -508,6 +523,8 @@ class AuthService
 
     /**
      * Reset the user's password.
+     *
+     * @return array<string, mixed>
      */
     public function resetPassword(string $email, string $password, string $token): array
     {
@@ -595,14 +612,17 @@ class AuthService
 
     /**
      * Load ACL configuration from compiled file or module.json.
+     *
+     * @return array<string, mixed>
      */
-    public function loadModuleAcl()
+    public function loadModuleAcl(): array
     {
         // Check if compiled ACL file exists (created by config:cache)
         $aclFile = synapps_path('config/compiled/acl.json');
 
         if (file_exists($aclFile)) {
-            $aclData = json_decode(file_get_contents($aclFile), true);
+            $contents = file_get_contents($aclFile);
+            $aclData = $contents !== false ? json_decode($contents, true) : null;
 
             if ($aclData) {
                 return $aclData;
@@ -613,6 +633,9 @@ class AuthService
         return $this->loadFromModuleConfig();
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function loadFromModuleConfig(): array
     {
         $acl = [];
@@ -622,7 +645,8 @@ class AuthService
             $moduleJsonPath = rtrim($modulePath, DS).DS.'module.json';
 
             if (file_exists($moduleJsonPath)) {
-                $moduleData = json_decode(file_get_contents($moduleJsonPath), true);
+                $contents = file_get_contents($moduleJsonPath);
+                $moduleData = $contents !== false ? json_decode($contents, true) : null;
 
                 if (isset($moduleData['acl']) && is_array($moduleData['acl'])) {
                     $acl[$moduleId] = $moduleData['acl'];
@@ -763,16 +787,31 @@ class AuthService
     }
 
     /**
-     * Log user activity.
+     * Log a user activity.
+     *
+     * $before/$after, when provided, are stored encrypted in the metadata
+     * column as ['before' => ..., 'after' => ...]. Pass only $after for a
+     * create, only $before for a delete, both for an update.
+     *
+     * @param  array<string, mixed>|null  $before
+     * @param  array<string, mixed>|null  $after
      */
-    public function logActivity(?int $userId, string $action, string $description, string $feature = 'authentication', string $module = 'auth'): void
-    {
+    public function logActivity(
+        ?int $userId,
+        string $action,
+        string $description,
+        string $feature = 'authentication',
+        string $module = 'auth',
+        ?array $before = null,
+        ?array $after = null,
+    ): void {
         UserActivity::create([
             'user_id' => $userId,
             'action' => $action,
             'module' => $module,
             'feature' => $feature,
             'description' => $description,
+            'metadata' => ($before !== null || $after !== null) ? ['before' => $before, 'after' => $after] : null,
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
         ]);
@@ -783,7 +822,7 @@ class AuthService
      */
     protected function getAttemptsRemaining(User $user): int
     {
-        $maxAttempts = config('synapps.auth.security.max_login_attempts', 5);
+        $maxAttempts = (int) config('synapps.auth.security.max_login_attempts', 5);
 
         return max(0, $maxAttempts - $user->failed_login_attempts);
     }

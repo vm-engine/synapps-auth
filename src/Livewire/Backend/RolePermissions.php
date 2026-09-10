@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Livewire\Backend;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -20,11 +21,13 @@ class RolePermissions extends Component
 {
     public Role $role;
 
+    /** @var array<string, array{create: bool, read: bool, update: bool, delete: bool}> */
     public array $permissions = [];
 
+    /** @var array<string, mixed> */
     public array $moduleAcl = [];
 
-    private $authService;
+    private AuthService $authService;
 
     public function mount(Role $role, RoleService $roleService, AuthService $authService): void
     {
@@ -52,6 +55,9 @@ class RolePermissions extends Component
         $this->moduleAcl = $this->authService->loadModuleAcl();
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function loadAclFromModules(): array
     {
         $acl = [];
@@ -177,28 +183,26 @@ class RolePermissions extends Component
             });
 
             SynAuth::logActivity(
-                Auth::id(),
+                Auth::user()?->id,
                 'role.permissions_updated',
-                "Updated permissions for role: {$this->role->name} ({$this->role->slug})\n"
-                    .json_encode([
-                        'role_id' => $this->role->id,
-                        'old_count' => count($oldPermissions),
-                        'new_count' => count($rows),
-                        'old_permissions' => $oldPermissions,
-                        'new_permissions' => array_map(
-                            fn (array $r) => [
-                                'module_slug' => $r['module_slug'],
-                                'feature_slug' => $r['feature_slug'],
-                                'sub_feature_slug' => $r['sub_feature_slug'],
-                                'can_create' => $r['can_create'],
-                                'can_read' => $r['can_read'],
-                                'can_update' => $r['can_update'],
-                                'can_delete' => $r['can_delete'],
-                            ],
-                            $rows
-                        ),
-                    ], JSON_PRETTY_PRINT),
+                "Updated permissions for role: {$this->role->name} ({$this->role->slug})",
                 'auth.roles',
+                before: ['id' => $this->role->id, 'permissions' => $oldPermissions],
+                after: [
+                    'id' => $this->role->id,
+                    'permissions' => array_map(
+                        fn (array $r) => [
+                            'module_slug' => $r['module_slug'],
+                            'feature_slug' => $r['feature_slug'],
+                            'sub_feature_slug' => $r['sub_feature_slug'],
+                            'can_create' => $r['can_create'],
+                            'can_read' => $r['can_read'],
+                            'can_update' => $r['can_update'],
+                            'can_delete' => $r['can_delete'],
+                        ],
+                        $rows
+                    ),
+                ],
             );
 
             session()->flash('success', __('synauth::roles.messages.permissions_updated', ['name' => $this->role->name]));
@@ -218,7 +222,7 @@ class RolePermissions extends Component
         $this->redirectRoute(backend_route('auth.roles.index', nameOnly: true), navigate: true);
     }
 
-    public function render()
+    public function render(): View
     {
         return view('synauth::livewire.backend.role-permissions', [
             'userCount' => $this->role->users()->count(),

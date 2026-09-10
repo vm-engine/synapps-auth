@@ -1,4 +1,7 @@
 <div class="container mx-auto px-4 py-8">
+    <livewire:synauth-otp-verify-action />
+    <livewire:synauth-activity-metadata-viewer />
+
     <div class="max-w-6xl mx-auto">
         {{-- Header --}}
         <div class="mb-8">
@@ -33,10 +36,10 @@
                             wire:model.live="actionFilter"
                             class="form-input"
                         >
-                            <option value="">{{ __('synauth::profile.activity.actions.all') }}</option>
+                            <option value="">{{ __('synauth::activity.filters.all_actions') }}</option>
                             @foreach ($actionTypes as $actionType)
                                 <option value="{{ $actionType }}">
-                                    {{ __('synauth::profile.activity.actions.' . $actionType, [], $actionType) }}
+                                    {{ __('synauth::activity.labels.actions.' . $actionType, [], $actionType) }}
                                 </option>
                             @endforeach
                         </select>
@@ -110,6 +113,12 @@
                                         scope="col"
                                         class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
                                     >
+                                        {{ __('synauth::profile.activity.details_column') }}
+                                    </th>
+                                    <th
+                                        scope="col"
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                                    >
                                         {{ __('synauth::profile.activity.ip_address') }}
                                     </th>
                                 </tr>
@@ -132,13 +141,26 @@
                                                 color="info"
                                                 size="sm"
                                             >
-                                                {{ __('synauth::profile.activity.actions.' . $activity->action, [], $activity->action) }}
+                                                {{ __('synauth::activity.labels.actions.' . $activity->action, [], $activity->action) }}
                                             </x-synapse-badge>
                                         </td>
                                         <td class="px-6 py-4 text-sm text-gray-900">
                                             <div class="max-w-md">
                                                 {{ Str::limit($activity->description, 100) }}
                                             </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                            @if ($activity->metadata !== null)
+                                                <button
+                                                    type="button"
+                                                    class="btn xs"
+                                                    wire:click="$dispatch('view-activity-metadata', { activityId: {{ $activity->id }} })"
+                                                >
+                                                    {{ __('synauth::activity.metadata.view') }}
+                                                </button>
+                                            @else
+                                                <span class="text-gray-400">&mdash;</span>
+                                            @endif
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                                             {{ $activity->ip_address ?? 'N/A' }}

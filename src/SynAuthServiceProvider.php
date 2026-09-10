@@ -30,6 +30,7 @@ use VmEngine\SynAuth\Http\Middleware\HasRole;
 use VmEngine\SynAuth\Http\Middleware\OtpProtect;
 use VmEngine\SynAuth\Http\Middleware\Permission;
 use VmEngine\SynAuth\Http\Middleware\Refresh2FA;
+use VmEngine\SynAuth\Livewire\ActivityMetadataViewer;
 use VmEngine\SynAuth\Livewire\Backend\ActivityLogViewer;
 use VmEngine\SynAuth\Livewire\Backend\ApiUserForm;
 use VmEngine\SynAuth\Livewire\Backend\ApiUserList;
@@ -138,7 +139,7 @@ class SynAuthServiceProvider extends ServiceProvider
         $this->app->singleton(OtpProtectionService::class);
     }
 
-    protected function registerLivewireComponents()
+    protected function registerLivewireComponents(): void
     {
         $resolver = $this->app->make(ComponentResolver::class);
 
@@ -166,6 +167,7 @@ class SynAuthServiceProvider extends ServiceProvider
         // OTP Protection components
         Livewire::component('synauth-otp-challenge', $resolver->resolve(OtpChallenge::class));
         Livewire::component('synauth-otp-verify-action', $resolver->resolve(OtpVerifyAction::class));
+        Livewire::component('synauth-activity-metadata-viewer', $resolver->resolve(ActivityMetadataViewer::class));
 
         // Profile management components
         Livewire::component('synauth-profile.edit-profile', $resolver->resolve(EditProfile::class));
@@ -176,7 +178,7 @@ class SynAuthServiceProvider extends ServiceProvider
         Livewire::component('synauth-backend.settings', $resolver->resolve(Settings::class));
     }
 
-    protected function registerLaravelComponents()
+    protected function registerLaravelComponents(): void
     {
         // Use app('blade.compiler') directly instead of Blade facade to avoid
         // stale facade instance issue in Livewire v4 where the facade root
@@ -213,7 +215,7 @@ class SynAuthServiceProvider extends ServiceProvider
         $router->aliasMiddleware('api.client.token', ValidateClientToken::class);
     }
 
-    protected function registerRoutes()
+    protected function registerRoutes(): void
     {
         $modulePaths = config('synapse.module_path.general', []);
 

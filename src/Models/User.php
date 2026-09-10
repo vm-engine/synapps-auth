@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -35,7 +36,7 @@ use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
  * @property string|null $pending_email
  * @property string|null $email_change_token
  * @property Carbon|null $email_change_requested_at
- * @property Carbon|null $email_verified_at
+ * @property Carbon|CarbonImmutable|null $email_verified_at
  * @property string|null $two_factor_secret
  * @property bool $two_factor_enabled
  * @property Carbon|null $two_factor_verified_at

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Livewire\Backend;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
@@ -28,6 +29,7 @@ class RoleCreate extends Component
 
     public bool $can_access_backend = false;
 
+    /** @var array<string, string> */
     protected $rules = [
         'name' => 'required|string|max:255',
         'slug' => 'required|string|max:255|unique:roles,slug|regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
@@ -38,7 +40,10 @@ class RoleCreate extends Component
         'can_access_backend' => 'boolean',
     ];
 
-    protected function messages()
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
     {
         return [
             'slug.regex' => __('synauth::roles.validation.slug_regex'),
@@ -109,17 +114,20 @@ class RoleCreate extends Component
             cache()->forget('auth.roles.list');
 
             SynAuth::logActivity(
-                Auth::id(),
+                Auth::user()?->id,
                 'role.created',
-                "Created role: {$role->name} ({$role->slug}): \n"
-                    .json_encode([
-                        'role_id' => $role->id,
-                        'level' => $role->level,
-                        'based_on_id' => $role->based_on_id,
-                        'can_access_frontend' => $role->can_access_frontend,
-                        'can_access_backend' => $role->can_access_backend,
-                    ], JSON_PRETTY_PRINT),
+                "Created role: {$role->name} ({$role->slug})",
                 'auth.roles',
+                before: null,
+                after: [
+                    'id' => $role->id,
+                    'name' => $role->name,
+                    'slug' => $role->slug,
+                    'level' => $role->level,
+                    'based_on_id' => $role->based_on_id,
+                    'can_access_frontend' => $role->can_access_frontend,
+                    'can_access_backend' => $role->can_access_backend,
+                ],
             );
 
             session()->flash('success', __('synauth::roles.messages.created', ['name' => $role->name]));
@@ -135,7 +143,7 @@ class RoleCreate extends Component
         $this->redirectRoute(backend_route('auth.roles.index', nameOnly: true), navigate: true);
     }
 
-    public function render(RoleService $roleService)
+    public function render(RoleService $roleService): View
     {
         $availableParentRoles = $roleService->getAvailableParentRoles();
         $roleOptions = [['value' => '', 'label' => __('synauth::roles.form.based_on_none')]];

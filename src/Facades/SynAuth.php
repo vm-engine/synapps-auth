@@ -8,14 +8,14 @@ use Illuminate\Support\Facades\Facade;
 use VmEngine\SynAuth\Services\AuthService;
 
 /**
- * @method static array login(array $credentials)
+ * @method static array<string, mixed> login(array $credentials)
  * @method static void logout()
  * @method static bool attempt(array $credentials, bool $remember = false)
  * @method static \VmEngine\SynAuth\Models\User|null user()
  * @method static bool check()
  * @method static bool sendPasswordResetLink(string $email)
  * @method static bool resetPassword(array $data)
- * @method static void logActivity(int $userId, string $action, string $description, string $feature = 'authentication', string $module = 'auth')
+ * @method static void logActivity(int $userId, string $action, string $description, string $feature = 'authentication', string $module = 'auth', ?array $before = null, ?array $after = null)
  *
  * @see AuthService
  */

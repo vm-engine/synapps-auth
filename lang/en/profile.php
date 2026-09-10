@@ -256,22 +256,7 @@ return [
         'clear_filters' => 'Clear Filters',
         'apply_filters' => 'Apply Filters',
 
-        // Action Types
-        'actions' => [
-            'all' => 'All Actions',
-            'profile.updated' => 'Profile Updated',
-            'avatar.updated' => 'Avatar Updated',
-            'avatar.deleted' => 'Avatar Removed',
-            'email.change_requested' => 'Email Change Requested',
-            'email.changed' => 'Email Changed',
-            'email.change_cancelled' => 'Email Change Cancelled',
-            'password.changed' => 'Password Changed',
-            '2fa.enabled' => '2FA Enabled',
-            '2fa.disabled' => '2FA Disabled',
-            'login' => 'Logged In',
-            'logout' => 'Logged Out',
-            'login.failed' => 'Failed Login Attempt',
-        ],
+        'details_column' => 'Details',
 
         // Time formatting
         'just_now' => 'Just now',

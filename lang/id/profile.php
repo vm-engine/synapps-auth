@@ -257,21 +257,7 @@ return [
         'apply_filters' => 'Terapkan Filter',
 
         // Tipe Aksi
-        'actions' => [
-            'all' => 'Semua Aksi',
-            'profile.updated' => 'Profil Diperbarui',
-            'avatar.updated' => 'Avatar Diperbarui',
-            'avatar.deleted' => 'Avatar Dihapus',
-            'email.change_requested' => 'Perubahan Email Diminta',
-            'email.changed' => 'Email Diubah',
-            'email.change_cancelled' => 'Perubahan Email Dibatalkan',
-            'password.changed' => 'Kata Sandi Diubah',
-            '2fa.enabled' => '2FA Diaktifkan',
-            '2fa.disabled' => '2FA Dinonaktifkan',
-            'login' => 'Masuk',
-            'logout' => 'Keluar',
-            'login.failed' => 'Percobaan Login Gagal',
-        ],
+        'details_column' => 'Detail',
 
         // Format waktu
         'just_now' => 'Baru saja',

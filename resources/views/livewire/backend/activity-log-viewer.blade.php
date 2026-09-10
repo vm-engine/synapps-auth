@@ -2,6 +2,9 @@
     x-data="authActivityLogViewer()"
     @download-csv.window="downloadCsv($event.detail.filename, $event.detail.content)"
 >
+    <livewire:synauth-otp-verify-action />
+    <livewire:synauth-activity-metadata-viewer />
+
     @include('synapps::components.layouts.partials.breadcrumbs')
 
     <!-- Filters Section -->
@@ -209,6 +212,9 @@
                                 <p>{{ __('synauth::activity.table.description') }}</p>
                             </th>
                             <th>
+                                <p>{{ __('synauth::activity.table.details') }}</p>
+                            </th>
+                            <th>
                                 <p>{{ __('synauth::activity.table.ip_address') }}</p>
                             </th>
                             <th
@@ -253,18 +259,34 @@
                                         };
                                     @endphp
                                     <x-synapse-badge :color="$activityBadgeColor">
-                                        {{ ucfirst($activity->action) }}
+                                        {{ __('synauth::activity.labels.actions.' . $activity->action, [], $activity->action) }}
                                     </x-synapse-badge>
                                 </td>
                                 <td>
-                                    <p class="font-mono text-sm">{{ $activity->module ?? '-' }}</p>
+                                    <p class="font-mono text-sm">
+                                        {{ $activity->module ? __('synauth::activity.labels.modules.' . $activity->module, [], $activity->module) : '-' }}
+                                    </p>
                                     @if ($activity->feature)
-                                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ $activity->feature }}
+                                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                                            {{ __('synauth::activity.labels.features.' . $activity->feature, [], $activity->feature) }}
                                         </p>
                                     @endif
                                 </td>
                                 <td>
                                     <p class="text-sm">{{ Str::limit($activity->description ?? '-', 80) }}</p>
+                                </td>
+                                <td>
+                                    @if ($activity->metadata !== null)
+                                        <button
+                                            type="button"
+                                            class="btn xs"
+                                            wire:click="$dispatch('view-activity-metadata', { activityId: {{ $activity->id }} })"
+                                        >
+                                            {{ __('synauth::activity.metadata.view') }}
+                                        </button>
+                                    @else
+                                        <span class="text-gray-400">&mdash;</span>
+                                    @endif
                                 </td>
                                 <td>
                                     <p class="font-mono text-xs text-gray-600 dark:text-gray-400">
@@ -281,7 +303,7 @@
                             <tr>
                                 <td
                                     class="text-center py-8 text-gray-500 dark:text-gray-400"
-                                    colspan="6"
+                                    colspan="7"
                                 >
                                     @if ($search || $filterUser || $filterModule || $filterAction)
                                         <span class="ph ph-funnel-x text-4xl mb-3 block"></span>

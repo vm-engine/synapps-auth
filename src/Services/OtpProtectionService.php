@@ -52,7 +52,7 @@ class OtpProtectionService
             return false;
         }
 
-        $elapsed = now()->timestamp - (int) $verifiedAt;
+        $elapsed = (int) now()->timestamp - (int) $verifiedAt;
 
         return $elapsed < ($minutes * 60);
     }
@@ -88,6 +88,44 @@ class OtpProtectionService
     }
 
     /**
+     * Check if a purpose has been OTP-verified within the remember window.
+     * Mirrors isRouteVerified()/markRouteVerified() but keyed by an arbitrary
+     * purpose string instead of the current route.
+     */
+    public function isPurposeVerified(string $purpose, int $minutes): bool
+    {
+        if ($minutes <= 0) {
+            return false;
+        }
+
+        $verifiedAt = session($this->getPurposeSessionKey($purpose));
+
+        if ($verifiedAt === null) {
+            return false;
+        }
+
+        $elapsed = (int) now()->timestamp - (int) $verifiedAt;
+
+        return $elapsed < ($minutes * 60);
+    }
+
+    /**
+     * Mark a purpose as OTP-verified in the session.
+     */
+    public function markPurposeVerified(string $purpose): void
+    {
+        session([$this->getPurposeSessionKey($purpose) => now()->timestamp]);
+    }
+
+    /**
+     * Get the session key for a purpose's OTP verification timestamp.
+     */
+    protected function getPurposeSessionKey(string $purpose): string
+    {
+        return 'otp_verified_at.purpose.'.md5($purpose);
+    }
+
+    /**
      * Get the session key for a route's OTP verification timestamp.
      */
     protected function getRouteSessionKey(Request $request): string
@@ -101,6 +139,8 @@ class OtpProtectionService
      * Send OTP to user.
      * For email method: generates and sends OTP via email.
      * For TOTP method: no sending needed (user uses authenticator app).
+     *
+     * @return array<string, mixed>
      */
     public function sendOtp(User $user): array
     {

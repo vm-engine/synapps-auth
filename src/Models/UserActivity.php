@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use VmEngine\SynAuth\Database\Factories\UserActivityFactory;
 
 class UserActivity extends Model
 {
+    /** @use HasFactory<UserActivityFactory> */
     use HasFactory;
 
     /**
@@ -47,12 +50,43 @@ class UserActivity extends Model
     {
         return [
             'user_id' => 'integer',
-            'metadata' => 'array',
+            'metadata' => 'encrypted:array',
         ];
     }
 
     /**
+     * Snapshot a model (plus any belongsTo/hasOne relations named in $relations)
+     * into a plain array suitable for the metadata before/after fields.
+     *
+     * Deliberately limited to single-record relations — a hasMany/belongsToMany
+     * here would let a caller accidentally dump an unbounded collection into
+     * encrypted metadata.
+     *
+     * @param  list<string>  $relations
+     * @return array<string, mixed>
+     *
+     * @throws \InvalidArgumentException if a named relation isn't belongsTo/hasOne
+     */
+    public static function snapshot(Model $model, array $relations = []): array
+    {
+        foreach ($relations as $relation) {
+            $related = $model->{$relation}();
+
+            if (! $related instanceof BelongsTo && ! $related instanceof HasOne) {
+                throw new \InvalidArgumentException(
+                    'UserActivity::snapshot() only supports belongsTo/hasOne relations; '
+                        ."\"{$relation}\" is ".get_class($related).'.'
+                );
+            }
+        }
+
+        return $model->loadMissing($relations)->toArray();
+    }
+
+    /**
      * Get the user for this activity.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo
     {
@@ -61,45 +95,55 @@ class UserActivity extends Model
 
     /**
      * Scope query to specific user.
+     *
+     * @param  Builder<UserActivity>  $query
      */
     #[Scope]
-    public function forUser($query, int $userId)
+    public function forUser(Builder $query, int $userId): void
     {
         $query->where('user_id', $userId);
     }
 
     /**
      * Scope query to specific module.
+     *
+     * @param  Builder<UserActivity>  $query
      */
     #[Scope]
-    public function forModule($query, string $module)
+    public function forModule(Builder $query, string $module): void
     {
         $query->where('module', $module);
     }
 
     /**
      * Scope query to specific feature.
+     *
+     * @param  Builder<UserActivity>  $query
      */
     #[Scope]
-    public function forFeature($query, string $feature)
+    public function forFeature(Builder $query, string $feature): void
     {
         $query->where('feature', $feature);
     }
 
     /**
      * Scope query to specific action.
+     *
+     * @param  Builder<UserActivity>  $query
      */
     #[Scope]
-    public function forAction($query, string $action)
+    public function forAction(Builder $query, string $action): void
     {
         $query->where('action', $action);
     }
 
     /**
      * Scope query to recent activities.
+     *
+     * @param  Builder<UserActivity>  $query
      */
     #[Scope]
-    public function recent($query, int $limit = 10)
+    public function recent(Builder $query, int $limit = 10): void
     {
         $query->latest()->limit($limit);
     }

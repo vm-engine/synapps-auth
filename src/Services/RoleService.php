@@ -60,6 +60,8 @@ class RoleService
 
     /**
      * Get roles by level range.
+     *
+     * @return Collection<int, Role>
      */
     public function getRolesByLevel(?int $minLevel = null, ?int $maxLevel = null): Collection
     {
@@ -78,6 +80,8 @@ class RoleService
 
     /**
      * Check if role can be deleted.
+     *
+     * @return array<string, mixed>
      */
     public function canDelete(Role $role): array
     {
@@ -116,6 +120,8 @@ class RoleService
 
     /**
      * Delete a role.
+     *
+     * @return array<string, mixed>
      */
     public function delete(Role $role): array
     {
@@ -147,11 +153,12 @@ class RoleService
         cache()->forget('auth.roles.list');
 
         SynAuth::logActivity(
-            Auth::id(),
+            Auth::user()?->id,
             'role.deleted',
-            "Deleted role: {$deletedData['name']} ({$deletedData['slug']}): \n"
-                .json_encode($deletedData, JSON_PRETTY_PRINT),
+            "Deleted role: {$deletedData['name']} ({$deletedData['slug']})",
             'auth.roles',
+            before: $deletedData,
+            after: null,
         );
 
         return [
@@ -162,6 +169,8 @@ class RoleService
 
     /**
      * Get available parent roles (for based_on field).
+     *
+     * @return Collection<int, Role>
      */
     public function getAvailableParentRoles(?Role $currentRole = null): Collection
     {
@@ -252,6 +261,8 @@ class RoleService
 
     /**
      * Get role statistics.
+     *
+     * @return array<string, int>
      */
     public function getStatistics(): array
     {
@@ -269,7 +280,7 @@ class RoleService
      *
      * @param  Role  $role  The role to register permissions for
      * @param  string  $moduleSlug  The module slug (e.g., 'blog')
-     * @param  array  $features  ACL structure from module.json
+     * @param  array<string, mixed>  $features  ACL structure from module.json
      *
      * Example:
      * $roleService->registerModulePermissions($adminRole, 'blog', [
@@ -308,6 +319,8 @@ class RoleService
 
     /**
      * Create or update a role permission.
+     *
+     * @param  array<string, mixed>  $config
      */
     protected function createOrUpdatePermission(
         Role $role,
