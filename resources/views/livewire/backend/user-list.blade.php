@@ -4,6 +4,9 @@
     <!-- Confirmation Dialog -->
     <x-synapse-confirm-dialog />
 
+    <!-- OTP Verification (required before permanently deleting a user) -->
+    <livewire:synauth-otp-verify-action />
+
     <!-- Main Content -->
     <div class="space-y-5 sm:space-y-6">
         <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
@@ -297,8 +300,7 @@
                                                     <button
                                                         class="btn-icon danger has-tooltip group"
                                                         type="button"
-                                                        wire:click="permanentDeleteUser({{ $user->id }})"
-                                                        wire:confirm="{{ __('synauth::users.permanent_delete_confirm', ['name' => $user?->name ?? '']) }}"
+                                                        wire:click="confirmPermanentDelete({{ $user->id }})"
                                                     >
                                                         <span class="ph ph-trash-simple"></span>
                                                         <span

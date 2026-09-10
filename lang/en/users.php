@@ -63,7 +63,6 @@ return [
     'restore' => 'Restore',
     'permanent_delete' => 'Permanently Delete',
     'show_trashed' => 'Show Trashed',
-    'permanent_delete_confirm' => 'Permanently delete :name? This cannot be undone and will fail if any other data still references this user.',
     'toggle_status' => 'Toggle Active/Inactive',
 
     // Form

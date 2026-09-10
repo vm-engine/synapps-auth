@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Exception;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -17,35 +20,39 @@ use VmEngine\Synapse\Traits\WithSortablePagination;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\UserService;
+use VmEngine\SynAuth\Traits\WithOtpProtection;
 
 class UserList extends Component
 {
     use RemembersQueryParams;
+    use WithOtpProtection;
     use WithPagination;
     use WithSortablePagination;
 
     #[Url()]
-    public $search = '';
+    public string $search = '';
 
     #[Url()]
-    public $filterRole = null;
+    public ?string $filterRole = null;
 
     #[Url()]
-    public $filterStatus = null;
+    public ?string $filterStatus = null;
 
     #[Url()]
-    public $filterEmailVerified = null;
+    public ?string $filterEmailVerified = null;
 
     #[Url()]
-    public $filterBlocked = null;
+    public ?string $filterBlocked = null;
 
     #[Url()]
-    public $filter2FA = null;
+    public ?string $filter2FA = null;
 
     #[Url()]
     public bool $showTrashed = false;
 
     public ?string $userToDelete = null;
+
+    public ?int $userIdPendingPermanentDelete = null;
 
     public ?int $userToBan = null;
 
@@ -61,11 +68,17 @@ class UserList extends Component
 
     private bool $actorHighestRoleResolved = false;
 
+    /**
+     * @return array<int, string>
+     */
     protected function rememberedParams(): array
     {
         return ['search', 'filterRole', 'filterStatus', 'filterEmailVerified', 'filterBlocked', 'filter2FA', 'showTrashed', 'sortField', 'sortDirection'];
     }
 
+    /**
+     * @return array<int, string>
+     */
     protected function allowedSortFields(): array
     {
         return ['created_at', 'name', 'email', 'username'];
@@ -468,8 +481,58 @@ class UserList extends Component
         }
     }
 
-    public function permanentDeleteUser(int $userId, UserService $userService): void
+    /**
+     * Start the permanent-delete flow: verify the actor is a dev, remember which
+     * user is targeted, then require the actor to verify their own OTP before
+     * executePermanentDelete() actually runs.
+     */
+    public function confirmPermanentDelete(int $userId): void
     {
+        $actor = Auth::user();
+
+        if (! $actor->isDev()) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::users.messages.cannot_modify_user'),
+            ]);
+
+            return;
+        }
+
+        $this->userIdPendingPermanentDelete = $userId;
+        $this->requireOtp('permanent-delete-user');
+    }
+
+    #[On('otp-verified')]
+    public function handleOtpVerified(string $token, string $purpose, UserService $userService): void
+    {
+        if ($purpose !== 'permanent-delete-user') {
+            return;
+        }
+
+        if (! $this->validateOtpToken($token)) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::otp_protect.invalid_code'),
+            ]);
+
+            return;
+        }
+
+        $this->executePermanentDelete($userService);
+    }
+
+    private function executePermanentDelete(UserService $userService): void
+    {
+        $userId = $this->userIdPendingPermanentDelete;
+        $this->userIdPendingPermanentDelete = null;
+
+        if ($userId === null) {
+            return;
+        }
+
         try {
             $user = User::withTrashed()->findOrFail($userId);
             $actor = Auth::user();
@@ -514,8 +577,11 @@ class UserList extends Component
         }
     }
 
+    /**
+     * @return LengthAwarePaginator<int, User>
+     */
     #[Computed()]
-    public function users()
+    public function users(): LengthAwarePaginator
     {
         $query = User::query()->with(['roles'])->where('is_api_user', false);
 
@@ -580,12 +646,13 @@ class UserList extends Component
         }
 
         // Apply sorting
-        $query->orderBy($this->validatedSortField(), $this->validatedSortDirection());
+        $sortDirection = $this->validatedSortDirection() === 'asc' ? 'asc' : 'desc';
+        $query->orderBy($this->validatedSortField(), $sortDirection);
 
         return $query->paginate($this->perPage)->onEachSide(1);
     }
 
-    public function render(UserService $userService)
+    public function render(UserService $userService): View
     {
         $actor = Auth::user();
         $roles = $userService->getFilterableRoles($actor);
