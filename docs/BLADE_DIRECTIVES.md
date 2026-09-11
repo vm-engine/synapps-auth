@@ -47,12 +47,36 @@ Check if the authenticated user has permission to access a specific feature with
 
 ### Negation
 
-Use Laravel's `@unless` for negation:
+Use Laravel's `@unless` for negation, or the PascalCase `@unless<Name>` alias (closes with the same `@end<Name>` tag as the positive form):
 
 ```blade
 @unless(has_permission('blog.posts.delete'))
     <p>You don't have permission to delete posts.</p>
 @endunless
+
+@unlessCanAccess('blog.posts.delete')
+    <p>You don't have permission to delete posts.</p>
+@endCanAccess
+```
+
+### @hasDirectPermission
+
+Check if a permission is granted by a direct user-level allow grant specifically — not by a role. Useful for admin/audit screens that need to show *why* a user has access (e.g. the direct-permissions management UI itself), not for ordinary page gating (use `@canAccess` for that).
+
+```blade
+@hasDirectPermission('blog.posts.delete')
+    <span class="badge badge-info">Granted directly</span>
+@endHasDirectPermission
+```
+
+### @isDenied
+
+Check if a permission is explicitly blocked by a direct deny rule, as opposed to simply never having been granted. A deny rule always overrides role grants and direct allow grants.
+
+```blade
+@isDenied('blog.posts.delete')
+    <span class="badge badge-danger">Explicitly blocked</span>
+@endIsDenied
 ```
 
 ---
@@ -85,7 +109,25 @@ Accepts either role slug (string) or role ID (integer).
 @unless(has_role('admin'))
     <p>Admin access required.</p>
 @endunless
+
+@unlessHasRole('admin')
+    <p>Admin access required.</p>
+@endHasRole
 ```
+
+### @hasAnyRole
+
+Check if the authenticated user has any of several roles (pipe-separated OR).
+
+```blade
+@hasAnyRole('admin|editor')
+    <div class="editor-toolbar">
+        <!-- Visible to admins and editors -->
+    </div>
+@endHasAnyRole
+```
+
+**Syntax:** `@hasAnyRole('role-a|role-b|role-c')`
 
 ---
 

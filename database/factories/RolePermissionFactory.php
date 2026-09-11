@@ -33,6 +33,7 @@ class RolePermissionFactory extends Factory
             'module_slug' => fake()->word(),
             'feature_slug' => fake()->word(),
             'sub_feature_slug' => null,
+            'condition' => null,
             'can_create' => fake()->boolean(),
             'can_read' => fake()->boolean(),
             'can_update' => fake()->boolean(),
@@ -112,6 +113,16 @@ class RolePermissionFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'role_id' => $roleId instanceof Role ? $roleId->id : $roleId,
         ]);
+    }
+
+    /**
+     * Attach a condition tree that must pass for this row to count.
+     *
+     * @param  array<array-key, mixed>  $condition
+     */
+    public function withCondition(array $condition): static
+    {
+        return $this->state(fn (array $attributes) => ['condition' => $condition]);
     }
 
     /**

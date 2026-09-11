@@ -348,6 +348,44 @@ class SynAuthServiceProvider extends ServiceProvider
             return $user->two_factor_enabled;
         });
 
+        // @hasAnyRole('admin|editor') - true if the user has any of the pipe-separated roles
+        $blade->if('hasAnyRole', function ($roles) {
+            if (! Auth::check()) {
+                return false;
+            }
+
+            /** @var User $user */
+            $user = Auth::user();
+
+            return $user->hasAnyRole($roles);
+        });
+
+        // @hasDirectPermission('module.feature.action') - granted by a direct user-level
+        // allow grant specifically, not by a role (see PermissionResolver/PermissionResult)
+        $blade->if('hasDirectPermission', function ($permission) {
+            if (! Auth::check()) {
+                return false;
+            }
+
+            /** @var User $user */
+            $user = Auth::user();
+
+            return $user->resolvePermission($permission)->source === 'direct_allow';
+        });
+
+        // @isDenied('module.feature.action') - explicitly blocked by a direct deny rule,
+        // as opposed to simply not being granted
+        $blade->if('isDenied', function ($permission) {
+            if (! Auth::check()) {
+                return false;
+            }
+
+            /** @var User $user */
+            $user = Auth::user();
+
+            return $user->resolvePermission($permission)->source === 'direct_deny';
+        });
+
         // PascalCase end aliases — Blade::if() registers closing tags as 'end'+name (all lowercase),
         // so @endcanAccess would work but @endCanAccess would not without these explicit aliases.
         $blade->directive('endCanAccess', fn () => '<?php endif; ?>');
@@ -358,6 +396,27 @@ class SynAuthServiceProvider extends ServiceProvider
         $blade->directive('endIsBlocked', fn () => '<?php endif; ?>');
         $blade->directive('endEmailVerified', fn () => '<?php endif; ?>');
         $blade->directive('endHas2FA', fn () => '<?php endif; ?>');
+        $blade->directive('endHasAnyRole', fn () => '<?php endif; ?>');
+        $blade->directive('endHasDirectPermission', fn () => '<?php endif; ?>');
+        $blade->directive('endIsDenied', fn () => '<?php endif; ?>');
+
+        // PascalCase @unless<Name> aliases — Blade::if() auto-registers a lowercase
+        // 'unless'+name form (e.g. @unlesscanAccess), matching the same gap the
+        // PascalCase @end<Name> aliases above solve for closing tags. Each alias
+        // reuses the existing @end<Name> closer above — Blade::if()'s own
+        // auto-generated unless<name> also closes with end<name>, never a separate
+        // endunless<name>, so no new closing tags are needed here.
+        $blade->directive('unlessCanAccess', fn ($expression) => "<?php if (! app('blade.compiler')->check('canAccess', {$expression})): ?>");
+        $blade->directive('unlessHasRole', fn ($expression) => "<?php if (! app('blade.compiler')->check('hasRole', {$expression})): ?>");
+        $blade->directive('unlessHasAnyRole', fn ($expression) => "<?php if (! app('blade.compiler')->check('hasAnyRole', {$expression})): ?>");
+        $blade->directive('unlessIsDev', fn () => "<?php if (! app('blade.compiler')->check('isDev')): ?>");
+        $blade->directive('unlessIsActive', fn () => "<?php if (! app('blade.compiler')->check('isActive')): ?>");
+        $blade->directive('unlessIsBanned', fn () => "<?php if (! app('blade.compiler')->check('isBanned')): ?>");
+        $blade->directive('unlessIsBlocked', fn () => "<?php if (! app('blade.compiler')->check('isBlocked')): ?>");
+        $blade->directive('unlessEmailVerified', fn () => "<?php if (! app('blade.compiler')->check('emailVerified')): ?>");
+        $blade->directive('unlessHas2FA', fn () => "<?php if (! app('blade.compiler')->check('has2FA')): ?>");
+        $blade->directive('unlessHasDirectPermission', fn ($expression) => "<?php if (! app('blade.compiler')->check('hasDirectPermission', {$expression})): ?>");
+        $blade->directive('unlessIsDenied', fn ($expression) => "<?php if (! app('blade.compiler')->check('isDenied', {$expression})): ?>");
     }
 
     /**

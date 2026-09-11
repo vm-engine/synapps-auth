@@ -19,6 +19,7 @@ use VmEngine\Synapse\Traits\RemembersQueryParams;
 use VmEngine\Synapse\Traits\WithSortablePagination;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Services\UserPermissionService;
 use VmEngine\SynAuth\Services\UserService;
 use VmEngine\SynAuth\Traits\WithOtpProtection;
 
@@ -575,6 +576,17 @@ class UserList extends Component
                 'message' => __('synauth::users.messages.user_not_found'),
             ]);
         }
+    }
+
+    /**
+     * Whether the authenticated actor may manage this user's direct permissions.
+     */
+    public function canEditUserPermissions(User $targetUser): bool
+    {
+        /** @var User $actor */
+        $actor = Auth::user();
+
+        return app(UserPermissionService::class)->canEditPermissions($actor, $targetUser);
     }
 
     /**

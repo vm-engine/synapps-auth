@@ -136,6 +136,14 @@ class RolePermissions extends Component
             $rows = [];
             $now = now();
 
+            $existingConditions = $this->role->permissions()
+                ->get(['module_slug', 'feature_slug', 'sub_feature_slug', 'condition'])
+                ->mapWithKeys(fn (RolePermission $p) => [
+                    ($p->sub_feature_slug
+                        ? "{$p->module_slug}.{$p->feature_slug}.{$p->sub_feature_slug}"
+                        : "{$p->module_slug}.{$p->feature_slug}") => $p->condition,
+                ]);
+
             foreach ($permissions as $key => $actions) {
                 $parts = explode('.', $key);
                 $module = $parts[0];
@@ -155,11 +163,14 @@ class RolePermissions extends Component
                     continue;
                 }
 
+                $existingCondition = $existingConditions->get($key);
+
                 $rows[] = [
                     'role_id' => $this->role->id,
                     'module_slug' => $module,
                     'feature_slug' => $feature,
                     'sub_feature_slug' => $subFeature,
+                    'condition' => $existingCondition !== null ? json_encode($existingCondition) : null,
                     'can_create' => $create,
                     'can_read' => $read,
                     'can_update' => $update,

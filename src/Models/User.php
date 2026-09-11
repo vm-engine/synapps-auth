@@ -23,6 +23,8 @@ use VmEngine\Synapse\Traits\WithDeleteToken;
 use VmEngine\SynAuth\Database\Factories\UserFactory;
 use VmEngine\SynAuth\Notifications\SendOtpCode;
 use VmEngine\SynAuth\Notifications\VerifyEmail;
+use VmEngine\SynAuth\Services\PermissionResolver;
+use VmEngine\SynAuth\Services\PermissionResult;
 use VmEngine\SynAuth\Traits\HasExtensibleFields;
 use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
 
@@ -222,6 +224,20 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Check if user has any of the given roles (pipe-separated OR), e.g. 'admin|editor'.
+     */
+    public function hasAnyRole(string $roles): bool
+    {
+        foreach (explode('|', $roles) as $role) {
+            if ($this->hasRole(trim($role))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Get all roles for the user.
      */
     public function getRoles(): array
@@ -271,42 +287,48 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * Check if user can perform an action on a module feature.
      *
+     * Supports combining abilities with '|' (OR) and '&' (AND); '&' binds
+     * tighter than '|', so 'a&b|c' means (a AND b) OR c.
+     *
      * @param  string  $abilities  Format: "module.feature.action" or "module.feature.subfeature.action"
-     * @param  mixed  $arguments  Additional arguments (not used in current implementation)
+     * @param  mixed  $arguments  Optional subject to evaluate row-level conditions against
+     *                            (e.g. $user->can('blog.posts.update', $post)); omit for no subject.
      */
     public function can($abilities = null, $arguments = []): bool
     {
-        // Check for multiple abilities
-        if (! is_null($abilities) && strpos($abilities, '|') !== false) {
-            foreach (explode('|', $abilities) as $ability) {
-                if ($this->can($ability, $arguments)) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        // If no abilities are specified, it means it doesn't require any specific permission
         if (is_null($abilities)) {
             return true;
         }
 
-        // Dev role bypasses all permission checks
-        if ($this->isDev()) {
-            return true;
+        $subject = $arguments === [] ? null : $arguments;
+
+        foreach (explode('|', $abilities) as $group) {
+            $allGranted = true;
+
+            foreach (explode('&', $group) as $ability) {
+                if (! $this->resolvePermission(trim($ability), $subject)->allowed) {
+                    $allGranted = false;
+
+                    break;
+                }
+            }
+
+            if ($allGranted) {
+                return true;
+            }
         }
 
-        // Get all user's roles
-        $roles = $this->roles;
+        return false;
+    }
 
-        if ($roles->isEmpty()) {
-            return false;
-        }
+    /**
+     * Resolve a single "module.feature.action" ability (no '&'/'|' combinators)
+     * against direct user-level allow/deny grants and role permissions.
+     */
+    public function resolvePermission(string $ability, mixed $subject = null): PermissionResult
+    {
+        $abilityArray = explode('.', $ability);
 
-        $abilityArray = explode('.', $abilities);
-
-        // Parse abilities string
         $subFeature = null;
         $action = 'read';
         if (count($abilityArray) === 2) {
@@ -321,30 +343,10 @@ class User extends Authenticatable implements MustVerifyEmail
         } elseif (count($abilityArray) === 4) {
             [$module, $feature, $subFeature, $action] = $abilityArray;
         } else {
-            return false; // Invalid format
+            return new PermissionResult(false, 'invalid_ability_format', 'default_deny');
         }
 
-        $roleIds = $roles->pluck('id')->toArray();
-
-        // Check if any of the user's roles have the required permission
-        $query = RolePermission::whereIn('role_id', $roleIds)
-            ->where('module_slug', $module);
-        if ($feature != 'any') {
-            $query->where('feature_slug', $feature)
-                ->where('sub_feature_slug', $subFeature);
-        }
-        $query->where('can_'.$action, true);
-        if ($query->exists()) {
-            return true;
-        }
-        // Old checking, no need to check parent roles
-        // foreach ($roles as $role) {
-        //     if ($role->hasPermission($module, $feature, $action, $subFeature)) {
-        //         return true;
-        //     }
-        // }
-
-        return false;
+        return app(PermissionResolver::class)->resolve($this, $module, $feature, $subFeature, $action, $subject);
     }
 
     /**

@@ -19,6 +19,7 @@ use VmEngine\SynAuth\Database\Factories\RolePermissionFactory;
  * @property string $module_slug
  * @property string $feature_slug
  * @property string|null $sub_feature_slug
+ * @property array|null $condition
  * @property bool $can_create
  * @property bool $can_read
  * @property bool $can_update
@@ -50,6 +51,7 @@ class RolePermission extends Model
         'module_slug',
         'feature_slug',
         'sub_feature_slug',
+        'condition',
         'can_create',
         'can_read',
         'can_update',
@@ -65,6 +67,7 @@ class RolePermission extends Model
     {
         return [
             'role_id' => 'integer',
+            'condition' => 'array',
             'can_create' => 'boolean',
             'can_read' => 'boolean',
             'can_update' => 'boolean',

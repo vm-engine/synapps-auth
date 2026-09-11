@@ -250,6 +250,18 @@
                                                     </a>
                                                 @endif
 
+                                                @if (auth()->user()->can('auth.permissions.read') && $this->canEditUserPermissions($user))
+                                                    <a
+                                                        class="btn-icon primary has-tooltip group"
+                                                        href="{{ backend_route('auth.users.permissions', ['userId' => $user->id]) }}"
+                                                        wire:navigate
+                                                    >
+                                                        <span class="ph ph-key"></span>
+                                                        <span
+                                                            class="tooltip">{{ __('synauth::user_permissions.buttons.manage_permissions') }}</span>
+                                                    </a>
+                                                @endif
+
                                                 @if (auth()->user()->can('auth.users.delete') &&
                                                         $userService->canModifyUser(auth()->user(), $user) &&
                                                         !$user->isDev() &&

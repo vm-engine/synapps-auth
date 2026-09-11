@@ -16,6 +16,7 @@ use VmEngine\SynAuth\Livewire\Backend\RolePermissions;
 use VmEngine\SynAuth\Livewire\Backend\Settings;
 use VmEngine\SynAuth\Livewire\Backend\UserForm;
 use VmEngine\SynAuth\Livewire\Backend\UserList;
+use VmEngine\SynAuth\Livewire\Backend\UserPermissions;
 
 /*
 |--------------------------------------------------------------------------
@@ -37,6 +38,9 @@ Route::group([], function () {
         ->middleware('can-access:auth.users.create');
     Route::livewire('/users/{userId}/edit', UserForm::class)->name('users.edit')
         ->middleware('can-access:auth.users.update');
+    Route::livewire('/users/{userId}/permissions', UserPermissions::class)
+        ->name('users.permissions')
+        ->middleware('can-access:auth.permissions.read');
 
     // API User Management
     Route::livewire('/api-users', ApiUserList::class)->name('api_users.index')
