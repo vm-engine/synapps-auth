@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Services\ActivityLogBuilder;
 
 if (! function_exists('auth_user')) {
     /**
@@ -125,5 +126,17 @@ if (! function_exists('backend_route')) {
         }
 
         return route($routeName, $parameters, $absolute);
+    }
+}
+
+if (! function_exists('log_activity')) {
+    /**
+     * Start a fluent activity-log entry.
+     *
+     * Example: log_activity()->module('user')->feature('profile')->action('update')->metaBefore($old)->metaAfter($new)->log();
+     */
+    function log_activity(): ActivityLogBuilder
+    {
+        return new ActivityLogBuilder;
     }
 }
