@@ -17,6 +17,7 @@ use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Components\RecaptchaWidget;
 use VmEngine\SynAuth\Console\Commands\CleanExpiredTokensCommand;
+use VmEngine\SynAuth\Console\Commands\PermissionDiffCommand;
 use VmEngine\SynAuth\Console\Commands\SynAuthConfig;
 use VmEngine\SynAuth\Console\Commands\SynAuthDevUser;
 use VmEngine\SynAuth\Console\Commands\SynAuthInstall;
@@ -115,6 +116,7 @@ class SynAuthServiceProvider extends ServiceProvider
             SynAuthDevUser::class,
             CleanExpiredTokensCommand::class,
             SynAuthConfig::class,
+            PermissionDiffCommand::class,
         ]);
 
         // Override auth user model
