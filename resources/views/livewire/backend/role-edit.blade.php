@@ -6,21 +6,14 @@
 
     <!-- Dev Role Warning -->
     @if ($isDevRole)
-        <div class="mb-6 rounded-lg border border-warning/20 bg-warning/5 p-4">
-            <div class="flex gap-3">
-                <div class="flex h-9 w-9 items-center justify-center rounded-full bg-warning/10">
-                    <span class="ph ph-crown text-warning"></span>
-                </div>
-                <div class="flex-1">
-                    <h5 class="font-medium text-gray-800 dark:text-white/90 mb-2">
-                        {{ __('synauth::roles.info.dev_role_warning_title') }}
-                    </h5>
-                    <p class="text-sm text-gray-600 dark:text-gray-400">
-                        {{ __('synauth::roles.info.dev_role_warning_message') }}
-                    </p>
-                </div>
-            </div>
-        </div>
+        <x-synapse-alert
+            type="warning"
+            icon="ph ph-crown"
+            :title="__('synauth::roles.info.dev_role_warning_title')"
+            :message="__('synauth::roles.info.dev_role_warning_message')"
+            :dismissible="false"
+            class="mb-6"
+        />
     @endif
 
     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 mb-16">
@@ -142,21 +135,13 @@
 
                     <!-- Info Box -->
                     @if ($userCount > 0)
-                        <div class="rounded-lg border border-primary/20 bg-primary/5 p-4">
-                            <div class="flex gap-3">
-                                <div class="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10">
-                                    <span class="ph ph-users text-primary"></span>
-                                </div>
-                                <div class="flex-1">
-                                    <h5 class="font-medium text-gray-800 dark:text-white/90 mb-2">
-                                        {{ __('synauth::roles.info.active_role_title') }}
-                                    </h5>
-                                    <p class="text-sm text-gray-600 dark:text-gray-400">
-                                        {{ __('synauth::roles.info.active_role_message', ['count' => $userCount]) }}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
+                        <x-synapse-alert
+                            type="info"
+                            icon="ph ph-users"
+                            :title="__('synauth::roles.info.active_role_title')"
+                            :message="__('synauth::roles.info.active_role_message', ['count' => $userCount])"
+                            :dismissible="false"
+                        />
                     @endif
                 </div>
             </div>
@@ -168,11 +153,11 @@
                 </div>
                 <div class="card-body space-y-4">
                     @if ($isDevRole)
-                        <div class="rounded-lg border border-warning/20 bg-warning/5 p-3">
-                            <p class="text-xs text-gray-600 dark:text-gray-400">
-                                {{ __('synauth::roles.info.dev_access_locked') }}
-                            </p>
-                        </div>
+                        <x-synapse-alert
+                            type="warning"
+                            :message="__('synauth::roles.info.dev_access_locked')"
+                            :dismissible="false"
+                        />
                     @endif
                     <div
                         class="form-box"

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [3.0.0] - Unreleased
 
+### Changed
+- **Semantic CSS migration across all 8 backend/profile Blade views** (`api-user-form`, `api-user-list`, `blocked-logins-list`, `role-edit`, `settings`, `user-form`, `user-list`, `security`) — inline Tailwind utility soup replaced with `<x-synapse-panel>`, `<x-synapse-alert>`, and `<x-synapse-badge>` wherever the markup already matched one of those existing shared components, and with `packages/synapse`'s existing semantic classes (`.card-title`, `.syn-per-page-selector`/`.syn-per-page-select`) elsewhere. No visual redesign, no behavior change — see `.claude/plans/2026-09-15-synapps-auth-semantic-css.md` for the full breakdown.
+
 ### Added
 - **Soft delete for users, with username/email anonymization and restore.** `User` now uses `SoftDeletes`; deleting a user (via `UserService::delete()`) no longer hard-deletes the row — it soft-deletes it and mutates `username`/`email` in place (`{username}_deleted_{token}` / `deleted_{token}_{email}`) so the original identity is immediately free for reuse by a new account. `UserService::restore()` reverses the mutation and restores the row, refusing cleanly (no partial state) if the de-anonymized identity now collides with a different live user.
 - **FK-guarded permanent delete.** `UserService::findDependentTables()` scans every table's foreign keys (via `Schema::getForeignKeys()`) for any row still referencing the target user — including `users.status_changed_by`'s self-reference — regardless of that FK's `ON DELETE` behavior (cascade/null/restrict all still count as blocking). `UserService::permanentlyDelete()` (dev-only, requires the user already be soft-deleted) refuses and reports the blocking `table.column` list while any dependent row exists, otherwise force-deletes.

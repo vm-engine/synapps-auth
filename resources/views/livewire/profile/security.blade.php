@@ -136,7 +136,7 @@
                     <h2 class="mb-2 text-xl font-semibold">{{ __('synauth::profile.2fa.heading') }}</h2>
                     <p class="mb-6 text-sm text-gray-600">{{ __('synauth::profile.2fa.description') }}</p>
 
-                    <div class="flex items-center justify-between rounded-lg bg-gray-50 p-4">
+                    <div class="syn-status-row">
                         <div>
                             <p class="font-medium text-gray-900">{{ __('synauth::profile.2fa.status') }}</p>
                             <p class="mt-1 text-sm text-gray-600">
@@ -206,7 +206,7 @@
                     <h2 class="mb-2 text-xl font-semibold">{{ __('synauth::profile.totp.heading') }}</h2>
                     <p class="mb-6 text-sm text-gray-600">{{ __('synauth::profile.totp.description') }}</p>
 
-                    <div class="flex items-center justify-between rounded-lg bg-gray-50 p-4">
+                    <div class="syn-status-row">
                         <div>
                             <p class="font-medium text-gray-900">{{ __('synauth::profile.totp.status') }}</p>
                             <div class="mt-1 flex items-center gap-2">

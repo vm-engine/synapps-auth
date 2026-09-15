@@ -160,21 +160,14 @@
                     </div>
 
                     <!-- API User Info Box -->
-                    <div class="border-primary/20 bg-primary/5 mt-6 rounded-lg border p-4">
-                        <div class="flex gap-3">
-                            <div class="bg-primary/10 flex h-9 w-9 items-center justify-center rounded-full">
-                                <span class="ph ph-robot text-primary"></span>
-                            </div>
-                            <div class="flex-1">
-                                <h5 class="mb-2 font-medium text-gray-800 dark:text-white/90">
-                                    API User
-                                </h5>
-                                <p class="text-sm text-gray-600 dark:text-gray-400">
-                                    {{ __('synauth::api_users.info.api_user_description') }}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+                    <x-synapse-alert
+                        type="info"
+                        icon="ph ph-robot"
+                        title="API User"
+                        :message="__('synauth::api_users.info.api_user_description')"
+                        :dismissible="false"
+                        class="mt-6"
+                    />
                 </div>
             </div>
         </div>
@@ -306,9 +299,12 @@
                                         <td>
                                             @if ($token->hasSigningSecret())
                                                 <div class="flex items-center gap-1">
-                                                    <span class="badge success text-xs">
+                                                    <x-synapse-badge
+                                                        color="success"
+                                                        size="sm"
+                                                    >
                                                         {{ __('synauth::api_users.signing_secret.configured') }}
-                                                    </span>
+                                                    </x-synapse-badge>
                                                     <button
                                                         class="btn-icon warning btn-xs has-tooltip group"
                                                         type="button"
@@ -511,7 +507,7 @@
     >
         <div class="p-6">
             <div class="mb-4 flex items-center gap-3">
-                <div class="bg-success/10 flex h-12 w-12 items-center justify-center rounded-full">
+                <div class="syn-icon-badge syn-icon-badge-success">
                     <span class="ph ph-key text-success text-xl"></span>
                 </div>
                 <div>
@@ -529,7 +525,7 @@
                     class="mb-4"
                     x-data="{ copied: false }"
                 >
-                    <div class="bg-gray-100 dark:bg-gray-800 relative rounded-lg p-4 pr-12">
+                    <div class="syn-secret-reveal">
                         <input
                             class="sr-only"
                             id="generated-token-value"
@@ -539,7 +535,7 @@
                         >
                         <code class="break-all text-sm text-gray-800 dark:text-gray-200">{{ $generatedToken }}</code>
                         <button
-                            class="absolute right-2 top-2 btn-icon primary"
+                            class="syn-secret-reveal-copy btn-icon primary"
                             type="button"
                             @click="
                                 const tokenInput = document.getElementById('generated-token-value');
@@ -569,14 +565,13 @@
                 </div>
             @endif
 
-            <div class="border-warning/20 bg-warning/5 mb-4 rounded-lg border p-3">
-                <div class="flex gap-2">
-                    <span class="ph ph-warning text-warning mt-0.5"></span>
-                    <p class="text-sm text-gray-700 dark:text-gray-300">
-                        {{ __('synauth::api_users.token_modal.warning') }}
-                    </p>
-                </div>
-            </div>
+            <x-synapse-alert
+                type="warning"
+                icon="ph ph-warning"
+                :message="__('synauth::api_users.token_modal.warning')"
+                :dismissible="false"
+                class="mb-4"
+            />
 
             <div class="flex justify-end">
                 <button
@@ -597,7 +592,7 @@
     >
         <div class="p-6">
             <div class="mb-4 flex items-center gap-3">
-                <div class="bg-success/10 flex h-12 w-12 items-center justify-center rounded-full">
+                <div class="syn-icon-badge syn-icon-badge-success">
                     <span class="ph ph-signature text-success text-xl"></span>
                 </div>
                 <div>
@@ -612,7 +607,7 @@
                     class="mb-4"
                     x-data="{ copied: false }"
                 >
-                    <div class="bg-gray-100 dark:bg-gray-800 relative rounded-lg p-4 pr-12">
+                    <div class="syn-secret-reveal">
                         <input
                             class="sr-only"
                             id="generated-signing-secret-value"
@@ -623,7 +618,7 @@
                         <code
                             class="break-all text-sm text-gray-800 dark:text-gray-200">{{ $generatedSigningSecret }}</code>
                         <button
-                            class="btn-icon primary absolute right-2 top-2"
+                            class="syn-secret-reveal-copy btn-icon primary"
                             type="button"
                             @click="
                                 const input = document.getElementById('generated-signing-secret-value');
@@ -653,14 +648,13 @@
                 </div>
             @endif
 
-            <div class="border-warning/20 bg-warning/5 mb-4 rounded-lg border p-3">
-                <div class="flex gap-2">
-                    <span class="ph ph-warning text-warning mt-0.5"></span>
-                    <p class="text-sm text-gray-700 dark:text-gray-300">
-                        {{ __('synauth::api_users.signing_secret.generated_warning') }}
-                    </p>
-                </div>
-            </div>
+            <x-synapse-alert
+                type="warning"
+                icon="ph ph-warning"
+                :message="__('synauth::api_users.signing_secret.generated_warning')"
+                :dismissible="false"
+                class="mb-4"
+            />
 
             <div class="flex justify-end">
                 <button

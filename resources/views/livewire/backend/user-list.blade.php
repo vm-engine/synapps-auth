@@ -9,57 +9,51 @@
 
     <!-- Main Content -->
     <div class="space-y-5 sm:space-y-6">
-        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div class="px-5 py-4 sm:px-6 sm:py-5">
-                    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">
-                        {{ __('synauth::users.title') }}
-                    </h3>
-                </div>
-                <div class="flex flex-col gap-3 px-5 pb-4 sm:my-auto sm:flex-row sm:items-center sm:pb-0">
-                    @if (auth()->user()->can('auth.users.create'))
-                        <div>
-                            <a
-                                class="btn primary w-full justify-center sm:w-auto"
-                                href="{{ backend_route('auth.users.create') }}"
-                                wire:navigate
-                            >
-                                <span class="ph ph-plus"></span>
-                                {{ __('synauth::users.create_user') }}
-                            </a>
-                        </div>
-                    @endif
-                    <button
-                        class="btn secondary w-full justify-center sm:w-auto {{ $showTrashed ? 'active' : '' }}"
-                        type="button"
-                        title="{{ __('synauth::users.show_trashed') }}"
-                        wire:click="$toggle('showTrashed')"
-                    >
-                        <span class="ph ph-trash"></span>
-                        {{ __('synauth::users.show_trashed') }}
-                    </button>
-                    <div class="w-full sm:w-auto">
-                        <x-synapse-search-box
-                            id="search"
-                            name="search"
-                            :placeholder="__('synauth::users.search_placeholder')"
-                            wire:model.live.debounce="search"
+        <x-synapse-panel :title="__('synauth::users.title')">
+            <x-slot:toolbar>
+                @if (auth()->user()->can('auth.users.create'))
+                    <div>
+                        <a
+                            class="btn primary w-full justify-center sm:w-auto"
+                            href="{{ backend_route('auth.users.create') }}"
+                            wire:navigate
                         >
-                            <x-slot:trailing>
-                                <button
-                                    type="button"
-                                    class="btn"
-                                    title="{{ __('synauth::users.advanced_filter') }}"
-                                    @click="drawerOpen = true"
-                                >
-                                    <span class="ph ph-funnel"></span>
-                                </button>
-                            </x-slot:trailing>
-                        </x-synapse-search-box>
+                            <span class="ph ph-plus"></span>
+                            {{ __('synauth::users.create_user') }}
+                        </a>
                     </div>
+                @endif
+                <button
+                    class="btn secondary w-full justify-center sm:w-auto {{ $showTrashed ? 'active' : '' }}"
+                    type="button"
+                    title="{{ __('synauth::users.show_trashed') }}"
+                    wire:click="$toggle('showTrashed')"
+                >
+                    <span class="ph ph-trash"></span>
+                    {{ __('synauth::users.show_trashed') }}
+                </button>
+                <div class="w-full sm:w-auto">
+                    <x-synapse-search-box
+                        id="search"
+                        name="search"
+                        :placeholder="__('synauth::users.search_placeholder')"
+                        wire:model.live.debounce="search"
+                    >
+                        <x-slot:trailing>
+                            <button
+                                type="button"
+                                class="btn"
+                                title="{{ __('synauth::users.advanced_filter') }}"
+                                @click="drawerOpen = true"
+                            >
+                                <span class="ph ph-funnel"></span>
+                            </button>
+                        </x-slot:trailing>
+                    </x-synapse-search-box>
                 </div>
-            </div>
-            <div class="border-t border-gray-100 dark:border-gray-800">
+            </x-slot:toolbar>
+
+            <div class="syn-panel-body">
                 <div class="max-w-full overflow-x-auto">
                     <table
                         class="datatable min-w-full"
@@ -341,10 +335,10 @@
                     </table>
                 </div>
             </div>
-            <div class="flex gap-2 p-3">
+            <div class="syn-per-page-selector">
                 <div class="flex-none p-1">
                     <select
-                        class="shadow-theme-sm rounded-sm p-1"
+                        class="syn-per-page-select"
                         id="perPage"
                         name="perPage"
                         wire:model.live="perPage"
@@ -360,151 +354,152 @@
                     {{ $this->users->links() }}
                 </div>
             </div>
+        </x-synapse-panel>
+    </div>
+</div>
+
+<!-- Advanced Filters Drawer -->
+@php
+    $filterTitle = '<span class="ph ph-funnel mr-2"></span>' . __('synauth::users.advanced_filter');
+@endphp
+<x-synapse-drawer :title="$filterTitle">
+    <div class="space-y-6">
+        <!-- Role Filter -->
+        <div>
+            <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                {{ __('synauth::users.filter_role') }}
+            </label>
+            <x-synapse-adv-select
+                wire-model="filterRole"
+                :live="true"
+                :options="array_merge(
+                    [['value' => '', 'label' => __('synauth::users.filters.all')]],
+                    $roles->map(fn($v) => ['value' => $v->id, 'label' => $v->name])->values()->all(),
+                )"
+            />
+        </div>
+
+        <!-- Status Filter -->
+        <div>
+            <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                {{ __('synauth::users.filter_status') }}
+            </label>
+            <x-synapse-adv-select
+                wire-model="filterStatus"
+                :live="true"
+                :options="$statusOptions"
+            />
+        </div>
+
+        <!-- Email Verified Filter -->
+        <div>
+            <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                {{ __('synauth::users.filter_email_verified') }}
+            </label>
+            <x-synapse-adv-select
+                wire-model="filterEmailVerified"
+                :live="true"
+                :options="$verifiedOptions"
+            />
+        </div>
+
+        <!-- Blocked Filter -->
+        <div>
+            <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                {{ __('synauth::users.filter_blocked') }}
+            </label>
+            <x-synapse-adv-select
+                wire-model="filterBlocked"
+                :live="true"
+                :options="$blockedOptions"
+            />
+        </div>
+
+        <!-- 2FA Filter -->
+        <div>
+            <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                {{ __('synauth::users.filter_2fa') }}
+            </label>
+            <x-synapse-adv-select
+                wire-model="filter2FA"
+                :live="true"
+                :options="$twoFAOptions"
+            />
+        </div>
+
+        <!-- Clear Filters Button -->
+        <div class="border-t border-gray-200 pt-4 dark:border-gray-700">
+            <button
+                class="btn secondary w-full"
+                type="button"
+                wire:click="clearFilters"
+            >
+                <span class="ph ph-x mr-2"></span>
+                {{ __('synauth::users.clear_filters') }}
+            </button>
         </div>
     </div>
+</x-synapse-drawer>
 
-    <!-- Advanced Filters Drawer -->
-    @php
-        $filterTitle = '<span class="ph ph-funnel mr-2"></span>' . __('synauth::users.advanced_filter');
-    @endphp
-    <x-synapse-drawer :title="$filterTitle">
-        <div class="space-y-6">
-            <!-- Role Filter -->
+<!-- Ban User Modal -->
+<x-synapse-modal
+    name="ban-user"
+    maxWidth="md"
+>
+    <div class="p-6">
+        <div class="mb-4 flex items-center gap-3">
+            <div class="syn-icon-badge syn-icon-badge-warning">
+                <span class="ph ph-user-minus text-warning text-xl"></span>
+            </div>
             <div>
-                <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {{ __('synauth::users.filter_role') }}
-                </label>
-                <x-synapse-adv-select
-                    wire-model="filterRole"
-                    :live="true"
-                    :options="array_merge(
-                        [['value' => '', 'label' => __('synauth::users.filters.all')]],
-                        $roles->map(fn($v) => ['value' => $v->id, 'label' => $v->name])->values()->all(),
-                    )"
-                />
-            </div>
-
-            <!-- Status Filter -->
-            <div>
-                <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {{ __('synauth::users.filter_status') }}
-                </label>
-                <x-synapse-adv-select
-                    wire-model="filterStatus"
-                    :live="true"
-                    :options="$statusOptions"
-                />
-            </div>
-
-            <!-- Email Verified Filter -->
-            <div>
-                <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {{ __('synauth::users.filter_email_verified') }}
-                </label>
-                <x-synapse-adv-select
-                    wire-model="filterEmailVerified"
-                    :live="true"
-                    :options="$verifiedOptions"
-                />
-            </div>
-
-            <!-- Blocked Filter -->
-            <div>
-                <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {{ __('synauth::users.filter_blocked') }}
-                </label>
-                <x-synapse-adv-select
-                    wire-model="filterBlocked"
-                    :live="true"
-                    :options="$blockedOptions"
-                />
-            </div>
-
-            <!-- 2FA Filter -->
-            <div>
-                <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {{ __('synauth::users.filter_2fa') }}
-                </label>
-                <x-synapse-adv-select
-                    wire-model="filter2FA"
-                    :live="true"
-                    :options="$twoFAOptions"
-                />
-            </div>
-
-            <!-- Clear Filters Button -->
-            <div class="border-t border-gray-200 pt-4 dark:border-gray-700">
-                <button
-                    class="btn secondary w-full"
-                    type="button"
-                    wire:click="clearFilters"
-                >
-                    <span class="ph ph-x mr-2"></span>
-                    {{ __('synauth::users.clear_filters') }}
-                </button>
-            </div>
-        </div>
-    </x-synapse-drawer>
-
-    <!-- Ban User Modal -->
-    <x-synapse-modal
-        name="ban-user"
-        maxWidth="md"
-    >
-        <div class="p-6">
-            <div class="mb-4 flex items-center gap-3">
-                <div class="bg-warning/10 flex h-12 w-12 items-center justify-center rounded-full">
-                    <span class="ph ph-user-minus text-warning text-xl"></span>
-                </div>
-                <div>
-                    <h3 class="text-lg font-medium text-gray-900 dark:text-white">
-                        {{ __('synauth::users.ban_user_title') }}
-                    </h3>
-                    <p class="text-sm text-gray-500 dark:text-gray-400">
-                        {{ __('synauth::users.ban_user_subtitle') }}
-                    </p>
-                </div>
-            </div>
-
-            <div class="mb-4">
-                <label
-                    class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
-                    for="banReason"
-                >
-                    {{ __('synauth::users.ban_reason') }}
-                </label>
-                <textarea
-                    class="form-input w-full"
-                    id="banReason"
-                    name="banReason"
-                    rows="3"
-                    placeholder="{{ __('synauth::users.ban_reason_placeholder') }}"
-                    wire:model="banReason"
-                ></textarea>
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    {{ __('synauth::users.ban_reason_help') }}
+                <h3 class="text-lg font-medium text-gray-900 dark:text-white">
+                    {{ __('synauth::users.ban_user_title') }}
+                </h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400">
+                    {{ __('synauth::users.ban_user_subtitle') }}
                 </p>
             </div>
-
-            <div class="flex gap-3">
-                <button
-                    class="btn danger flex-1"
-                    type="button"
-                    wire:click="banUser"
-                >
-                    <span class="ph ph-user-minus mr-2"></span>
-                    {{ __('synauth::users.confirm_ban') }}
-                </button>
-                <button
-                    class="btn secondary flex-1"
-                    type="button"
-                    wire:click="cancelBan"
-                >
-                    {{ __('synauth::users.cancel') }}
-                </button>
-            </div>
         </div>
-    </x-synapse-modal>
+
+        <div class="mb-4">
+            <label
+                class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                for="banReason"
+            >
+                {{ __('synauth::users.ban_reason') }}
+            </label>
+            <textarea
+                class="form-input w-full"
+                id="banReason"
+                name="banReason"
+                rows="3"
+                placeholder="{{ __('synauth::users.ban_reason_placeholder') }}"
+                wire:model="banReason"
+            ></textarea>
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                {{ __('synauth::users.ban_reason_help') }}
+            </p>
+        </div>
+
+        <div class="flex gap-3">
+            <button
+                class="btn danger flex-1"
+                type="button"
+                wire:click="banUser"
+            >
+                <span class="ph ph-user-minus mr-2"></span>
+                {{ __('synauth::users.confirm_ban') }}
+            </button>
+            <button
+                class="btn secondary flex-1"
+                type="button"
+                wire:click="cancelBan"
+            >
+                {{ __('synauth::users.cancel') }}
+            </button>
+        </div>
+    </div>
+</x-synapse-modal>
 </div>
 
 <script nonce="{{ csp_nonce() }}">

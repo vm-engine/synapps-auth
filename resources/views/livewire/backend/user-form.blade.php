@@ -6,21 +6,14 @@
 
     <!-- Dev User Warning -->
     @if ($isDevUser)
-        <div class="border-warning/20 bg-warning/5 mb-6 rounded-lg border p-4">
-            <div class="flex gap-3">
-                <div class="bg-warning/10 flex h-9 w-9 items-center justify-center rounded-full">
-                    <span class="ph ph-crown text-warning"></span>
-                </div>
-                <div class="flex-1">
-                    <h5 class="mb-2 font-medium text-gray-800 dark:text-white/90">
-                        {{ __('synauth::users.info.dev_user_warning_title') }}
-                    </h5>
-                    <p class="text-sm text-gray-600 dark:text-gray-400">
-                        {{ __('synauth::users.info.dev_user_warning_message') }}
-                    </p>
-                </div>
-            </div>
-        </div>
+        <x-synapse-alert
+            type="warning"
+            icon="ph ph-crown"
+            :title="__('synauth::users.info.dev_user_warning_title')"
+            :message="__('synauth::users.info.dev_user_warning_message')"
+            :dismissible="false"
+            class="mb-6"
+        />
     @endif
 
     <div class="mb-16 grid grid-cols-1 gap-6 sm:grid-cols-2">
@@ -250,35 +243,31 @@
 
                     <!-- Password Requirements Info Box -->
                     @if (!$isEditMode)
-                        <div class="border-primary/20 bg-primary/5 mt-6 rounded-lg border p-4">
-                            <div class="flex gap-3">
-                                <div class="bg-primary/10 flex h-9 w-9 items-center justify-center rounded-full">
-                                    <span class="ph ph-shield-check text-primary"></span>
-                                </div>
-                                <div class="flex-1">
-                                    <h5 class="mb-2 font-medium text-gray-800 dark:text-white/90">
-                                        {{ __('synauth::users.info.password_requirements_title') }}
-                                    </h5>
-                                    <ul class="space-y-1 text-sm text-gray-600 dark:text-gray-400">
-                                        <li><span
-                                                class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_min_length') }}
-                                        </li>
-                                        <li><span
-                                                class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_uppercase') }}
-                                        </li>
-                                        <li><span
-                                                class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_lowercase') }}
-                                        </li>
-                                        <li><span
-                                                class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_number') }}
-                                        </li>
-                                        <li><span
-                                                class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_symbol') }}
-                                        </li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
+                        <x-synapse-alert
+                            type="info"
+                            icon="ph ph-shield-check"
+                            :title="__('synauth::users.info.password_requirements_title')"
+                            :dismissible="false"
+                            class="mt-6"
+                        >
+                            <ul class="space-y-1 text-sm">
+                                <li><span
+                                        class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_min_length') }}
+                                </li>
+                                <li><span
+                                        class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_uppercase') }}
+                                </li>
+                                <li><span
+                                        class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_lowercase') }}
+                                </li>
+                                <li><span
+                                        class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_number') }}
+                                </li>
+                                <li><span
+                                        class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_symbol') }}
+                                </li>
+                            </ul>
+                        </x-synapse-alert>
                     @endif
                 </div>
             </div>

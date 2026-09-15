@@ -6,10 +6,10 @@
 
     <!-- Main Content -->
     <div class="space-y-5 sm:space-y-6">
-        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="syn-panel">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div class="px-5 py-4 sm:px-6 sm:py-5">
-                    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">
+                <div class="syn-panel-title-wrap">
+                    <h3 class="syn-panel-title">
                         {{ __('synauth::api_users.title') }}
                     </h3>
                     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
@@ -50,7 +50,7 @@
                     </div>
                 </div>
             </div>
-            <div class="border-t border-gray-100 dark:border-gray-800">
+            <div class="syn-panel-body">
                 <div class="max-w-full overflow-x-auto">
                     <table
                         class="datatable min-w-full"

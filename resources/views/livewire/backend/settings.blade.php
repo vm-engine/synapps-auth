@@ -4,9 +4,9 @@
     <div class="space-y-5 sm:space-y-6">
         {{-- Tab Navigation --}}
         <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-            <div class="flex border-b border-gray-200 dark:border-gray-800">
+            <div class="syn-tabs">
                 <button
-                    class="px-6 py-4 text-sm font-medium transition-colors @if ($activeTab === 'security') border-b-2 border-blue-500 text-blue-600 dark:text-blue-400 @else text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 @endif"
+                    class="syn-tab @if ($activeTab === 'security') syn-tab-active @endif"
                     type="button"
                     wire:click="$set('activeTab', 'security')"
                 >
@@ -14,7 +14,7 @@
                     {{ __('synauth::recaptcha.tabs.security') }}
                 </button>
                 <button
-                    class="px-6 py-4 text-sm font-medium transition-colors @if ($activeTab === 'general') border-b-2 border-blue-500 text-blue-600 dark:text-blue-400 @else text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 @endif"
+                    class="syn-tab @if ($activeTab === 'general') syn-tab-active @endif"
                     type="button"
                     wire:click="$set('activeTab', 'general')"
                 >
@@ -26,13 +26,8 @@
 
         {{-- Security Tab Content --}}
         @if ($activeTab === 'security')
-            <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-                <div class="px-5 py-4 sm:px-6 sm:py-5">
-                    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">
-                        {{ __('synauth::recaptcha.title') }}
-                    </h3>
-                </div>
-                <div class="border-t border-gray-100 dark:border-gray-800">
+            <x-synapse-panel :title="__('synauth::recaptcha.title')">
+                <div class="syn-panel-body">
                     <form wire:submit="save">
                         <div class="space-y-4 p-5 sm:p-6">
                             {{-- Enable/Disable --}}
@@ -188,7 +183,7 @@
                             @endif
                         </div>
 
-                        <div class="border-t border-gray-100 px-5 py-4 dark:border-gray-800 sm:px-6 sm:py-5">
+                        <div class="syn-panel-footer">
                             <button
                                 class="btn primary"
                                 type="submit"
@@ -212,18 +207,18 @@
                         </div>
                     </form>
                 </div>
-            </div>
+            </x-synapse-panel>
         @endif
 
         {{-- General Tab Content --}}
         @if ($activeTab === 'general')
-            <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+            <x-synapse-panel>
                 <div class="p-5 text-center sm:p-6">
                     <p class="text-gray-600 dark:text-gray-400">
                         General settings coming soon...
                     </p>
                 </div>
-            </div>
+            </x-synapse-panel>
         @endif
     </div>
 </div>
