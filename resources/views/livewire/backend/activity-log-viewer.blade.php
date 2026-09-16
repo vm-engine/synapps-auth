@@ -321,28 +321,7 @@
 
             <!-- Pagination with Per Page Selector -->
             @if ($this->activities->hasPages() || $this->activities->total() > 10)
-                <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <!-- Per Page Selector -->
-                    <div class="flex items-center gap-2">
-                        <select
-                            class="shadow-theme-sm rounded-sm p-1"
-                            id="perPage"
-                            name="perPage"
-                            wire:model.live="perPage"
-                        >
-                            <option value="10">10</option>
-                            <option value="25">25</option>
-                            <option value="50">50</option>
-                            <option value="100">100</option>
-                            <option value="200">200</option>
-                        </select>
-                    </div>
-
-                    <!-- Pagination Links -->
-                    <div class="flex-1 grow pagination-container">
-                        {{ $this->activities->links() }}
-                    </div>
-                </div>
+                <x-synapse-per-page-selector :paginator="$this->activities" />
             @endif
         </div>
     </div>

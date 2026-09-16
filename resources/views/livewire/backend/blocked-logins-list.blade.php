@@ -257,25 +257,7 @@
             </div>
 
             <!-- Pagination -->
-            <div class="syn-per-page-selector">
-                <div class="flex-none p-1">
-                    <select
-                        class="syn-per-page-select"
-                        id="perPage"
-                        name="perPage"
-                        wire:model.live="perPage"
-                    >
-                        <option value="10">10</option>
-                        <option value="15">15</option>
-                        <option value="25">25</option>
-                        <option value="50">50</option>
-                        <option value="100">100</option>
-                    </select>
-                </div>
-                <div class="pagination-container flex-1 grow">
-                    {{ $this->users->links() }}
-                </div>
-            </div>
+            <x-synapse-per-page-selector :paginator="$this->users" />
         </div>
     </div>
 
