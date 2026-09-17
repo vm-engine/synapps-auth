@@ -40,7 +40,7 @@ class FailureReasonResolver
     public function options(): array
     {
         return array_map(
-            fn (LoginFailureReasonEnum $case) => ['value' => $case->value, 'label' => $case->label()],
+            fn (LoginFailureReasonEnum $case) => ['value' => (string) $case->value, 'label' => $case->label()],
             $this->enumClass()::cases()
         );
     }

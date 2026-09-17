@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Exception;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
@@ -24,6 +25,7 @@ class Settings extends Component
 
     public float $v3Threshold = 0.5;
 
+    /** @var array<int, string> */
     public array $pages = [];
 
     public bool $showSecretKey = false;
@@ -94,7 +96,7 @@ class Settings extends Component
         }
     }
 
-    public function render()
+    public function render(): View
     {
         synav()->setActiveMenu('auth.settings');
 

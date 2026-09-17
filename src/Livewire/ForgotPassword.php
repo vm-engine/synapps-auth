@@ -56,6 +56,8 @@ class ForgotPassword extends Component
 
     /**
      * Get validation rules for credential field based on mode.
+     *
+     * @return list<string>
      */
     protected function getCredentialValidationRules(string $mode): array
     {
@@ -79,6 +81,7 @@ class ForgotPassword extends Component
             $view = 'synapps::components.layout.forgot-password';
         }
 
+        /** @var view-string $view */
         return view($view)
             ->layout($this->layoutView())
             ->title(page_title(__('synauth::auth.password_reset.request_title')));

@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Livewire\Backend;
 
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
@@ -12,6 +16,7 @@ use Livewire\WithPagination;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
 use VmEngine\Synapse\Traits\RemembersQueryParams;
 use VmEngine\Synapse\Traits\WithSortablePagination;
+use VmEngine\SynAuth\Models\LoginAttempt;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\FailureReasonResolver;
 use VmEngine\SynAuth\Services\LoginAttemptService;
@@ -24,25 +29,31 @@ class LoginAttemptsList extends Component
     use WithSortablePagination;
 
     #[Url()]
-    public $search = '';
+    public string $search = '';
 
     #[Url()]
-    public $filterUser = null;
+    public int|string|null $filterUser = null;
 
     #[Url()]
-    public $filterReason = null;
+    public ?string $filterReason = null;
 
     #[Url()]
-    public $dateFrom = null;
+    public ?string $dateFrom = null;
 
     #[Url()]
-    public $dateTo = null;
+    public ?string $dateTo = null;
 
+    /**
+     * @return list<string>
+     */
     protected function rememberedParams(): array
     {
         return ['search', 'filterUser', 'filterReason', 'dateFrom', 'dateTo', 'sortField', 'sortDirection'];
     }
 
+    /**
+     * @return list<string>
+     */
     protected function allowedSortFields(): array
     {
         return ['attempted_at', 'email'];
@@ -85,7 +96,10 @@ class LoginAttemptsList extends Component
         $this->forgetRememberedParams();
     }
 
-    public function searchUser($search, UserService $userService)
+    /**
+     * @return JsonResponse|Collection<int, array{value: int, label: non-falsy-string}>
+     */
+    public function searchUser(string $search, UserService $userService): JsonResponse|Collection
     {
         /** @var User|null $user */
         $user = Auth::user();
@@ -95,14 +109,17 @@ class LoginAttemptsList extends Component
 
         $result = $userService->usersWithActivities(1, 100, $search);
 
-        return $result['users']->map(fn ($user) => [
+        return $result['users']->map(fn (User $user) => [
             'value' => $user->id,
             'label' => "{$user->name} ({$user->email})",
         ]);
     }
 
+    /**
+     * @return LengthAwarePaginator<int, LoginAttempt>
+     */
     #[Computed()]
-    public function attempts()
+    public function attempts(): LengthAwarePaginator
     {
         return app(LoginAttemptService::class)->paginateFailed(
             search: $this->search,
@@ -116,8 +133,11 @@ class LoginAttemptsList extends Component
         );
     }
 
+    /**
+     * @return array<int, array{value: string, label: string}>
+     */
     #[Computed()]
-    public function reasonOptions()
+    public function reasonOptions(): array
     {
         return app(FailureReasonResolver::class)->options();
     }
@@ -130,7 +150,7 @@ class LoginAttemptsList extends Component
         return app(FailureReasonResolver::class)->resolve($failureReason);
     }
 
-    public function render()
+    public function render(): View
     {
         synav()->setActiveMenu('auth.login_attempts');
 

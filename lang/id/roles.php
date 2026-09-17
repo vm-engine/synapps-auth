@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Manajemen Peran',
     'create_title' => 'Buat Peran',

@@ -93,7 +93,7 @@ class ActivityLogBuilder
             throw new RuntimeException('ActivityLogBuilder: action() must be set before log().');
         }
 
-        $userId = $this->userId ?? Auth::id();
+        $userId = (int) ($this->userId ?? Auth::id());
         $module = $this->module ?? 'auth';
         $feature = $this->feature ?? 'authentication';
         $description = $this->description ?? $this->defaultDescription($userId, $module, $feature);

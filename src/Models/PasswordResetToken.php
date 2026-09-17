@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +17,7 @@ use Illuminate\Support\Facades\Hash;
  */
 class PasswordResetToken extends Model
 {
+    /** @use HasFactory<Factory<PasswordResetToken>> */
     use HasFactory;
 
     /**
@@ -77,6 +80,8 @@ class PasswordResetToken extends Model
 
     /**
      * Get the user associated with this password reset token.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo
     {
@@ -95,8 +100,11 @@ class PasswordResetToken extends Model
 
     /**
      * Scope a query to only include expired tokens.
+     *
+     * @param  Builder<PasswordResetToken>  $query
+     * @return Builder<PasswordResetToken>
      */
-    public function scopeExpired($query)
+    public function scopeExpired(Builder $query): Builder
     {
         $expiryMinutes = config('auth.passwords.users.expire', 60);
 

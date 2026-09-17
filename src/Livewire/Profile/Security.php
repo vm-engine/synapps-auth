@@ -45,6 +45,7 @@ class Security extends Component
 
     public string $totpVerificationCode = '';
 
+    /** @var array<int, string> */
     public array $totpBackupCodes = [];
 
     // TOTP Management

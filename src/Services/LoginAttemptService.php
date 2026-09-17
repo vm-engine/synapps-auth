@@ -11,6 +11,8 @@ class LoginAttemptService
 {
     /**
      * Paginate failed login attempts matching the given filters.
+     *
+     * @return LengthAwarePaginator<int, LoginAttempt>
      */
     public function paginateFailed(
         ?string $search,
@@ -46,6 +48,8 @@ class LoginAttemptService
         if (! empty($dateTo)) {
             $query->whereDate('attempted_at', '<=', $dateTo);
         }
+
+        $sortDirection = $sortDirection === 'asc' ? 'asc' : 'desc';
 
         return $query->orderBy($sortField, $sortDirection)
             ->paginate($perPage)

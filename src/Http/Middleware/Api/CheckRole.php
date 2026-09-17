@@ -7,6 +7,7 @@ namespace VmEngine\SynAuth\Http\Middleware\Api;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
 
 class CheckRole
 {
@@ -15,7 +16,7 @@ class CheckRole
      *
      * @param  string  $role  Role slug (e.g., "admin") or pipe-separated roles (e.g., "admin|editor")
      */
-    public function handle(Request $request, Closure $next, string $role)
+    public function handle(Request $request, Closure $next, string $role): Response
     {
         $user = Auth::guard('sanctum')->user();
 

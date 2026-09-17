@@ -239,6 +239,8 @@ class Login extends Component
 
     /**
      * Get validation rules for credential field based on mode.
+     *
+     * @return list<string>
      */
     protected function getCredentialValidationRules(string $mode): array
     {
@@ -264,6 +266,7 @@ class Login extends Component
             $view = 'synapps::components.layout.login';
         }
 
+        /** @var view-string $view */
         return view($view)
             ->layout($this->layoutView())
             ->title(page_title(__('synauth::auth.login.title')));

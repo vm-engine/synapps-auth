@@ -159,6 +159,7 @@ class Register extends Component
             $view = 'synapps::components.layout.register';
         }
 
+        /** @var view-string $view */
         return view($view)
             ->layout($this->layoutView())
             ->title(page_title(__('synauth::auth.register.title')));

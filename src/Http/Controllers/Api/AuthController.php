@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Validator;
+use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\ApiAuthService;
 
 class AuthController extends Controller
@@ -204,8 +205,10 @@ class AuthController extends Controller
 
     /**
      * Get user's permissions (simplified list).
+     *
+     * @return array<int, string>
      */
-    protected function getUserPermissions($user): array
+    protected function getUserPermissions(User $user): array
     {
         // If dev, return indicator
         if ($user->isDev()) {

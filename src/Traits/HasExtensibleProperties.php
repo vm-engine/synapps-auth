@@ -16,6 +16,8 @@ trait HasExtensibleProperties
 {
     /**
      * Storage for extension field data
+     *
+     * @var array<string, mixed>
      */
     protected array $extensionData = [];
 
@@ -78,6 +80,8 @@ trait HasExtensibleProperties
     /**
      * Get extension data for saving.
      * Call this when building the data array for create/update.
+     *
+     * @return array<string, mixed>
      */
     protected function getExtensionData(): array
     {

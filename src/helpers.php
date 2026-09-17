@@ -63,7 +63,7 @@ if (! function_exists('has_role')) {
         /** @var User $user */
         $user = auth()->user();
 
-        return $user->hasRole($role);
+        return $user->hasRole((string) $role);
     }
 }
 
@@ -112,7 +112,7 @@ if (! function_exists('backend_route')) {
      * Generate a URL for a backend route.
      *
      * @param  string  $name  The name of the route
-     * @param  array  $parameters  Route parameters
+     * @param  array<string, mixed>  $parameters  Route parameters
      * @param  bool  $absolute  Whether to generate an absolute URL
      */
     function backend_route(string $name, array $parameters = [], bool $absolute = true, bool $nameOnly = false): string

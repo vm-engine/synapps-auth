@@ -107,6 +107,7 @@ class ResetPassword extends Component
             $view = 'synapps::components.layout.reset-password';
         }
 
+        /** @var view-string $view */
         return view($view)
             ->layout($this->layoutView())
             ->title(page_title(__('synauth::auth.password_reset.reset_title')));

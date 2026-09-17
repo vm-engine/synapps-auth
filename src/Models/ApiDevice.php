@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +14,7 @@ use VmEngine\SynAuth\Database\Factories\ApiDeviceFactory;
 
 class ApiDevice extends Model
 {
+    /** @use HasFactory<ApiDeviceFactory> */
     use HasFactory;
 
     /**
@@ -52,6 +54,8 @@ class ApiDevice extends Model
 
     /**
      * Get the user that owns the device.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo
     {
@@ -60,6 +64,8 @@ class ApiDevice extends Model
 
     /**
      * Get all tokens associated with this device.
+     *
+     * @return HasMany<ApiToken, $this>
      */
     public function tokens(): HasMany
     {
@@ -84,6 +90,8 @@ class ApiDevice extends Model
 
     /**
      * Find or create a device for a user.
+     *
+     * @param  array<string, mixed>  $deviceInfo
      */
     public static function findOrCreateDevice(User $user, array $deviceInfo): self
     {
@@ -136,8 +144,11 @@ class ApiDevice extends Model
 
     /**
      * Scope a query to only include inactive devices.
+     *
+     * @param  Builder<ApiDevice>  $query
+     * @return Builder<ApiDevice>
      */
-    public function scopeInactive($query, int $days = 30)
+    public function scopeInactive(Builder $query, int $days = 30): Builder
     {
         return $query->where('last_active_at', '<=', now()->subDays($days));
     }
@@ -145,7 +156,7 @@ class ApiDevice extends Model
     /**
      * Create a new factory instance for the model.
      */
-    protected static function newFactory()
+    protected static function newFactory(): ApiDeviceFactory
     {
         return ApiDeviceFactory::new();
     }

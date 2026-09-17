@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Exception;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
@@ -23,16 +25,22 @@ class BlockedLoginsList extends Component
     use WithSortablePagination;
 
     #[Url()]
-    public $search = '';
+    public string $search = '';
 
     #[Url()]
-    public $filterStatus = 'all'; // all, blocked, failed_attempts
+    public string $filterStatus = 'all'; // all, blocked, failed_attempts
 
+    /**
+     * @return list<string>
+     */
     protected function rememberedParams(): array
     {
         return ['search', 'filterStatus', 'sortField', 'sortDirection'];
     }
 
+    /**
+     * @return list<string>
+     */
     protected function allowedSortFields(): array
     {
         return ['blocked_until', 'name', 'email', 'failed_login_attempts', 'last_failed_login_at'];
@@ -158,8 +166,11 @@ class BlockedLoginsList extends Component
         }
     }
 
+    /**
+     * @return LengthAwarePaginator<int, User>
+     */
     #[Computed()]
-    public function users()
+    public function users(): LengthAwarePaginator
     {
         $query = User::query();
 
@@ -191,7 +202,7 @@ class BlockedLoginsList extends Component
 
         // Apply sorting
         $sortField = $this->validatedSortField();
-        $sortDirection = $this->validatedSortDirection();
+        $sortDirection = $this->validatedSortDirection() === 'asc' ? 'asc' : 'desc';
 
         if ($sortField === 'blocked_until') {
             // Sort blocked users first, then by blocked_until date
@@ -205,7 +216,7 @@ class BlockedLoginsList extends Component
         return $query->paginate($this->perPage)->onEachSide(1);
     }
 
-    public function render()
+    public function render(): View
     {
         $statusOptions = [
             ['value' => 'all', 'label' => __('synauth::blocked_logins.filters.all')],

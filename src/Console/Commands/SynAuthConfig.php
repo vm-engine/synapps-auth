@@ -413,6 +413,8 @@ class SynAuthConfig extends Command
 
     /**
      * Get default configuration.
+     *
+     * @return array<string, mixed>
      */
     protected function getDefaultConfig(): array
     {
@@ -499,11 +501,15 @@ class SynAuthConfig extends Command
 
     /**
      * Save configuration to file.
+     *
+     * @param  array<string, mixed>  $config
      */
     protected function saveConfig(array $config): void
     {
         $configFile = synapps_path('config/auth.json');
-        File::put($configFile, json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        $contents = json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        $contents = $contents === false ? '' : $contents;
+        File::put($configFile, $contents);
         $this->components->info('Configuration saved to: '.$configFile);
 
         $this->ensureCspDomains();

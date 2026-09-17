@@ -46,8 +46,8 @@ use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
  * @property string|null $totp_secret
  * @property bool $totp_enabled
  * @property Carbon|null $totp_activated_at
- * @property array|null $totp_backup_codes
- * @property array|null $totp_backup_codes_used
+ * @property array<int, string>|null $totp_backup_codes
+ * @property array<int, string>|null $totp_backup_codes_used
  * @property Carbon|null $blocked_until
  * @property int $failed_login_attempts
  * @property Carbon|null $last_failed_login_at
@@ -65,13 +65,16 @@ use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
  * @property-read string $avatar_url
  * @property-read string $initials
  *
- * @mixin Builder
+ * @mixin Builder<User>
  */
 class User extends Authenticatable implements MustVerifyEmail
 {
     use HasApiTokens;
     use HasExtensibleFields;
+
+    /** @use HasFactory<UserFactory> */
     use HasFactory;
+
     use LoadsExtensionTraits;
     use Notifiable;
     use SoftDeletes;
@@ -179,6 +182,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Get the roles that belong to the user.
+     *
+     * @return BelongsToMany<Role, $this>
      */
     public function roles(): BelongsToMany
     {
@@ -188,6 +193,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Get the login attempts for the user.
+     *
+     * @return HasMany<LoginAttempt, $this>
      */
     public function loginAttempts(): HasMany
     {
@@ -196,6 +203,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Get the activities for the user.
+     *
+     * @return HasMany<UserActivity, $this>
      */
     public function activities(): HasMany
     {
@@ -204,6 +213,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Get the user who changed this user's status.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function statusChangedBy(): BelongsTo
     {
@@ -239,10 +250,15 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Get all roles for the user.
+     *
+     * @return list<string>
      */
     public function getRoles(): array
     {
-        return $this->roles()->pluck('slug')->toArray();
+        /** @var list<string> $slugs */
+        $slugs = $this->roles()->pluck('slug')->toArray();
+
+        return $slugs;
     }
 
     public function isDev(): bool
@@ -422,8 +438,11 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Scope a query to find user by username (case-insensitive).
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
      */
-    public function scopeByUsername($query, string $username)
+    public function scopeByUsername(Builder $query, string $username): Builder
     {
         return $query->whereRaw('LOWER(username) = ?', [strtolower($username)]);
     }
@@ -509,40 +528,55 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Scope a query to only include active users.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
      */
-    public function scopeActive($query)
+    public function scopeActive(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_ACTIVE);
     }
 
     /**
      * Scope a query to only include inactive users.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
      */
-    public function scopeInactive($query)
+    public function scopeInactive(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_INACTIVE);
     }
 
     /**
      * Scope a query to only include banned users.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
      */
-    public function scopeBanned($query)
+    public function scopeBanned(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_BANNED);
     }
 
     /**
      * Scope a query to only include API users.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
      */
-    public function scopeApiUsers($query)
+    public function scopeApiUsers(Builder $query): Builder
     {
         return $query->where('is_api_user', true);
     }
 
     /**
      * Scope a query to only include regular (non-API) users.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
      */
-    public function scopeRegularUsers($query)
+    public function scopeRegularUsers(Builder $query): Builder
     {
         return $query->where('is_api_user', false);
     }
@@ -557,8 +591,11 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Scope a query to filter by status.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
      */
-    public function scopeByStatus($query, int $status)
+    public function scopeByStatus(Builder $query, int $status): Builder
     {
         return $query->where('status', $status);
     }
@@ -653,6 +690,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Get the API tokens for the user.
+     *
+     * @return HasMany<ApiToken, $this>
      */
     public function apiTokens(): HasMany
     {
@@ -662,6 +701,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Get the API 2FA sessions for the user.
+     *
+     * @return HasMany<Api2faSession, $this>
      */
     public function api2faSessions(): HasMany
     {
@@ -670,6 +711,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Get the API devices for the user.
+     *
+     * @return HasMany<ApiDevice, $this>
      */
     public function apiDevices(): HasMany
     {

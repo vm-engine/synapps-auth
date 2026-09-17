@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Livewire\Backend;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -22,6 +23,9 @@ class RoleList extends Component
 
     public ?string $roleToDelete = null;
 
+    /**
+     * @return list<string>
+     */
     protected function rememberedParams(): array
     {
         return ['search'];
@@ -108,7 +112,7 @@ class RoleList extends Component
         }
     }
 
-    public function render(RoleService $roleService)
+    public function render(RoleService $roleService): View
     {
         $roles = empty($this->search)
             ? $roleService->getRoleList()

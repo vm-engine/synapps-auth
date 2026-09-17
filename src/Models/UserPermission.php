@@ -22,7 +22,7 @@ use VmEngine\SynAuth\Enums\PermissionType;
  * @property string $feature_slug
  * @property string|null $sub_feature_slug
  * @property Carbon|null $expires_at
- * @property array|null $condition
+ * @property array<string, mixed>|null $condition
  * @property bool $can_create
  * @property bool $can_read
  * @property bool $can_update
@@ -31,11 +31,12 @@ use VmEngine\SynAuth\Enums\PermissionType;
  * @property Carbon|null $updated_at
  * @property-read User $user
  *
- * @mixin Builder
+ * @mixin Builder<UserPermission>
  */
 #[UseFactory(UserPermissionFactory::class)]
 class UserPermission extends Model
 {
+    /** @use HasFactory<UserPermissionFactory> */
     use HasFactory;
 
     /**
@@ -85,6 +86,8 @@ class UserPermission extends Model
 
     /**
      * Get the user that owns this permission.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo
     {

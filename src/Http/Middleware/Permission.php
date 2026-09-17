@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Http\Middleware;
 
+use Closure;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
 use VmEngine\SynAuth\Models\User;
 
 class Permission
@@ -12,7 +15,7 @@ class Permission
     /**
      * Handle an incoming request.
      */
-    public function handle($request, \Closure $next, $acl)
+    public function handle(Request $request, Closure $next, string $acl): Response
     {
         /** @var User|null $user */
         $user = Auth::user();

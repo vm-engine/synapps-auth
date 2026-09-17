@@ -532,7 +532,9 @@ class SynAuthInstall extends Command
 
         // Save config
         $configFile = synapps_path('config/auth.json');
-        File::put($configFile, json_encode($authConfig, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        $contents = json_encode($authConfig, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        $contents = $contents === false ? '' : $contents;
+        File::put($configFile, $contents);
 
         $this->newLine();
         $this->components->info('Configuration saved to: '.$configFile);

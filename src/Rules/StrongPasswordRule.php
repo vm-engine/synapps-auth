@@ -71,7 +71,7 @@ class StrongPasswordRule implements DataAwareRule, ValidationRule, ValidatorAwar
 
         if ($baseValidator->fails()) {
             foreach ($baseValidator->errors()->get($attribute) as $message) {
-                $fail($message);
+                $fail(is_array($message) ? implode(' ', $message) : $message);
             }
 
             return;
@@ -92,6 +92,11 @@ class StrongPasswordRule implements DataAwareRule, ValidationRule, ValidatorAwar
         }
     }
 
+    /**
+     * Set the data under validation.
+     *
+     * @param  array<string, mixed>  $data
+     */
     public function setData(array $data): static
     {
         $this->data = $data;

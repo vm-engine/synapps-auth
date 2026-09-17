@@ -7,6 +7,7 @@ namespace VmEngine\SynAuth\Livewire\Profile;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 use VmEngine\SynAuth\Facades\SynAuthExtension;
 use VmEngine\SynAuth\Models\User;
@@ -29,7 +30,8 @@ class EditProfile extends Component
 
     public ?string $newEmail = null;
 
-    public $avatar;
+    /** @var TemporaryUploadedFile|null */
+    public $avatar = null;
 
     public ?string $avatarPreview = null;
 

@@ -7,6 +7,7 @@ namespace VmEngine\SynAuth\Notifications;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\URL;
+use VmEngine\SynAuth\Models\User;
 
 class ResetPassword extends Notification
 {
@@ -29,6 +30,8 @@ class ResetPassword extends Notification
 
     /**
      * Get the mail representation of the notification.
+     *
+     * @param  User  $notifiable
      */
     public function toMail(object $notifiable): MailMessage
     {
@@ -45,6 +48,8 @@ class ResetPassword extends Notification
 
     /**
      * Get the reset password URL for the given notifiable.
+     *
+     * @param  User  $notifiable
      */
     protected function resetUrl(object $notifiable): string
     {

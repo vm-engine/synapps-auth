@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Exception;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
@@ -25,21 +27,27 @@ class ApiUserList extends Component
     use WithSortablePagination;
 
     #[Url()]
-    public $search = '';
+    public string $search = '';
 
     #[Url()]
-    public $filterRole = null;
+    public ?string $filterRole = null;
 
     #[Url()]
-    public $filterStatus = null;
+    public ?string $filterStatus = null;
 
     public ?string $userToDelete = null;
 
+    /**
+     * @return list<string>
+     */
     protected function rememberedParams(): array
     {
         return ['search', 'filterRole', 'filterStatus', 'sortField', 'sortDirection'];
     }
 
+    /**
+     * @return list<string>
+     */
     protected function allowedSortFields(): array
     {
         return ['created_at', 'name', 'email'];
@@ -182,8 +190,11 @@ class ApiUserList extends Component
         }
     }
 
+    /**
+     * @return LengthAwarePaginator<int, User>
+     */
     #[Computed()]
-    public function users()
+    public function users(): LengthAwarePaginator
     {
         $query = User::query()->with(['roles'])->apiUsers()->withCount('apiTokens');
 
@@ -208,12 +219,13 @@ class ApiUserList extends Component
         }
 
         // Apply sorting
-        $query->orderBy($this->validatedSortField(), $this->validatedSortDirection());
+        $sortDirection = $this->validatedSortDirection() === 'asc' ? 'asc' : 'desc';
+        $query->orderBy($this->validatedSortField(), $sortDirection);
 
         return $query->paginate($this->perPage)->onEachSide(1);
     }
 
-    public function render()
+    public function render(): View
     {
         $rolesArray = cache()->remember('auth.roles.list', 3600, function () {
             return Role::orderBy('level', 'asc')

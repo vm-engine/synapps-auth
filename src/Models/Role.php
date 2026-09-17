@@ -29,11 +29,13 @@ use VmEngine\SynAuth\Database\Factories\RoleFactory;
  * @property-read self|null $basedOn
  * @property-read Collection<int, RolePermission> $rolePermissions
  *
- * @mixin Builder
+ * @mixin Builder<Role>
  */
 class Role extends Model
 {
+    /** @use HasFactory<RoleFactory> */
     use HasFactory;
+
     use WithDeleteToken;
 
     /**
@@ -76,6 +78,8 @@ class Role extends Model
 
     /**
      * Get the users that belong to the role.
+     *
+     * @return BelongsToMany<User, $this>
      */
     public function users(): BelongsToMany
     {
@@ -105,6 +109,8 @@ class Role extends Model
 
     /**
      * Get the role this role is based on.
+     *
+     * @return BelongsTo<Role, $this>
      */
     public function basedOn(): BelongsTo
     {
@@ -113,6 +119,8 @@ class Role extends Model
 
     /**
      * Get the roles based on this role.
+     *
+     * @return HasMany<Role, $this>
      */
     public function derivedRoles(): HasMany
     {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Exception;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
@@ -34,6 +35,7 @@ class UserForm extends Component
 
     public string $password_confirmation = '';
 
+    /** @var array<int, int> */
     public array $roles = [];
 
     public int $status = User::STATUS_ACTIVE;
@@ -44,7 +46,10 @@ class UserForm extends Component
 
     public bool $isEditMode = false;
 
-    public function rules()
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
     {
         $mode = config('synapps.auth.login_credential', 'email');
 
@@ -110,7 +115,10 @@ class UserForm extends Component
         return $rules;
     }
 
-    protected function messages()
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
     {
         $messages = [
             'name.required' => __('synauth::users.validation.name_required'),
@@ -234,7 +242,7 @@ class UserForm extends Component
         $this->redirectRoute(backend_route('auth.users.index', nameOnly: true), navigate: true);
     }
 
-    public function render(UserService $userService)
+    public function render(UserService $userService): View
     {
         $actor = Auth::user();
         // Eager load actor's roles to prevent N+1 in getAvailableRolesForUser

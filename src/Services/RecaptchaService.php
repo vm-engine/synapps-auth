@@ -78,7 +78,7 @@ class RecaptchaService
     /**
      * Verify reCAPTCHA token with Google API.
      *
-     * @return array ['success' => bool, 'score' => float|null, 'action' => string|null, 'message' => string]
+     * @return array<string, mixed>
      */
     public function verify(string $token, ?string $remoteIp = null): array
     {
@@ -156,6 +156,8 @@ class RecaptchaService
 
     /**
      * Get all configuration.
+     *
+     * @return array<string, mixed>
      */
     public function getConfig(): array
     {
@@ -171,6 +173,8 @@ class RecaptchaService
 
     /**
      * Update configuration.
+     *
+     * @param  array<string, mixed>  $config
      */
     public function updateConfig(array $config): bool
     {

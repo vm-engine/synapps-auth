@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire\Profile;
 
 use Illuminate\Contracts\View\View;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -34,6 +35,9 @@ class ActivityLog extends Component
 
     public int $perPage = 20;
 
+    /**
+     * @return array<int, string>
+     */
     protected function rememberedParams(): array
     {
         return ['searchTerm', 'actionFilter', 'dateFrom', 'dateTo'];
@@ -80,8 +84,10 @@ class ActivityLog extends Component
 
     /**
      * Get filtered activities.
+     *
+     * @return LengthAwarePaginator<int, UserActivity>
      */
-    public function getActivitiesProperty()
+    public function getActivitiesProperty(): LengthAwarePaginator
     {
         /** @var User $user */
         $user = Auth::user();
@@ -106,13 +112,16 @@ class ActivityLog extends Component
 
     /**
      * Get unique action types for filter dropdown.
+     *
+     * @return list<string>
      */
     public function getActionTypesProperty(): array
     {
         /** @var User $user */
         $user = Auth::user();
 
-        return UserActivity::query()
+        /** @var list<string> $actionTypes */
+        $actionTypes = UserActivity::query()
             ->where('user_id', $user->id)
             ->distinct()
             ->pluck('action')
@@ -120,6 +129,8 @@ class ActivityLog extends Component
             ->sort()
             ->values()
             ->toArray();
+
+        return $actionTypes;
     }
 
     /**

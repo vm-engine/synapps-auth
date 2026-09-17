@@ -24,13 +24,15 @@ class ProfileUpdating
 
     /**
      * Profile data array (modifiable by reference)
+     *
+     * @var array<string, mixed>
      */
     public array $data;
 
     /**
      * Create a new event instance.
      *
-     * @param  array  $data  Profile data (passed by reference)
+     * @param  array<string, mixed>  $data  Profile data (passed by reference)
      */
     public function __construct(User $user, array &$data)
     {
