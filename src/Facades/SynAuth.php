@@ -15,7 +15,7 @@ use VmEngine\SynAuth\Services\AuthService;
  * @method static bool check()
  * @method static bool sendPasswordResetLink(string $email)
  * @method static bool resetPassword(array $data)
- * @method static void logActivity(int $userId, string $action, string $description, string $feature = 'authentication', string $module = 'auth', ?array $before = null, ?array $after = null)
+ * @method static void logActivity(?int $userId, string $action, string $description, string $feature = 'authentication', string $module = 'auth', ?array $before = null, ?array $after = null)
  *
  * @see AuthService
  */
