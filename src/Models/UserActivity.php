@@ -98,6 +98,26 @@ class UserActivity extends Model
     }
 
     /**
+     * Translated label for an activity action/feature key, falling back to the raw key.
+     *
+     * The keys themselves contain dots ("user.restored", "auth.users"), which
+     * __('...labels.actions.user.restored') would traverse as nested segments and
+     * never match — so the label map is read as an array instead.
+     *
+     * @param  'actions'|'features'  $group
+     */
+    public static function label(string $group, ?string $key): string
+    {
+        if ($key === null || $key === '') {
+            return '';
+        }
+
+        $labels = __("synauth::activity.labels.{$group}");
+
+        return is_array($labels) && is_string($labels[$key] ?? null) ? $labels[$key] : $key;
+    }
+
+    /**
      * Get the user for this activity.
      *
      * @return BelongsTo<User, $this>

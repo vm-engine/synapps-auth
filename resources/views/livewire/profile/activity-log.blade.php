@@ -39,7 +39,7 @@
                             <option value="">{{ __('synauth::activity.filters.all_actions') }}</option>
                             @foreach ($actionTypes as $actionType)
                                 <option value="{{ $actionType }}">
-                                    {{ __('synauth::activity.labels.actions.' . $actionType, [], $actionType) }}
+                                    {{ \VmEngine\SynAuth\Models\UserActivity::label('actions', $actionType) }}
                                 </option>
                             @endforeach
                         </select>
@@ -141,7 +141,7 @@
                                                 color="info"
                                                 size="sm"
                                             >
-                                                {{ __('synauth::activity.labels.actions.' . $activity->action, [], $activity->action) }}
+                                                {{ \VmEngine\SynAuth\Models\UserActivity::label('actions', $activity->action) }}
                                             </x-synapse-badge>
                                         </td>
                                         <td class="px-6 py-4 text-sm text-gray-900">

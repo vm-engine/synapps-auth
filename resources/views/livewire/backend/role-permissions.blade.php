@@ -58,7 +58,7 @@
                                 type="checkbox"
                                 x-bind:checked="isModuleAllChecked('{{ $moduleId }}')"
                                 @change="toggleAllInModule('{{ $moduleId }}')"
-                                :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                @disabled(! auth()->user()->can('auth.permissions.update'))
                             >
                             <span class="group-hover:text-primary text-sm font-medium text-gray-700 dark:text-gray-300">
                                 {{ __('synauth::roles.permissions.select_all') }}
@@ -119,7 +119,7 @@
                                                     x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}', null,
                                                         'create')"
                                                     @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', null, 'create')"
-                                                    :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                    @disabled(! auth()->user()->can('auth.permissions.update'))
                                                 >
                                             @else
                                                 <span class="text-gray-400">-</span>
@@ -133,7 +133,7 @@
                                                     x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}', null,
                                                         'read')"
                                                     @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', null, 'read')"
-                                                    :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                    @disabled(! auth()->user()->can('auth.permissions.update'))
                                                 >
                                             @else
                                                 <span class="text-gray-400">-</span>
@@ -147,7 +147,7 @@
                                                     x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}', null,
                                                         'update')"
                                                     @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', null, 'update')"
-                                                    :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                    @disabled(! auth()->user()->can('auth.permissions.update'))
                                                 >
                                             @else
                                                 <span class="text-gray-400">-</span>
@@ -161,7 +161,7 @@
                                                     x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}', null,
                                                         'delete')"
                                                     @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', null, 'delete')"
-                                                    :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                    @disabled(! auth()->user()->can('auth.permissions.update'))
                                                 >
                                             @else
                                                 <span class="text-gray-400">-</span>
@@ -193,7 +193,7 @@
                                                             x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}',
                                                                 '{{ $subFeatureSlug }}', 'create')"
                                                             @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}', 'create')"
-                                                            :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                            @disabled(! auth()->user()->can('auth.permissions.update'))
                                                         >
                                                     @else
                                                         <span class="text-gray-400">-</span>
@@ -207,7 +207,7 @@
                                                             x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}',
                                                                 '{{ $subFeatureSlug }}', 'read')"
                                                             @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}', 'read')"
-                                                            :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                            @disabled(! auth()->user()->can('auth.permissions.update'))
                                                         >
                                                     @else
                                                         <span class="text-gray-400">-</span>
@@ -221,7 +221,7 @@
                                                             x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}',
                                                                 '{{ $subFeatureSlug }}', 'update')"
                                                             @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}', 'update')"
-                                                            :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                            @disabled(! auth()->user()->can('auth.permissions.update'))
                                                         >
                                                     @else
                                                         <span class="text-gray-400">-</span>
@@ -235,7 +235,7 @@
                                                             x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}',
                                                                 '{{ $subFeatureSlug }}', 'delete')"
                                                             @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}', 'delete')"
-                                                            :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                            @disabled(! auth()->user()->can('auth.permissions.update'))
                                                         >
                                                     @else
                                                         <span class="text-gray-400">-</span>
@@ -269,7 +269,7 @@
             <button
                 class="btn primary mr-2"
                 type="button"
-                @click="$wire.save(JSON.parse(JSON.stringify(permissions)))"
+                @click="savePermissions()"
                 wire:loading.attr="disabled"
                 wire:target="save"
             >
@@ -308,6 +308,11 @@
             isHome: false,
             permissions: @js((object) $permissions),
             moduleAcl: @js($moduleAcl),
+
+            // JSON is not reachable from CSP-mode attribute expressions.
+            savePermissions() {
+                this.$wire.save(JSON.parse(JSON.stringify(this.permissions)));
+            },
 
             togglePermission(module, feature, subFeature, action) {
                 const key = subFeature ?

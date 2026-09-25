@@ -56,6 +56,7 @@ return [
     'blocked_until_tooltip' => 'User is temporarily blocked due to failed login attempts',
     'no_users_found' => 'No users found matching the current filters.',
     'no_users' => 'No users found. Create your first user to get started.',
+    'no_trashed_users' => 'Trash is empty. Deleted users will appear here.',
 
     // Actions
     'edit' => 'Edit',
@@ -125,7 +126,7 @@ return [
 
     // Delete confirmation
     'delete_user_title' => 'Delete User',
-    'delete_user_message' => 'Are you sure you want to delete :name? This action cannot be undone.',
+    'delete_user_message' => 'Are you sure you want to delete :name? The user will be moved to trash and can be restored later.',
     'confirm_delete' => 'Yes, Delete User',
 
     // Messages

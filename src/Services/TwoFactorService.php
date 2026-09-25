@@ -253,9 +253,9 @@ class TwoFactorService
             'two_factor_verified_at' => now()->addMinutes($otpExpiry),
         ]);
 
-        // Send OTP via email
+        // Send OTP via email — never a login here (password change, 2FA toggle, OTP-gated actions)
         try {
-            $user->notify(new SendOtpCode($otpCode, $otpExpiry));
+            $user->notify(new SendOtpCode($otpCode, $otpExpiry, forLogin: false));
         } catch (\Throwable) {
             return [
                 'success' => false,

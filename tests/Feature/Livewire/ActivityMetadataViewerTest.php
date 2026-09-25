@@ -114,3 +114,40 @@ test('a user can open their own activity metadata without the backend permission
         ->assertSet('before', ['name' => 'Old'])
         ->assertSet('after', ['name' => 'New']);
 });
+
+test('diff rows union both sides in order and flag changed fields', function () {
+    $component = Livewire::test(ActivityMetadataViewer::class)
+        ->set('before', ['id' => 4, 'status' => true, 'removed' => 'x'])
+        ->set('after', ['id' => 4, 'status' => false, 'added' => 'y']);
+
+    $rows = $component->instance()->diffRows();
+
+    expect(array_column($rows, 'key'))->toBe(['id', 'status', 'removed', 'added'])
+        ->and(array_column($rows, 'changed'))->toBe([false, true, true, true])
+        ->and($rows[1]['before'])->toBe(['text' => 'true', 'block' => false, 'empty' => false])
+        ->and($rows[1]['after'])->toBe(['text' => 'false', 'block' => false, 'empty' => false])
+        ->and($rows[2]['after'])->toBe(['text' => '—', 'block' => false, 'empty' => true])
+        ->and($rows[3]['before']['empty'])->toBeTrue();
+});
+
+test('diff rows pretty-print nested values as JSON blocks', function () {
+    $component = Livewire::test(ActivityMetadataViewer::class)
+        ->set('before', null)
+        ->set('after', ['permissions' => [['type' => 'deny', 'url' => 'a/b']], 'note' => null]);
+
+    $rows = $component->instance()->diffRows();
+
+    expect($rows[0]['after']['block'])->toBeTrue()
+        ->and($rows[0]['after']['text'])->toBe("[\n  {\n    \"type\": \"deny\",\n    \"url\": \"a/b\"\n  }\n]")
+        ->and($rows[0]['before']['empty'])->toBeTrue()
+        ->and($rows[1]['after'])->toBe(['text' => '—', 'block' => false, 'empty' => true])
+        ->and($rows[1]['changed'])->toBeFalse();
+});
+
+test('the modal renders a single field/before/after diff table', function () {
+    Livewire::test(ActivityMetadataViewer::class)
+        ->set('before', ['name' => 'Old'])
+        ->set('after', ['name' => 'New'])
+        ->assertSeeHtml('syn-diff-table')
+        ->assertSeeInOrder([__('synauth::activity.metadata.field'), __('synauth::activity.metadata.before'), __('synauth::activity.metadata.after'), 'name', 'Old', 'New']);
+});

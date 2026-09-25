@@ -78,17 +78,15 @@
                                                 type="button"
                                                 x-text="modeLabel('{{ $moduleId }}', '{{ $featureSlug }}', null)"
                                                 @click="toggleMode('{{ $moduleId }}', '{{ $featureSlug }}', null)"
-                                                :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                @disabled(!auth()->user()->can('auth.permissions.update'))
                                             ></button>
                                         </td>
                                         <td class="text-center">
-                                            <input
-                                                class="form-input"
-                                                type="datetime-local"
-                                                x-bind:value="expiresAtValue('{{ $moduleId }}', '{{ $featureSlug }}', null)"
-                                                @change="setExpiresAt('{{ $moduleId }}', '{{ $featureSlug }}', null, $event.target.value)"
-                                                :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
-                                            >
+                                            <x-synapse-datepicker
+                                                wire:model="expiresAt.{{ $moduleId }}__{{ $featureSlug }}"
+                                                flatpickr='{"enableTime":true,"time_24hr":true,"dateFormat":"Y-m-d H:i"}'
+                                                :disabled="! auth()->user()->can('auth.permissions.update')"
+                                            />
                                         </td>
                                         @foreach (['create', 'read', 'update', 'delete'] as $action)
                                             <td class="text-center">
@@ -99,7 +97,7 @@
                                                         x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}', null,
                                                             '{{ $action }}')"
                                                         @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', null, '{{ $action }}')"
-                                                        :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                        @disabled(!auth()->user()->can('auth.permissions.update'))
                                                     >
                                                 @else
                                                     <span class="text-gray-400">-</span>
@@ -126,18 +124,15 @@
                                                         type="button"
                                                         x-text="modeLabel('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}')"
                                                         @click="toggleMode('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}')"
-                                                        :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                        @disabled(!auth()->user()->can('auth.permissions.update'))
                                                     ></button>
                                                 </td>
                                                 <td class="text-center">
-                                                    <input
-                                                        class="form-input"
-                                                        type="datetime-local"
-                                                        x-bind:value="expiresAtValue('{{ $moduleId }}', '{{ $featureSlug }}',
-                                                            '{{ $subFeatureSlug }}')"
-                                                        @change="setExpiresAt('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}', $event.target.value)"
-                                                        :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
-                                                    >
+                                                    <x-synapse-datepicker
+                                                        wire:model="expiresAt.{{ $moduleId }}__{{ $featureSlug }}__{{ $subFeatureSlug }}"
+                                                        flatpickr='{"enableTime":true,"time_24hr":true,"dateFormat":"Y-m-d H:i"}'
+                                                        :disabled="! auth()->user()->can('auth.permissions.update')"
+                                                    />
                                                 </td>
                                                 @foreach (['create', 'read', 'update', 'delete'] as $action)
                                                     <td class="text-center">
@@ -150,7 +145,7 @@
                                                                     '{{ $subFeatureSlug }}', '{{ $action }}'
                                                                 )"
                                                                 @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}', '{{ $action }}')"
-                                                                :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                                @disabled(!auth()->user()->can('auth.permissions.update'))
                                                             >
                                                         @else
                                                             <span class="text-gray-400">-</span>
@@ -184,7 +179,7 @@
             <button
                 class="btn primary mr-2"
                 type="button"
-                @click="$wire.save(JSON.parse(JSON.stringify(permissions)))"
+                @click="savePermissions()"
                 wire:loading.attr="disabled"
                 wire:target="save"
             >
@@ -220,8 +215,15 @@
     (() => {
         const register = () => {
             Alpine.data('authUserPermissions', () => ({
+                pageName: @js(__('synauth::user_permissions.title', ['name' => $targetUser->name])),
+                isHome: false,
                 permissions: @js((object) $permissions),
                 moduleAcl: @js($moduleAcl),
+
+                // JSON is not reachable from CSP-mode attribute expressions.
+                savePermissions() {
+                    this.$wire.save(JSON.parse(JSON.stringify(this.permissions)));
+                },
 
                 keyFor(module, feature, subFeature) {
                     return subFeature ? `${module}.${feature}.${subFeature}` :
@@ -233,7 +235,6 @@
                     if (!this.permissions[key]) {
                         this.permissions[key] = {
                             type: 'allow',
-                            expires_at: null,
                             create: false,
                             read: false,
                             update: false,
@@ -265,19 +266,6 @@
                     return mode === 'deny' ?
                         '{{ __('synauth::user_permissions.permissions.deny') }}' :
                         '{{ __('synauth::user_permissions.permissions.allow') }}';
-                },
-
-                expiresAtValue(module, feature, subFeature) {
-                    const key = this.keyFor(module, feature, subFeature);
-                    const value = this.permissions[key]?.expires_at ?? null;
-                    // datetime-local inputs need 'YYYY-MM-DDTHH:mm', not the 'YYYY-MM-DD HH:mm:ss' the server stores.
-                    return value ? value.replace(' ', 'T').slice(0, 16) : '';
-                },
-
-                setExpiresAt(module, feature, subFeature, value) {
-                    const key = this.ensureRow(module, feature, subFeature);
-                    this.permissions[key].expires_at = value ? value.replace('T', ' ') + ':00' :
-                        null;
                 },
             }));
         };

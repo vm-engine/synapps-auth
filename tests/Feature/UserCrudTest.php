@@ -545,6 +545,28 @@ test('dev user can restore a soft-deleted user', function () {
     expect(User::find($this->testUser->id))->not->toBeNull();
 });
 
+test('trash view shows a read-only status badge instead of the status toggle', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserList::class)
+        ->call('confirmDelete', $this->testUser->delete_token)
+        ->call('deleteUser');
+
+    Livewire::test(UserList::class)
+        ->set('showTrashed', true)
+        ->assertDontSeeHtml('user-status-toggler-'.$this->testUser->id)
+        ->assertSee(__('synauth::users.filters.active'));
+});
+
+test('an empty trash says so instead of prompting to create a user', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserList::class)
+        ->set('showTrashed', true)
+        ->assertSee(__('synauth::users.no_trashed_users'))
+        ->assertDontSee(__('synauth::users.no_users'));
+});
+
 test('dev user can permanently delete a trashed user with no dependents after OTP verification', function () {
     $this->actingAs($this->devUser);
 

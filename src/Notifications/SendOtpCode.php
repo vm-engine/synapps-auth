@@ -15,7 +15,8 @@ class SendOtpCode extends Notification
      */
     public function __construct(
         public string $code,
-        public int $expiryMinutes
+        public int $expiryMinutes,
+        public bool $forLogin = true,
     ) {}
 
     /**
@@ -36,13 +37,17 @@ class SendOtpCode extends Notification
         $brand = config('synapps.apps.app_name', config('app.name'));
 
         return (new MailMessage)
-            ->subject(__('Two-Factor Authentication Code'))
+            ->subject($this->forLogin ? __('Two-Factor Authentication Code') : __('Verification Code'))
             ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
-            ->line(__('You have requested to log in to your account.'))
+            ->line($this->forLogin
+                ? __('You have requested to log in to your account.')
+                : __('A verification code was requested to confirm an action on your account.'))
             ->line(__('Your verification code is:'))
             ->line('**'.$this->code.'**')
             ->line(__('This code will expire in :minutes minutes.', ['minutes' => $this->expiryMinutes]))
-            ->line(__('If you did not attempt to log in, please ignore this email and ensure your account is secure.'))
+            ->line($this->forLogin
+                ? __('If you did not attempt to log in, please ignore this email and ensure your account is secure.')
+                : __('If you did not request this code, please ignore this email and ensure your account is secure.'))
             ->salutation(__('Thank you,').'<br>'.$brand);
     }
 

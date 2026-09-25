@@ -56,6 +56,7 @@ return [
     'blocked_until_tooltip' => 'Pengguna diblokir sementara karena percobaan login yang gagal',
     'no_users_found' => 'Tidak ada pengguna yang cocok dengan filter saat ini.',
     'no_users' => 'Tidak ada pengguna ditemukan. Buat pengguna pertama Anda untuk memulai.',
+    'no_trashed_users' => 'Tempat sampah kosong. Pengguna yang dihapus akan muncul di sini.',
 
     // Aksi
     'edit' => 'Edit',
@@ -122,7 +123,7 @@ return [
 
     // Konfirmasi hapus
     'delete_user_title' => 'Hapus Pengguna',
-    'delete_user_message' => 'Apakah Anda yakin ingin menghapus :name? Tindakan ini tidak dapat dibatalkan.',
+    'delete_user_message' => 'Apakah Anda yakin ingin menghapus :name? Pengguna akan dipindahkan ke tempat sampah dan dapat dipulihkan nanti.',
     'confirm_delete' => 'Ya, Hapus Pengguna',
 
     // Pesan

@@ -259,7 +259,7 @@
                                         };
                                     @endphp
                                     <x-synapse-badge :color="$activityBadgeColor">
-                                        {{ __('synauth::activity.labels.actions.' . $activity->action, [], $activity->action) }}
+                                        {{ \VmEngine\SynAuth\Models\UserActivity::label('actions', $activity->action) }}
                                     </x-synapse-badge>
                                 </td>
                                 <td>
@@ -268,7 +268,7 @@
                                     </p>
                                     @if ($activity->feature)
                                         <p class="text-xs text-gray-500 dark:text-gray-400">
-                                            {{ __('synauth::activity.labels.features.' . $activity->feature, [], $activity->feature) }}
+                                            {{ \VmEngine\SynAuth\Models\UserActivity::label('features', $activity->feature) }}
                                         </p>
                                     @endif
                                 </td>

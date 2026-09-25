@@ -93,6 +93,52 @@ class ActivityMetadataViewer extends Component
         $this->dispatch('open-modal-activity-metadata-viewer');
     }
 
+    /**
+     * One row per field present on either side, in first-seen order.
+     *
+     * @return list<array{key: string, before: array{text: string, block: bool, empty: bool}, after: array{text: string, block: bool, empty: bool}, changed: bool}>
+     */
+    public function diffRows(): array
+    {
+        $before = $this->before ?? [];
+        $after = $this->after ?? [];
+        $hasBoth = $this->before !== null && $this->after !== null;
+
+        $rows = [];
+        foreach (array_unique([...array_keys($before), ...array_keys($after)]) as $key) {
+            $rows[] = [
+                'key' => (string) $key,
+                'before' => self::formatValue($before[$key] ?? null),
+                'after' => self::formatValue($after[$key] ?? null),
+                'changed' => $hasBoth && ($before[$key] ?? null) !== ($after[$key] ?? null),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return array{text: string, block: bool, empty: bool}
+     */
+    protected static function formatValue(mixed $value): array
+    {
+        return match (true) {
+            $value === null => ['text' => '—', 'block' => false, 'empty' => true],
+            is_bool($value) => ['text' => $value ? 'true' : 'false', 'block' => false, 'empty' => false],
+            is_scalar($value) => ['text' => (string) $value, 'block' => false, 'empty' => false],
+            default => [
+                // JSON_PRETTY_PRINT indents by 4; halve it so nested rows fit the modal column.
+                'text' => (string) preg_replace_callback(
+                    '/^( {4})+/m',
+                    fn (array $indent): string => str_repeat(' ', intdiv(strlen($indent[0]), 2)),
+                    (string) json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                ),
+                'block' => true,
+                'empty' => false,
+            ],
+        };
+    }
+
     public function render(): View
     {
         return view('synauth::livewire.activity-metadata-viewer');

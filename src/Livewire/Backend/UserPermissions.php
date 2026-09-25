@@ -15,8 +15,16 @@ class UserPermissions extends Component
 {
     public User $targetUser;
 
-    /** @var array<string, array{type: string, expires_at: string|null, create: bool, read: bool, update: bool, delete: bool}> */
+    /** @var array<string, array{type: string, create: bool, read: bool, update: bool, delete: bool}> */
     public array $permissions = [];
+
+    /**
+     * Expiry per permission row, bound to <x-synapse-datepicker>. Keyed by wireKey()
+     * (dots → "__") because "auth.roles" would be split into a nested wire:model path.
+     *
+     * @var array<string, string|null>
+     */
+    public array $expiresAt = [];
 
     /** @var array<string, mixed> */
     public array $moduleAcl = [];
@@ -36,7 +44,25 @@ class UserPermissions extends Component
 
         $this->targetUser = $target;
         $this->moduleAcl = $authService->loadModuleAcl();
+        $this->seedExpiresAt();
         $this->loadPermissions($userPermissionService);
+    }
+
+    /**
+     * Pre-create an expiry slot for every ACL row: $wire.entangle() in the datepicker
+     * fails for keys that don't exist on the component yet.
+     */
+    protected function seedExpiresAt(): void
+    {
+        foreach ($this->moduleAcl as $moduleId => $features) {
+            foreach ((array) $features as $featureSlug => $featureData) {
+                $this->expiresAt[self::wireKey("{$moduleId}.{$featureSlug}")] = null;
+
+                foreach ((array) ($featureData['sub'] ?? []) as $subFeatureSlug => $subFeatureData) {
+                    $this->expiresAt[self::wireKey("{$moduleId}.{$featureSlug}.{$subFeatureSlug}")] = null;
+                }
+            }
+        }
     }
 
     protected function loadPermissions(UserPermissionService $userPermissionService): void
@@ -48,17 +74,22 @@ class UserPermissions extends Component
 
             $this->permissions[$key] = [
                 'type' => $permission->type->value,
-                'expires_at' => $permission->expires_at?->toDateTimeString(),
                 'create' => $permission->can_create,
                 'read' => $permission->can_read,
                 'update' => $permission->can_update,
                 'delete' => $permission->can_delete,
             ];
+            $this->expiresAt[self::wireKey($key)] = $permission->expires_at?->format('Y-m-d H:i');
         }
     }
 
+    public static function wireKey(string $permissionKey): string
+    {
+        return str_replace('.', '__', $permissionKey);
+    }
+
     /**
-     * @param  array<string, array{type: string, expires_at: string|null, create: bool, read: bool, update: bool, delete: bool}>|null  $permissions
+     * @param  array<string, array{type: string, create: bool, read: bool, update: bool, delete: bool}>|null  $permissions
      */
     public function save(UserPermissionService $userPermissionService, ?array $permissions = null): void
     {
@@ -76,6 +107,12 @@ class UserPermissions extends Component
 
         $permissions = $permissions ?? $this->permissions;
         $this->permissions = $permissions;
+
+        $this->validate(['expiresAt.*' => ['nullable', 'date_format:Y-m-d H:i']]);
+
+        foreach ($permissions as $key => $data) {
+            $permissions[$key]['expires_at'] = $this->expiresAt[self::wireKey($key)] ?? null;
+        }
 
         $userPermissionService->syncPermissions($actor, $this->targetUser, $permissions);
 

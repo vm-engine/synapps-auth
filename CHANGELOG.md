@@ -8,10 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [3.0.0] - Unreleased
 
 ### Fixed
+- **Users list returned 500** (multiple root elements after the semantic-CSS migration).
+- **Saving direct user permissions and role permissions did nothing** — the Save button used `JSON`, unavailable to the CSP-safe Alpine evaluator.
+- Permission pages bound `:disabled="auth()->user()->can(...)"` on plain inputs (Alpine, not Blade) — 189 console errors and controls never disabled for read-only users; now `@disabled(...)`.
+- Activity log showed raw `synauth::activity.labels.*` keys — dotted keys can't resolve through `__()`; new `UserActivity::label()`; added missing labels (direct permissions, API tokens, OTP).
+- `HasCreator` / `HasUpdater` returned null once the user was soft-deleted; they now include trashed users (when the user model uses `SoftDeletes`).
+- OTP emails for non-login actions (OTP-gated actions, password/2FA changes) no longer say "you requested to log in".
+- Trashed users list: empty-trash message, and read-only status badge instead of a live toggle.
+- Create User / Show Trashed toolbar buttons had different heights.
 - **`HasExtensibleProperties::__set()` crashed on non-extension properties** — it fell back to `parent::__set()`, which `Livewire\Component` doesn't define, throwing `BadMethodCallException`. It now throws Livewire's `PropertyNotFoundException`, mirroring `__get()`.
 - API `Authenticate` middleware now narrows the Sanctum user with `instanceof User` (returns 401 otherwise) instead of assuming the SynAuth model.
 
 ### Changed
+- **Direct-permission expiry uses `<x-synapse-datepicker>`** (with time). Expiry now lives in Livewire state (`$expiresAt`, keys with `__` in place of dots) and is validated as `Y-m-d H:i` on save instead of being passed to `Carbon::parse()` raw.
+- **Activity "Change Details" modal**: wider, single Field / Before / After diff table, pretty-printed JSON, changed rows highlighted.
+- Soft-delete confirmation copy now says the user goes to trash.
 - **PHPStan level 7 with a minimal ignore list.** Removed the blanket `ignoreErrors` patterns, the empty baseline and the unused `phpstan-stubs/auth.stub`; only two path-scoped ignores remain (optional `synapps::` view-override `exists()` checks, library traits unused in-package).
 - `HasCreator::creator()` / `HasUpdater::updater()` are typed `BelongsTo<User, $this>`, so consuming modules get a typed creator/updater.
 - `PermissionResolver` split into `scopeToAbility()` (query constraints) and `mostSpecificMatch()` (ranking); conditions are now evaluated lazily via `first($callback)` after the specificity sort. Same results.
