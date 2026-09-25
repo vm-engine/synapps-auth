@@ -662,3 +662,20 @@ test('user cannot access other users profile', function () {
         ->assertSet('name', $this->user->name)
         ->assertSet('email', $this->user->email);
 });
+
+test('profile password change clears the password change required flag', function () {
+    Notification::fake();
+    $this->user->update(['password_change_required' => true]);
+
+    Livewire::test(Security::class)->call('sendPasswordOtp');
+    $otp = Notification::sent($this->user, SendOtpCode::class)->first()->code;
+
+    Livewire::test(Security::class)
+        ->set('newPassword', 'NewPassword123!')
+        ->set('newPassword_confirmation', 'NewPassword123!')
+        ->set('passwordOtp', $otp)
+        ->call('updatePassword')
+        ->assertHasNoErrors();
+
+    expect($this->user->fresh()->password_change_required)->toBeFalse();
+});

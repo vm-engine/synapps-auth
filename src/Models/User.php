@@ -56,6 +56,7 @@ use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
  * @property int|null $status_changed_by
  * @property string|null $status_reason
  * @property bool $is_api_user
+ * @property bool $password_change_required
  * @property string|null $employee_code
  * @property string|null $remember_token
  * @property Carbon|null $created_at
@@ -127,6 +128,17 @@ class User extends Authenticatable implements MustVerifyEmail
         'status_changed_by',
         'status_reason',
         'is_api_user',
+        'password_change_required',
+    ];
+
+    /**
+     * In-memory defaults mirroring DB column defaults, so a freshly created
+     * instance never writes NULL back on a later update().
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'password_change_required' => false,
     ];
 
     /**
@@ -177,6 +189,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'status' => 'integer',
             'status_changed_at' => 'datetime',
             'is_api_user' => 'boolean',
+            'password_change_required' => 'boolean',
         ];
     }
 

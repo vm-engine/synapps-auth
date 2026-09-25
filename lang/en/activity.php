@@ -60,6 +60,7 @@ return [
             'email.changed' => 'Email Changed',
             'email.change_cancelled' => 'Email Change Cancelled',
             'password.changed' => 'Password Changed',
+            'password.temporary_changed' => 'Temporary Password Changed',
             '2fa.enabled' => '2FA Enabled',
             '2fa.disabled' => '2FA Disabled',
             'login' => 'Logged In',

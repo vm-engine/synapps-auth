@@ -7,6 +7,7 @@ namespace VmEngine\SynAuth\Services;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use VmEngine\SynAuth\Enums\LoginFailureReason;
 use VmEngine\SynAuth\Models\Api2faSession;
 use VmEngine\SynAuth\Models\ApiDevice;
 use VmEngine\SynAuth\Models\ApiToken;
@@ -97,6 +98,17 @@ class ApiAuthService
                 'success' => false,
                 'message' => __('auth::auth.messages.account_inactive'),
                 'error' => 'account_inactive',
+            ];
+        }
+
+        // Temporary password must be replaced via web login first
+        if ($user->password_change_required) {
+            $this->authService->recordFailedAttempt($credential, LoginFailureReason::PasswordChangeRequired->value, $user->id);
+
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.password_change_required'),
+                'error' => 'password_change_required',
             ];
         }
 
@@ -246,6 +258,14 @@ class ApiAuthService
                 'success' => false,
                 'message' => __('auth::auth.messages.account_no_longer_active'),
                 'error' => 'account_inactive',
+            ];
+        }
+
+        if ($user->password_change_required) {
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.password_change_required'),
+                'error' => 'password_change_required',
             ];
         }
 

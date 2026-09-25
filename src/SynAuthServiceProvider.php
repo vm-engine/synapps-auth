@@ -31,6 +31,7 @@ use VmEngine\SynAuth\Http\Middleware\HasRole;
 use VmEngine\SynAuth\Http\Middleware\OtpProtect;
 use VmEngine\SynAuth\Http\Middleware\Permission;
 use VmEngine\SynAuth\Http\Middleware\Refresh2FA;
+use VmEngine\SynAuth\Http\Middleware\RequirePasswordChange;
 use VmEngine\SynAuth\Livewire\ActivityMetadataViewer;
 use VmEngine\SynAuth\Livewire\Backend\ActivityLogViewer;
 use VmEngine\SynAuth\Livewire\Backend\ApiUserForm;
@@ -215,6 +216,10 @@ class SynAuthServiceProvider extends ServiceProvider
         $router->aliasMiddleware('api.token.expiry', CheckTokenExpiry::class);
         $router->aliasMiddleware('api.signed', Http\Middleware\Api\VerifyRequestSignature::class);
         $router->aliasMiddleware('api.client.token', ValidateClientToken::class);
+
+        // Force users with a temporary password to change it (web only; API handled in ApiAuthService)
+        $router->pushMiddlewareToGroup('web', RequirePasswordChange::class);
+        Livewire::addPersistentMiddleware([RequirePasswordChange::class]);
     }
 
     protected function registerRoutes(): void

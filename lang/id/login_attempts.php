@@ -37,6 +37,7 @@ return [
         'account_inactive' => 'Akun tidak aktif',
         'invalid_2fa_code' => 'Kode dua faktor tidak valid',
         'account_blocked_after_max_attempts' => 'Diblokir setelah terlalu banyak percobaan gagal',
+        'password_change_required' => 'Wajib ganti kata sandi',
     ],
 
     'no_results' => 'Tidak ada percobaan login gagal yang cocok dengan filter Anda.',

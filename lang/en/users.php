@@ -94,6 +94,8 @@ return [
         'email_verified_help' => 'Check this to mark the email as verified without requiring the user to verify.',
         'two_factor_enabled' => 'Enable Two-Factor Authentication',
         'two_factor_help' => 'Require OTP code sent via email for additional security.',
+        'password_change_required' => 'Require password change on next login',
+        'password_change_required_help' => 'The user must set a new password right after their next login before they can continue. API login is refused until then.',
     ],
 
     // Info boxes

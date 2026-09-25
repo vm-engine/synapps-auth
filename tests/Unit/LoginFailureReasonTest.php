@@ -20,5 +20,6 @@ it('matches the exact strings written by AuthService::recordFailedAttempt', func
         'account_inactive',
         'invalid_2fa_code',
         'account_blocked_after_max_attempts',
+        'password_change_required',
     ]);
 });

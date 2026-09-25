@@ -37,6 +37,7 @@ return [
         'account_inactive' => 'Account inactive',
         'invalid_2fa_code' => 'Invalid two-factor code',
         'account_blocked_after_max_attempts' => 'Blocked after too many failed attempts',
+        'password_change_required' => 'Password change required',
     ],
 
     'no_results' => 'No failed login attempts found matching your filters.',

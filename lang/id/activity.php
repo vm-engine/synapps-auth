@@ -60,6 +60,7 @@ return [
             'email.changed' => 'Email Diubah',
             'email.change_cancelled' => 'Perubahan Email Dibatalkan',
             'password.changed' => 'Kata Sandi Diubah',
+            'password.temporary_changed' => 'Kata Sandi Sementara Diubah',
             '2fa.enabled' => '2FA Diaktifkan',
             '2fa.disabled' => '2FA Dinonaktifkan',
             'login' => 'Masuk',

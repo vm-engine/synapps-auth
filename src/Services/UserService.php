@@ -58,6 +58,7 @@ class UserService
             'password' => $data['password'],
             'status' => $data['status'] ?? User::STATUS_ACTIVE,
             'two_factor_enabled' => $data['two_factor_enabled'] ?? false,
+            'password_change_required' => $data['password_change_required'] ?? false,
         ]);
 
         // Sync roles
@@ -127,6 +128,7 @@ class UserService
         $user->username = $data['username'] ?? $user->username;
         $user->status = $data['status'] ?? $user->status;
         $user->two_factor_enabled = $data['two_factor_enabled'] ?? $user->two_factor_enabled;
+        $user->password_change_required = $data['password_change_required'] ?? $user->password_change_required;
 
         // Update password if provided
         if (isset($data['password']) && ! empty($data['password'])) {
@@ -1128,6 +1130,7 @@ class UserService
         // Update password
         $user->update([
             'password' => Hash::make($newPassword),
+            'password_change_required' => false,
         ]);
 
         // Log activity
@@ -1139,6 +1142,25 @@ class UserService
         );
 
         return true;
+    }
+
+    /**
+     * Replace a temporary password on first login (no OTP: the user just
+     * authenticated with the temporary password) and clear the flag.
+     */
+    public function changeRequiredPassword(User $user, string $newPassword): void
+    {
+        $user->update([
+            'password' => Hash::make($newPassword),
+            'password_change_required' => false,
+        ]);
+
+        $this->authService->logActivity(
+            $user->id,
+            'password.temporary_changed',
+            'Temporary password replaced on first login',
+            'auth.profile'
+        );
     }
 
     /**

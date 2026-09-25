@@ -267,3 +267,25 @@ test('old reset tokens are deleted when requesting new one', function () {
 
     expect($tokens)->toHaveCount(1);
 });
+
+test('password reset clears the password change required flag', function () {
+    $this->user->update(['password_change_required' => true]);
+
+    $token = Str::random(64);
+    PasswordResetToken::create([
+        'email' => 'test@example.com',
+        'token' => Hash::make($token),
+        'created_at' => now(),
+    ]);
+
+    Livewire::test(ResetPassword::class, [
+        'token' => $token,
+        'email' => 'test@example.com',
+    ])
+        ->set('password', 'NewPassword123!')
+        ->set('password_confirmation', 'NewPassword123!')
+        ->call('resetPassword')
+        ->assertHasNoErrors();
+
+    expect($this->user->fresh()->password_change_required)->toBeFalse();
+});

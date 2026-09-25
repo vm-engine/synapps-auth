@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 use VmEngine\SynAuth\Http\Controllers\LogoutController;
 use VmEngine\SynAuth\Http\Controllers\ProfileEmailVerification;
 use VmEngine\SynAuth\Http\Controllers\VerifyEmail as ControllersVerifyEmail;
+use VmEngine\SynAuth\Livewire\ForcePasswordChange;
 use VmEngine\SynAuth\Livewire\ForgotPassword;
 use VmEngine\SynAuth\Livewire\Login;
 use VmEngine\SynAuth\Livewire\OtpChallenge;
@@ -51,6 +52,9 @@ Route::group(['prefix' => $prefix, 'middleware' => ['guest']], function () {
 Route::group(['middleware' => ['auth']], function () {
     // OTP Challenge page (used by otp-protect middleware)
     Route::livewire('/otp-challenge', OtpChallenge::class)->name('otp-challenge');
+
+    // Forced password change for users with a temporary password (RequirePasswordChange middleware)
+    Route::livewire('/password/change', ForcePasswordChange::class)->name('password.change');
 
     // Frontend-accessible logout (no backend-access middleware required)
     Route::post('/logout', LogoutController::class)->name('logout.frontend');

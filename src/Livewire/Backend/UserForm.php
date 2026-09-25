@@ -44,6 +44,8 @@ class UserForm extends Component
 
     public bool $two_factor_enabled = false;
 
+    public bool $password_change_required = false;
+
     public bool $isEditMode = false;
 
     /**
@@ -181,6 +183,7 @@ class UserForm extends Component
             $this->status = $this->user->status;
             $this->email_verified = $this->user->email_verified_at !== null;
             $this->two_factor_enabled = $this->user->two_factor_enabled;
+            $this->password_change_required = $this->user->password_change_required;
 
             // Load extension data
             $this->loadExtensionData($this->user);
@@ -204,6 +207,7 @@ class UserForm extends Component
                 'status' => $this->status,
                 'email_verified' => $this->email_verified,
                 'two_factor_enabled' => $this->two_factor_enabled,
+                'password_change_required' => $this->password_change_required,
             ];
 
             // Add username if provided

@@ -91,6 +91,8 @@ return [
         'email_verified_help' => 'Centang untuk menandai email sebagai terverifikasi tanpa memerlukan pengguna untuk memverifikasi.',
         'two_factor_enabled' => 'Aktifkan Autentikasi Dua Faktor',
         'two_factor_help' => 'Wajibkan kode OTP yang dikirim melalui email untuk keamanan tambahan.',
+        'password_change_required' => 'Wajib ganti kata sandi saat login berikutnya',
+        'password_change_required_help' => 'Pengguna harus membuat kata sandi baru setelah login berikutnya sebelum dapat melanjutkan. Login API ditolak sampai kata sandi diganti.',
     ],
 
     // Kotak info

@@ -62,7 +62,7 @@ class AuthController extends Controller
 
         if (isset($result['error'])) {
             match ($result['error']) {
-                'account_banned', 'account_blocked', 'account_inactive' => $statusCode = 403,
+                'account_banned', 'account_blocked', 'account_inactive', 'password_change_required' => $statusCode = 403,
                 'validation_error' => $statusCode = 422,
                 default => null,
             };

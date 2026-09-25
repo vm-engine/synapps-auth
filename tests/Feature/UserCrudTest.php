@@ -974,3 +974,45 @@ test('unban logs activity', function () {
     expect($activity)->not->toBeNull();
     expect($activity->description)->toContain('Unbanned user');
 });
+
+// ============================================
+// TEMPORARY PASSWORD FLAG
+// ============================================
+
+test('password change required checkbox is unchecked by default on create', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserForm::class)
+        ->assertSet('password_change_required', false);
+});
+
+test('admin can create a user with a temporary password', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserForm::class)
+        ->set('name', 'Temp User')
+        ->set('email', 'temp@example.com')
+        ->set('username', 'tempuser')
+        ->set('password', 'SecurePass123!')
+        ->set('password_confirmation', 'SecurePass123!')
+        ->set('roles', [$this->userRole->id])
+        ->set('status', User::STATUS_ACTIVE)
+        ->set('password_change_required', true)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(User::where('email', 'temp@example.com')->first()->password_change_required)->toBeTrue();
+});
+
+test('edit form loads and saves the password change required flag', function () {
+    $this->actingAs($this->devUser);
+    $this->testUser->update(['password_change_required' => true]);
+
+    Livewire::test(UserForm::class, ['userId' => $this->testUser->id])
+        ->assertSet('password_change_required', true)
+        ->set('password_change_required', false)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($this->testUser->fresh()->password_change_required)->toBeFalse();
+});

@@ -565,6 +565,7 @@ class AuthService
         // Reset password
         $user->update([
             'password' => Hash::make($password),
+            'password_change_required' => false,
         ]);
 
         // Reset failed login attempts if any

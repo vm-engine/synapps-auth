@@ -241,6 +241,23 @@
                         </p>
                     </div>
 
+                    <!-- Require Password Change -->
+                    <div class="form-box">
+                        <label class="flex cursor-pointer items-center gap-2">
+                            <input
+                                class="form-checkbox"
+                                id="password_change_required"
+                                name="password_change_required"
+                                type="checkbox"
+                                wire:model="password_change_required"
+                            >
+                            <span>{{ __('synauth::users.form.password_change_required') }}</span>
+                        </label>
+                        <p class="ml-6 mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            {{ __('synauth::users.form.password_change_required_help') }}
+                        </p>
+                    </div>
+
                     <!-- Password Requirements Info Box -->
                     @if (!$isEditMode)
                         <x-synapse-alert
