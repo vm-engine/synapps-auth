@@ -16,6 +16,7 @@ use VmEngine\SynAuth\Database\Factories\UserActivityFactory;
 /**
  * @property int $id
  * @property int $user_id
+ * @property int|null $impersonator_id
  * @property string $action
  * @property string|null $module
  * @property string|null $feature
@@ -46,6 +47,7 @@ class UserActivity extends Model
      */
     protected $fillable = [
         'user_id',
+        'impersonator_id',
         'action',
         'module',
         'feature',
@@ -64,6 +66,7 @@ class UserActivity extends Model
     {
         return [
             'user_id' => 'integer',
+            'impersonator_id' => 'integer',
             'metadata' => 'encrypted:array',
         ];
     }
@@ -125,6 +128,16 @@ class UserActivity extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Get the dev user who performed this activity while impersonating, if any.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function impersonator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'impersonator_id');
     }
 
     /**

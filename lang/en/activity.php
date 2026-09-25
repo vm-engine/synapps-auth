@@ -36,6 +36,7 @@ return [
         'description' => 'Description',
         'details' => 'Details',
         'ip_address' => 'IP Address',
+        'impersonated_by' => 'Impersonated By',
         'user_agent' => 'User Agent',
         'date' => 'Date & Time',
     ],
@@ -54,6 +55,8 @@ return [
     'labels' => [
         'actions' => [
             'profile.updated' => 'Profile Updated',
+            'impersonate.start' => 'Impersonation Started',
+            'impersonate.stop' => 'Impersonation Stopped',
             'avatar.updated' => 'Avatar Updated',
             'avatar.deleted' => 'Avatar Removed',
             'email.change_requested' => 'Email Change Requested',
@@ -98,6 +101,7 @@ return [
         ],
         'features' => [
             'auth.users' => 'Users',
+            'impersonation' => 'Impersonation',
             'auth.roles' => 'Roles',
             'auth.api_users' => 'API Users',
             'auth.profile' => 'Profile',

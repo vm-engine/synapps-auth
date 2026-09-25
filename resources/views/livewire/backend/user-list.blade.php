@@ -231,6 +231,23 @@
                                     <td>
                                         <div class="flex items-center gap-2">
                                             @if (!$showTrashed)
+                                                @if ($this->canImpersonate($user))
+                                                    <button
+                                                        class="btn-icon primary has-tooltip group"
+                                                        data-user-id="{{ $user->id }}"
+                                                        data-title="{{ __('synauth::impersonation.confirm_title') }}"
+                                                        data-message="{{ __('synauth::impersonation.confirm_message', ['name' => $user->name]) }}"
+                                                        data-confirm-text="{{ __('synauth::impersonation.start') }}"
+                                                        data-cancel-text="{{ __('synauth::users.cancel') }}"
+                                                        type="button"
+                                                        x-data="authUserImpersonateConfirm"
+                                                        @click="handleClick()"
+                                                    >
+                                                        <span class="ph ph-user-switch"></span>
+                                                        <span class="tooltip">{{ __('synauth::impersonation.start') }}</span>
+                                                    </button>
+                                                @endif
+
                                                 @if (auth()->user()->can('auth.users.update'))
                                                     <a
                                                         class="btn-icon warning has-tooltip group"
@@ -486,6 +503,23 @@
 <script nonce="{{ csp_nonce() }}">
     (() => {
         const register = () => {
+            Alpine.data('authUserImpersonateConfirm', () => ({
+                handleClick() {
+                    const data = this.$el.dataset;
+                    this.$dispatch('confirm-dialog', {
+                        title: data.title,
+                        message: data.message,
+                        confirmText: data.confirmText,
+                        cancelText: data.cancelText,
+                        confirmColor: 'warning',
+                        icon: 'ph ph-user-switch',
+                        onConfirm: () => {
+                            this.$wire.impersonate(Number(data.userId));
+                        }
+                    });
+                }
+            }));
+
             Alpine.data('authUserDeleteConfirm', (token, title, message, confirmText, cancelText) => ({
                 handleClick() {
                     this.$wire.confirmDelete(token);

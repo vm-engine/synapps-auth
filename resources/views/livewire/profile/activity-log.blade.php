@@ -143,6 +143,16 @@
                                             >
                                                 {{ \VmEngine\SynAuth\Models\UserActivity::label('actions', $activity->action) }}
                                             </x-synapse-badge>
+                                            @if ($activity->impersonator_id !== null)
+                                                <x-synapse-badge
+                                                    class="ml-1"
+                                                    color="warning"
+                                                    size="sm"
+                                                    icon="ph ph-user-switch"
+                                                >
+                                                    {{ __('synauth::impersonation.performed_by_support') }}
+                                                </x-synapse-badge>
+                                            @endif
                                         </td>
                                         <td class="px-6 py-4 text-sm text-gray-900">
                                             <div class="max-w-md">

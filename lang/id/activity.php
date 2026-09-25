@@ -36,6 +36,7 @@ return [
         'description' => 'Deskripsi',
         'details' => 'Detail',
         'ip_address' => 'Alamat IP',
+        'impersonated_by' => 'Diimpersonasi Oleh',
         'user_agent' => 'User Agent',
         'date' => 'Tanggal & Waktu',
     ],
@@ -54,6 +55,8 @@ return [
     'labels' => [
         'actions' => [
             'profile.updated' => 'Profil Diperbarui',
+            'impersonate.start' => 'Impersonasi Dimulai',
+            'impersonate.stop' => 'Impersonasi Dihentikan',
             'avatar.updated' => 'Avatar Diperbarui',
             'avatar.deleted' => 'Avatar Dihapus',
             'email.change_requested' => 'Perubahan Email Diminta',
@@ -98,6 +101,7 @@ return [
         ],
         'features' => [
             'auth.users' => 'Pengguna',
+            'impersonation' => 'Impersonasi',
             'auth.roles' => 'Peran',
             'auth.api_users' => 'Pengguna API',
             'auth.profile' => 'Profil',

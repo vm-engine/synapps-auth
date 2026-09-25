@@ -27,6 +27,7 @@ use VmEngine\SynAuth\Http\Middleware\Api\CheckTokenExpiry;
 use VmEngine\SynAuth\Http\Middleware\Api\ValidateClientToken;
 use VmEngine\SynAuth\Http\Middleware\Authenticate;
 use VmEngine\SynAuth\Http\Middleware\BackendAccess;
+use VmEngine\SynAuth\Http\Middleware\BlockWhileImpersonating;
 use VmEngine\SynAuth\Http\Middleware\HasRole;
 use VmEngine\SynAuth\Http\Middleware\OtpProtect;
 use VmEngine\SynAuth\Http\Middleware\Permission;
@@ -61,6 +62,7 @@ use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Services\ComponentResolver;
 use VmEngine\SynAuth\Services\ExtensionManager;
+use VmEngine\SynAuth\Services\ImpersonationService;
 use VmEngine\SynAuth\Services\OtpProtectionService;
 
 class SynAuthServiceProvider extends ServiceProvider
@@ -219,7 +221,9 @@ class SynAuthServiceProvider extends ServiceProvider
 
         // Force users with a temporary password to change it (web only; API handled in ApiAuthService)
         $router->pushMiddlewareToGroup('web', RequirePasswordChange::class);
-        Livewire::addPersistentMiddleware([RequirePasswordChange::class]);
+        // Keep an impersonating dev out of the impersonated user's account settings
+        $router->pushMiddlewareToGroup('web', BlockWhileImpersonating::class);
+        Livewire::addPersistentMiddleware([RequirePasswordChange::class, BlockWhileImpersonating::class]);
     }
 
     protected function registerRoutes(): void
@@ -293,6 +297,11 @@ class SynAuthServiceProvider extends ServiceProvider
             $user = Auth::user();
 
             return $user->isDev();
+        });
+
+        // @impersonating - Current session is a dev acting as another user
+        $blade->if('impersonating', function () {
+            return app(ImpersonationService::class)->isImpersonating();
         });
 
         // @isActive - Check if user is active

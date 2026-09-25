@@ -19,6 +19,7 @@ use VmEngine\Synapse\Traits\RemembersQueryParams;
 use VmEngine\Synapse\Traits\WithSortablePagination;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Services\ImpersonationService;
 use VmEngine\SynAuth\Services\UserPermissionService;
 use VmEngine\SynAuth\Services\UserService;
 use VmEngine\SynAuth\Traits\WithOtpProtection;
@@ -363,6 +364,40 @@ class UserList extends Component
                 'message' => $e->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * Dev only: switch the session to the given user.
+     */
+    public function impersonate(int $userId, ImpersonationService $impersonation): void
+    {
+        /** @var User $actor */
+        $actor = Auth::user();
+        $target = User::find($userId);
+
+        if ($target === null || ! $impersonation->canImpersonate($actor, $target)) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::impersonation.messages.not_allowed'),
+            ]);
+
+            return;
+        }
+
+        $impersonation->start($actor, $target);
+
+        $this->redirect('/');
+    }
+
+    public function canImpersonate(User $target): bool
+    {
+        /** @var User $actor */
+        $actor = Auth::user();
+        // Called once per row: load the actor's roles once so isDev() doesn't query each time.
+        $actor->loadMissing('roles');
+
+        return app(ImpersonationService::class)->canImpersonate($actor, $target);
     }
 
     public function confirmDelete(string $token): void

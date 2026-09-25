@@ -94,6 +94,20 @@
                         />
                     </div>
 
+                    <!-- Source Filter -->
+                    <div class="form-box">
+                        <label>{{ __('synauth::impersonation.filter.label') }}</label>
+                        <x-synapse-adv-select
+                            wire-model="filterSource"
+                            :live="true"
+                            :options="[
+                                ['value' => '', 'label' => __('synauth::impersonation.filter.all')],
+                                ['value' => 'normal', 'label' => __('synauth::impersonation.filter.normal')],
+                                ['value' => 'impersonated', 'label' => __('synauth::impersonation.filter.impersonated')],
+                            ]"
+                        />
+                    </div>
+
                     <!-- Date From (Flatpickr) -->
                     <div class="form-box">
                         <label for="dateFrom">{{ __('synauth::activity.filters.date_from') }}</label>
@@ -241,6 +255,16 @@
                                             <p class="font-medium">{{ $activity->user->name }}</p>
                                             <p class="text-xs text-gray-500 dark:text-gray-400">
                                                 {{ $activity->user->email }}</p>
+                                            @if ($activity->impersonator)
+                                                <x-synapse-badge
+                                                    class="mt-1"
+                                                    color="warning"
+                                                    size="sm"
+                                                    icon="ph ph-user-switch"
+                                                >
+                                                    {{ __('synauth::impersonation.via', ['name' => $activity->impersonator->name]) }}
+                                                </x-synapse-badge>
+                                            @endif
                                         </div>
                                     @else
                                         <span class="text-gray-500 dark:text-gray-400 italic">

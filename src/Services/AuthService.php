@@ -794,6 +794,9 @@ class AuthService
      * column as ['before' => ..., 'after' => ...]. Pass only $after for a
      * create, only $before for a delete, both for an update.
      *
+     * Rows written while impersonating automatically carry the real (dev)
+     * user's id in impersonator_id.
+     *
      * @param  array<string, mixed>|null  $before
      * @param  array<string, mixed>|null  $after
      */
@@ -808,6 +811,7 @@ class AuthService
     ): void {
         UserActivity::create([
             'user_id' => $userId,
+            'impersonator_id' => session(ImpersonationService::SESSION_KEY),
             'action' => $action,
             'module' => $module,
             'feature' => $feature,

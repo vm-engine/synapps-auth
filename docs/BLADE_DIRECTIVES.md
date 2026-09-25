@@ -148,6 +148,18 @@ Check if the authenticated user is a developer/superuser (role level 0).
 
 Dev users have full access to all permissions and cannot be banned or deleted.
 
+### @impersonating
+
+True while a dev is impersonating another user (see `ImpersonationService`). Use `@unlessimpersonating` to hide things that must not be reachable during impersonation, such as account-settings links.
+
+```blade
+@unlessimpersonating
+    <a href="{{ route('auth.profile.edit') }}">Edit Profile</a>
+@endimpersonating
+```
+
+The `<x-synauth::impersonation-banner />` component uses it to show the "Stop impersonating" banner.
+
 ### @isActive
 
 Check if the authenticated user's status is active.

@@ -39,6 +39,10 @@ class ActivityLogViewer extends Component
     #[Url()]
     public ?string $filterAction = null;
 
+    /** Null/'' = all, 'normal' = not impersonated, 'impersonated' = impersonated only */
+    #[Url()]
+    public ?string $filterSource = null;
+
     #[Url()]
     public ?string $dateFrom = null;
 
@@ -50,7 +54,7 @@ class ActivityLogViewer extends Component
      */
     protected function rememberedParams(): array
     {
-        return ['search', 'filterUser', 'filterModule', 'filterAction', 'dateFrom', 'dateTo', 'sortField', 'sortDirection'];
+        return ['search', 'filterUser', 'filterModule', 'filterAction', 'filterSource', 'dateFrom', 'dateTo', 'sortField', 'sortDirection'];
     }
 
     /**
@@ -93,7 +97,7 @@ class ActivityLogViewer extends Component
 
     public function clearFilters(): void
     {
-        $this->reset(['search', 'filterUser', 'filterModule', 'filterAction']);
+        $this->reset(['search', 'filterUser', 'filterModule', 'filterAction', 'filterSource']);
         $this->dateFrom = now()->subDays(7)->format('Y-m-d');
         $this->dateTo = now()->format('Y-m-d');
         $this->resetPage();
@@ -115,6 +119,7 @@ class ActivityLogViewer extends Component
         // CSV headers
         fputcsv($handle, [
             __('synauth::activity.table.user'),
+            __('synauth::activity.table.impersonated_by'),
             __('synauth::activity.table.action'),
             __('synauth::activity.table.module'),
             __('synauth::activity.table.feature'),
@@ -127,6 +132,7 @@ class ActivityLogViewer extends Component
         foreach ($activities as $activity) {
             fputcsv($handle, [
                 $activity->user->name ?? 'System',
+                $activity->impersonator->name ?? '-',
                 $activity->action,
                 $activity->module ?? '-',
                 $activity->feature ?? '-',
@@ -181,7 +187,7 @@ class ActivityLogViewer extends Component
      */
     protected function getFilteredQuery(): Builder
     {
-        $query = UserActivity::query()->with('user:id,name,email');
+        $query = UserActivity::query()->with('user:id,name,email', 'impersonator:id,name');
 
         // Apply search filter (user name, email, description)
         if (! empty($this->search) && strlen($this->search) >= 2) {
@@ -207,6 +213,13 @@ class ActivityLogViewer extends Component
         // Apply action filter
         if (! empty($this->filterAction)) {
             $query->where('action', $this->filterAction);
+        }
+
+        // Apply source filter (impersonated vs normal)
+        if ($this->filterSource === 'impersonated') {
+            $query->whereNotNull('impersonator_id');
+        } elseif ($this->filterSource === 'normal') {
+            $query->whereNull('impersonator_id');
         }
 
         // Apply date range filter
