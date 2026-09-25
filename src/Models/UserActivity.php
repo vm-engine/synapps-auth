@@ -10,8 +10,22 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use VmEngine\SynAuth\Database\Factories\UserActivityFactory;
 
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property string $action
+ * @property string|null $module
+ * @property string|null $feature
+ * @property string|null $description
+ * @property array<string, mixed>|null $metadata
+ * @property string|null $ip_address
+ * @property string|null $user_agent
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
 class UserActivity extends Model
 {
     /** @use HasFactory<UserActivityFactory> */
@@ -28,7 +42,7 @@ class UserActivity extends Model
     /**
      * The attributes that are mass assignable.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [
         'user_id',

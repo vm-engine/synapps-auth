@@ -21,16 +21,16 @@ trait HasExtensibleFields
     protected function initializeHasExtensibleFields(): void
     {
         // Merge fillable fields from extensions
-        $this->fillable = array_values(array_merge(
+        $this->fillable = array_merge(
             $this->fillable,
             SynAuthExtension::getFillableFields()
-        ));
+        );
 
         // Merge hidden fields from extensions
-        $this->hidden = array_values(array_merge(
+        $this->hidden = array_merge(
             $this->hidden,
             SynAuthExtension::getHiddenFields()
-        ));
+        );
     }
 
     /**

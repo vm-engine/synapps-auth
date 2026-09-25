@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Notifications;
 
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use VmEngine\SynAuth\Models\User;
 
 class SendOtpCode extends Notification
 {
@@ -30,7 +31,7 @@ class SendOtpCode extends Notification
     /**
      * Get the mail representation of the notification.
      */
-    public function toMail(object $notifiable): MailMessage
+    public function toMail(User $notifiable): MailMessage
     {
         $brand = config('synapps.apps.app_name', config('app.name'));
 

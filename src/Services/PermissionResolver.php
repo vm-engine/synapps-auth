@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Services;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use VmEngine\SynAuth\Models\RolePermission;
 use VmEngine\SynAuth\Models\User;
@@ -38,13 +39,15 @@ class PermissionResolver
         }
 
         $deny = $this->mostSpecificMatch(
-            UserPermission::where('user_id', $user->id)
-                ->where('type', 'deny')
-                ->where(fn (Builder $q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now())),
-            $module,
-            $feature,
-            $subFeature,
-            $action,
+            $this->scopeToAbility(
+                UserPermission::where('user_id', $user->id)
+                    ->where('type', 'deny')
+                    ->where(fn (Builder $q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now())),
+                $module,
+                $feature,
+                $subFeature,
+                $action,
+            )->get(),
             $user,
             $subject,
         );
@@ -53,13 +56,15 @@ class PermissionResolver
         }
 
         $allow = $this->mostSpecificMatch(
-            UserPermission::where('user_id', $user->id)
-                ->where('type', 'allow')
-                ->where(fn (Builder $q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now())),
-            $module,
-            $feature,
-            $subFeature,
-            $action,
+            $this->scopeToAbility(
+                UserPermission::where('user_id', $user->id)
+                    ->where('type', 'allow')
+                    ->where(fn (Builder $q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now())),
+                $module,
+                $feature,
+                $subFeature,
+                $action,
+            )->get(),
             $user,
             $subject,
         );
@@ -70,11 +75,13 @@ class PermissionResolver
         $roleIds = $user->roles->pluck('id')->all();
         if ($roleIds !== []) {
             $role = $this->mostSpecificMatch(
-                RolePermission::whereIn('role_id', $roleIds),
-                $module,
-                $feature,
-                $subFeature,
-                $action,
+                $this->scopeToAbility(
+                    RolePermission::whereIn('role_id', $roleIds),
+                    $module,
+                    $feature,
+                    $subFeature,
+                    $action,
+                )->get(),
                 $user,
                 $subject,
             );
@@ -87,28 +94,19 @@ class PermissionResolver
     }
 
     /**
-     * Find the most specific row in $query matching the ability: an exact
-     * module/feature/sub-feature match outranks a '*' wildcard match. Rows
-     * whose condition fails (or that have a condition but no $subject) are
-     * dropped before specificity is considered.
+     * Constrain $query to rows granting $action on the ability. An exact
+     * module/feature/sub-feature match and a '*' wildcard both qualify.
      *
      * Preserves the legacy "any" feature convention: when $feature === 'any',
      * every row in the module matches, regardless of feature/sub-feature.
      *
-     * @template TModel of Model
+     * @template TModel of RolePermission|UserPermission
      *
      * @param  Builder<TModel>  $query
-     * @return TModel|null
+     * @return Builder<TModel>
      */
-    private function mostSpecificMatch(
-        Builder $query,
-        string $module,
-        string $feature,
-        ?string $subFeature,
-        string $action,
-        User $user,
-        mixed $subject,
-    ): ?Model {
+    private function scopeToAbility(Builder $query, string $module, string $feature, ?string $subFeature, string $action): Builder
+    {
         $query->where('can_'.$action, true)
             ->where(fn (Builder $q) => $q->where('module_slug', $module)->orWhere('module_slug', '*'));
 
@@ -117,12 +115,27 @@ class PermissionResolver
                 ->where(fn (Builder $q) => $q->where('sub_feature_slug', $subFeature)->orWhere('sub_feature_slug', '*'));
         }
 
-        return $query->get()
-            ->filter(fn (Model $row) => $this->conditionPasses($row, $subject, $user))
-            ->sortBy(fn (Model $row) => ($row->module_slug === '*' ? 1 : 0)
+        return $query;
+    }
+
+    /**
+     * Pick the most specific of $rows: an exact module/feature/sub-feature
+     * match outranks a '*' wildcard match. Rows whose condition fails (or that
+     * have a condition but no $subject) are skipped. sortBy() is stable, so
+     * ties keep their query order.
+     *
+     * @template TModel of RolePermission|UserPermission
+     *
+     * @param  Collection<int, TModel>  $rows
+     * @return TModel|null
+     */
+    private function mostSpecificMatch(Collection $rows, User $user, mixed $subject): RolePermission|UserPermission|null
+    {
+        return $rows
+            ->sortBy(fn ($row) => ($row->module_slug === '*' ? 1 : 0)
                 + ($row->feature_slug === '*' ? 1 : 0)
                 + ($row->sub_feature_slug === '*' ? 1 : 0))
-            ->first();
+            ->first(fn ($row) => $this->conditionPasses($row, $subject, $user));
     }
 
     private function conditionPasses(Model $row, mixed $subject, User $user): bool

@@ -78,7 +78,7 @@ class ValidateClientToken
             $ipAllowed = false;
 
             foreach ($permanentTokens as $token) {
-                if ($token instanceof ApiToken && $token->isIpAllowed($request->ip())) {
+                if ($token->isIpAllowed($request->ip())) {
                     $ipAllowed = true;
                     break;
                 }

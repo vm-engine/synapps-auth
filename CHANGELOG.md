@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [3.0.0] - Unreleased
 
+### Fixed
+- **`HasExtensibleProperties::__set()` crashed on non-extension properties** — it fell back to `parent::__set()`, which `Livewire\Component` doesn't define, throwing `BadMethodCallException`. It now throws Livewire's `PropertyNotFoundException`, mirroring `__get()`.
+- API `Authenticate` middleware now narrows the Sanctum user with `instanceof User` (returns 401 otherwise) instead of assuming the SynAuth model.
+
+### Changed
+- **PHPStan level 7 with a minimal ignore list.** Removed the blanket `ignoreErrors` patterns, the empty baseline and the unused `phpstan-stubs/auth.stub`; only two path-scoped ignores remain (optional `synapps::` view-override `exists()` checks, library traits unused in-package).
+- `HasCreator::creator()` / `HasUpdater::updater()` are typed `BelongsTo<User, $this>`, so consuming modules get a typed creator/updater.
+- `PermissionResolver` split into `scopeToAbility()` (query constraints) and `mostSpecificMatch()` (ranking); conditions are now evaluated lazily via `first($callback)` after the specificity sort. Same results.
+- Added `@property` docblocks to `ApiDevice` and `UserActivity`; `$fillable` typed `list<string>`; array value types on `SynAuth`/`SynAuthExtension` facade `@method` tags; `SendOtpCode::toMail()` takes `User`.
+
 ### Changed
 - **Unified the per-page selector across `user-list`, `blocked-logins-list`, `login-attempts-list`, and `activity-log-viewer`** onto `packages/synapse`'s `<x-synapse-per-page-selector>` component. Selectable page sizes now standardize to the component's fixed 10/15/25/50 — `login-attempts-list`/`activity-log-viewer` lose their "100"/"200" options and gain "15"; `user-list`/`blocked-logins-list` lose "100". No property rename needed here (all four already used `$perPage`). See `.claude/plans/2026-09-16-per-page-selector-unification.md`.
 - **Semantic CSS migration across all 8 backend/profile Blade views** (`api-user-form`, `api-user-list`, `blocked-logins-list`, `role-edit`, `settings`, `user-form`, `user-list`, `security`) — inline Tailwind utility soup replaced with `<x-synapse-panel>`, `<x-synapse-alert>`, and `<x-synapse-badge>` wherever the markup already matched one of those existing shared components, and with `packages/synapse`'s existing semantic classes (`.card-title`, `.syn-per-page-selector`/`.syn-per-page-select`) elsewhere. No visual redesign, no behavior change — see `.claude/plans/2026-09-15-synapps-auth-semantic-css.md` for the full breakdown.

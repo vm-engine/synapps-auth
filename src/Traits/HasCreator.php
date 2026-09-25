@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Traits;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
+use VmEngine\SynAuth\Models\User;
 
 trait HasCreator
 {
@@ -19,10 +20,15 @@ trait HasCreator
     }
 
     /**
-     * Get the user who created this division.
+     * Get the user who created this model.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function creator(): BelongsTo
     {
-        return $this->belongsTo(config('auth.providers.users.model'), 'created_by');
+        /** @var class-string<User> $userModel */
+        $userModel = config('auth.providers.users.model');
+
+        return $this->belongsTo($userModel, 'created_by');
     }
 }

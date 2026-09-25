@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Traits;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
+use VmEngine\SynAuth\Models\User;
 
 trait HasUpdater
 {
@@ -19,10 +20,15 @@ trait HasUpdater
     }
 
     /**
-     * Get the user who last updated this division.
+     * Get the user who last updated this model.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function updater(): BelongsTo
     {
-        return $this->belongsTo(config('auth.providers.users.model'), 'updated_by');
+        /** @var class-string<User> $userModel */
+        $userModel = config('auth.providers.users.model');
+
+        return $this->belongsTo($userModel, 'updated_by');
     }
 }

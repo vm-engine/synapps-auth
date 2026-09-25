@@ -12,9 +12,9 @@ use VmEngine\SynAuth\Services\ExtensionManager;
  *
  * Provides a clean API for accessing the ExtensionManager service.
  *
- * @method static void registerField(string $name, array $config)
+ * @method static void registerField(string $name, array<string, mixed> $config)
  * @method static void registerFormHook(string $formClass, \Closure $callback)
- * @method static void registerValidation(string $formClass, array $rules, array $messages = [])
+ * @method static void registerValidation(string $formClass, array<string, mixed> $rules, array<string, string> $messages = [])
  * @method static void registerModelTrait(string $trait)
  * @method static void overrideComponent(string $original, string $replacement)
  * @method static \Illuminate\Support\Collection<string, mixed> getFields()

@@ -339,7 +339,7 @@ class ApiAuthService
         $devices = $user->apiDevices()
             ->orderBy('last_active_at', 'desc')
             ->get()
-            ->map(function ($device) {
+            ->map(function (ApiDevice $device) {
                 return [
                     'id' => $device->id,
                     'device_id' => $device->device_id,

@@ -139,8 +139,8 @@ class ActivityLog extends Component
     public function render(): View
     {
         return view('synauth::livewire.profile.activity-log', [
-            'activities' => $this->activities,
-            'actionTypes' => $this->actionTypes,
+            'activities' => $this->getActivitiesProperty(),
+            'actionTypes' => $this->getActionTypesProperty(),
         ])->layout($this->layoutView())
             ->title(page_title(__('synauth::profile.activity_log')));
     }

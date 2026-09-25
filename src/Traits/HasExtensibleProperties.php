@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Traits;
 
+use Livewire\Exceptions\PropertyNotFoundException;
 use VmEngine\SynAuth\Facades\SynAuthExtension;
 
 /**
@@ -56,8 +57,8 @@ trait HasExtensibleProperties
             return;
         }
 
-        // Fall back to parent behavior for non-extension properties
-        parent::__set($property, $value);
+        // Livewire\Component has no __set(), so mirror its __get() behavior
+        throw new PropertyNotFoundException($property, $this->getName());
     }
 
     /**

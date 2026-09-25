@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
+use VmEngine\SynAuth\Models\User;
 
 class Authenticate
 {
@@ -17,15 +18,15 @@ class Authenticate
     public function handle(Request $request, Closure $next): Response
     {
         // Check if user is authenticated via Sanctum
-        if (! Auth::guard('sanctum')->check()) {
+        $user = Auth::guard('sanctum')->user();
+
+        if (! $user instanceof User) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthenticated.',
                 'error' => 'unauthenticated',
             ], 401);
         }
-
-        $user = Auth::guard('sanctum')->user();
 
         // Check if user is banned
         if ($user->isBanned()) {

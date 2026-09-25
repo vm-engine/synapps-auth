@@ -68,7 +68,8 @@ class UserPermissionService
                 ($p->sub_feature_slug
                     ? "{$p->module_slug}.{$p->feature_slug}.{$p->sub_feature_slug}"
                     : "{$p->module_slug}.{$p->feature_slug}") => $p->condition,
-            ]);
+            ])
+            ->all();
 
         foreach ($permissions as $key => $data) {
             $parts = explode('.', $key);
@@ -91,7 +92,7 @@ class UserPermissionService
 
             $type = PermissionType::tryFrom((string) ($data['type'] ?? 'allow')) ?? PermissionType::Allow;
             $expiresAt = ! empty($data['expires_at']) ? Carbon::parse($data['expires_at']) : null;
-            $existingCondition = $existingConditions->get($key);
+            $existingCondition = $existingConditions[$key] ?? null;
 
             $rows[] = [
                 'user_id' => $target->id,

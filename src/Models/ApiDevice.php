@@ -9,9 +9,26 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use VmEngine\SynAuth\Database\Factories\ApiDeviceFactory;
 
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property string $device_id
+ * @property string $device_name
+ * @property string|null $device_type
+ * @property string|null $platform
+ * @property string|null $os_version
+ * @property string|null $app_version
+ * @property string $ip_address
+ * @property string|null $user_agent
+ * @property Carbon|null $last_active_at
+ * @property bool $is_trusted
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
 class ApiDevice extends Model
 {
     /** @use HasFactory<ApiDeviceFactory> */

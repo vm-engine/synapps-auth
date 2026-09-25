@@ -21,7 +21,7 @@ class RolePermissions extends Component
 {
     public Role $role;
 
-    /** @var array<string, array{create: bool, read: bool, update: bool, delete: bool}> */
+    /** @var array<string, array{create?: bool, read?: bool, update?: bool, delete?: bool}> */
     public array $permissions = [];
 
     /** @var array<string, mixed> */
@@ -112,7 +112,7 @@ class RolePermissions extends Component
      * truth during editing). The server property is synced so a failed redirect
      * still re-renders the page with the values the user just submitted.
      *
-     * @param  array<string, array{create: bool, read: bool, update: bool, delete: bool}>|null  $permissions
+     * @param  array<string, array{create?: bool, read?: bool, update?: bool, delete?: bool}>|null  $permissions
      */
     public function save(?array $permissions = null): void
     {
@@ -142,7 +142,8 @@ class RolePermissions extends Component
                     ($p->sub_feature_slug
                         ? "{$p->module_slug}.{$p->feature_slug}.{$p->sub_feature_slug}"
                         : "{$p->module_slug}.{$p->feature_slug}") => $p->condition,
-                ]);
+                ])
+                ->all();
 
             foreach ($permissions as $key => $actions) {
                 $parts = explode('.', $key);
@@ -163,7 +164,7 @@ class RolePermissions extends Component
                     continue;
                 }
 
-                $existingCondition = $existingConditions->get($key);
+                $existingCondition = $existingConditions[$key] ?? null;
 
                 $rows[] = [
                     'role_id' => $this->role->id,
