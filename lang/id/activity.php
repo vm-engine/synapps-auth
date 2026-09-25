@@ -61,6 +61,7 @@ return [
             'email.change_cancelled' => 'Perubahan Email Dibatalkan',
             'password.changed' => 'Kata Sandi Diubah',
             'password.temporary_changed' => 'Kata Sandi Sementara Diubah',
+            'password.expired_changed' => 'Kata Sandi Kedaluwarsa Diubah',
             '2fa.enabled' => '2FA Diaktifkan',
             '2fa.disabled' => '2FA Dinonaktifkan',
             'login' => 'Masuk',

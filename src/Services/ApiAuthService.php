@@ -101,8 +101,8 @@ class ApiAuthService
             ];
         }
 
-        // Temporary password must be replaced via web login first
-        if ($user->password_change_required) {
+        // Temporary or expired password must be replaced via web login first
+        if ($user->mustChangePassword()) {
             $this->authService->recordFailedAttempt($credential, LoginFailureReason::PasswordChangeRequired->value, $user->id);
 
             return [
@@ -261,7 +261,7 @@ class ApiAuthService
             ];
         }
 
-        if ($user->password_change_required) {
+        if ($user->mustChangePassword()) {
             return [
                 'success' => false,
                 'message' => __('auth::auth.messages.password_change_required'),

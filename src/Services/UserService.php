@@ -59,6 +59,8 @@ class UserService
             'status' => $data['status'] ?? User::STATUS_ACTIVE,
             'two_factor_enabled' => $data['two_factor_enabled'] ?? false,
             'password_change_required' => $data['password_change_required'] ?? false,
+            'password_expiry_enabled' => $data['password_expiry_enabled'] ?? false,
+            'password_expiry_days' => $data['password_expiry_days'] ?? null,
         ]);
 
         // Sync roles
@@ -129,6 +131,12 @@ class UserService
         $user->status = $data['status'] ?? $user->status;
         $user->two_factor_enabled = $data['two_factor_enabled'] ?? $user->two_factor_enabled;
         $user->password_change_required = $data['password_change_required'] ?? $user->password_change_required;
+        $user->password_expiry_enabled = $data['password_expiry_enabled'] ?? $user->password_expiry_enabled;
+
+        // null is meaningful (use the global days), so only skip when the key is absent
+        if (array_key_exists('password_expiry_days', $data)) {
+            $user->password_expiry_days = $data['password_expiry_days'];
+        }
 
         // Update password if provided
         if (isset($data['password']) && ! empty($data['password'])) {
@@ -1145,11 +1153,13 @@ class UserService
     }
 
     /**
-     * Replace a temporary password on first login (no OTP: the user just
-     * authenticated with the temporary password) and clear the flag.
+     * Replace a temporary or expired password (no OTP: the user just
+     * authenticated with it) and clear the temporary flag.
      */
     public function changeRequiredPassword(User $user, string $newPassword): void
     {
+        $wasTemporary = $user->password_change_required;
+
         $user->update([
             'password' => Hash::make($newPassword),
             'password_change_required' => false,
@@ -1157,8 +1167,8 @@ class UserService
 
         $this->authService->logActivity(
             $user->id,
-            'password.temporary_changed',
-            'Temporary password replaced on first login',
+            $wasTemporary ? 'password.temporary_changed' : 'password.expired_changed',
+            $wasTemporary ? 'Temporary password replaced on first login' : 'Expired password replaced',
             'auth.profile'
         );
     }

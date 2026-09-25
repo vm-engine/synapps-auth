@@ -1016,3 +1016,62 @@ test('edit form loads and saves the password change required flag', function () 
 
     expect($this->testUser->fresh()->password_change_required)->toBeFalse();
 });
+
+test('admin can enable password expiry for a user with custom days', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserForm::class, ['userId' => $this->testUser->id])
+        ->assertSet('password_expiry_enabled', false)
+        ->assertSet('password_expiry_days', null)
+        ->set('password_expiry_enabled', true)
+        ->set('password_expiry_days', 30)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $user = $this->testUser->fresh();
+    expect($user->password_expiry_enabled)->toBeTrue()
+        ->and($user->password_expiry_days)->toBe(30);
+});
+
+test('clearing the password expiry days falls back to the global days', function () {
+    $this->actingAs($this->devUser);
+    $this->testUser->update(['password_expiry_enabled' => true, 'password_expiry_days' => 30]);
+
+    Livewire::test(UserForm::class, ['userId' => $this->testUser->id])
+        ->assertSet('password_expiry_days', 30)
+        ->set('password_expiry_days', null)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($this->testUser->fresh()->password_expiry_days)->toBeNull();
+});
+
+test('password expiry days must be a positive number', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserForm::class, ['userId' => $this->testUser->id])
+        ->set('password_expiry_enabled', true)
+        ->set('password_expiry_days', 0)
+        ->call('save')
+        ->assertHasErrors(['password_expiry_days']);
+});
+
+test('admin can create a user with password expiry enabled', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserForm::class)
+        ->set('name', 'Expiring User')
+        ->set('email', 'expiring@example.com')
+        ->set('username', 'expiringuser')
+        ->set('password', 'SecurePass123!')
+        ->set('password_confirmation', 'SecurePass123!')
+        ->set('roles', [$this->userRole->id])
+        ->set('status', User::STATUS_ACTIVE)
+        ->set('password_expiry_enabled', true)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $user = User::where('email', 'expiring@example.com')->first();
+    expect($user->password_expiry_enabled)->toBeTrue()
+        ->and($user->password_expiry_days)->toBeNull();
+});

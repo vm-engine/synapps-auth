@@ -93,6 +93,9 @@ return [
         'two_factor_help' => 'Wajibkan kode OTP yang dikirim melalui email untuk keamanan tambahan.',
         'password_change_required' => 'Wajib ganti kata sandi saat login berikutnya',
         'password_change_required_help' => 'Pengguna harus membuat kata sandi baru setelah login berikutnya sebelum dapat melanjutkan. Login API ditolak sampai kata sandi diganti.',
+        'password_expiry_enabled' => 'Aktifkan kedaluwarsa kata sandi untuk pengguna ini',
+        'password_expiry_enabled_help' => 'Pengguna harus membuat kata sandi baru secara berkala, meskipun kedaluwarsa kata sandi dinonaktifkan secara global. Kosongkan jumlah hari untuk memakai pengaturan global (:days hari).',
+        'password_expiry_days' => 'Kedaluwarsa setelah (hari)',
     ],
 
     // Kotak info

@@ -46,6 +46,10 @@ class UserForm extends Component
 
     public bool $password_change_required = false;
 
+    public bool $password_expiry_enabled = false;
+
+    public ?int $password_expiry_days = null;
+
     public bool $isEditMode = false;
 
     /**
@@ -67,6 +71,8 @@ class UserForm extends Component
             'status' => 'required|integer|in:'.User::STATUS_INACTIVE.','.User::STATUS_ACTIVE.','.User::STATUS_BANNED,
             'email_verified' => 'boolean',
             'two_factor_enabled' => 'boolean',
+            'password_expiry_enabled' => 'boolean',
+            'password_expiry_days' => 'nullable|integer|min:1|max:3650',
         ];
 
         // Add username validation if required by mode
@@ -184,6 +190,8 @@ class UserForm extends Component
             $this->email_verified = $this->user->email_verified_at !== null;
             $this->two_factor_enabled = $this->user->two_factor_enabled;
             $this->password_change_required = $this->user->password_change_required;
+            $this->password_expiry_enabled = $this->user->password_expiry_enabled;
+            $this->password_expiry_days = $this->user->password_expiry_days;
 
             // Load extension data
             $this->loadExtensionData($this->user);
@@ -208,6 +216,8 @@ class UserForm extends Component
                 'email_verified' => $this->email_verified,
                 'two_factor_enabled' => $this->two_factor_enabled,
                 'password_change_required' => $this->password_change_required,
+                'password_expiry_enabled' => $this->password_expiry_enabled,
+                'password_expiry_days' => $this->password_expiry_days,
             ];
 
             // Add username if provided

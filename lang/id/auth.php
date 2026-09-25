@@ -129,12 +129,13 @@ return [
     'password_change' => [
         'title' => 'Buat Kata Sandi Baru',
         'subtitle' => 'Akun Anda menggunakan kata sandi sementara. Silakan buat kata sandi baru untuk melanjutkan.',
+        'subtitle_expired' => 'Kata sandi Anda telah kedaluwarsa. Silakan buat kata sandi baru untuk melanjutkan.',
         'new_password' => 'Kata Sandi Baru',
         'confirm_password' => 'Konfirmasi Kata Sandi',
         'submit' => 'Simpan Kata Sandi',
         'saving' => 'Menyimpan...',
         'logout' => 'Keluar',
-        'same_as_current' => 'Kata sandi baru harus berbeda dari kata sandi sementara Anda.',
+        'same_as_current' => 'Kata sandi baru harus berbeda dari kata sandi Anda saat ini.',
         'success' => 'Kata sandi Anda telah diubah.',
     ],
 

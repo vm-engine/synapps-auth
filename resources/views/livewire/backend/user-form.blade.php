@@ -258,6 +258,42 @@
                         </p>
                     </div>
 
+                    <!-- Password Expiry -->
+                    <div class="form-box">
+                        <label class="flex cursor-pointer items-center gap-2">
+                            <input
+                                class="form-checkbox"
+                                id="password_expiry_enabled"
+                                name="password_expiry_enabled"
+                                type="checkbox"
+                                wire:model.live="password_expiry_enabled"
+                            >
+                            <span>{{ __('synauth::users.form.password_expiry_enabled') }}</span>
+                        </label>
+                        <p class="ml-6 mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            {{ __('synauth::users.form.password_expiry_enabled_help', ['days' => config('synapps.auth.password.expiry.days', 90)]) }}
+                        </p>
+                    </div>
+
+                    @if ($password_expiry_enabled)
+                        <div class="form-box">
+                            <label for="password_expiry_days">{{ __('synauth::users.form.password_expiry_days') }}</label>
+                            <input
+                                class="form-input @error('password_expiry_days') has-error @enderror"
+                                id="password_expiry_days"
+                                name="password_expiry_days"
+                                type="number"
+                                min="1"
+                                max="3650"
+                                placeholder="{{ config('synapps.auth.password.expiry.days', 90) }}"
+                                wire:model="password_expiry_days"
+                            >
+                            @error('password_expiry_days')
+                                <p class="form-error-message">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endif
+
                     <!-- Password Requirements Info Box -->
                     @if (!$isEditMode)
                         <x-synapse-alert

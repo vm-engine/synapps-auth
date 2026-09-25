@@ -10,10 +10,10 @@ use Symfony\Component\HttpFoundation\Response;
 use VmEngine\SynAuth\Models\User;
 
 /**
- * Sends users flagged with a temporary password to the change-password page
- * until they set a new one. Appended to the `web` group and registered as
- * Livewire persistent middleware, so `/livewire/update` calls are re-checked
- * against the page they originated from.
+ * Sends users who must change their password (temporary or expired) to the
+ * change-password page until they set a new one. Appended to the `web` group
+ * and registered as Livewire persistent middleware, so `/livewire/update`
+ * calls are re-checked against the page they originated from.
  */
 class RequirePasswordChange
 {
@@ -36,7 +36,7 @@ class RequirePasswordChange
         $user = $request->user();
 
         if ($user instanceof User
-            && $user->password_change_required
+            && $user->mustChangePassword()
             && ! $request->routeIs(...self::ALLOWED_ROUTES)) {
             return redirect()->route('auth.password.change');
         }

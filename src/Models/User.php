@@ -57,6 +57,9 @@ use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
  * @property string|null $status_reason
  * @property bool $is_api_user
  * @property bool $password_change_required
+ * @property Carbon|CarbonImmutable|null $password_changed_at
+ * @property bool $password_expiry_enabled
+ * @property int|null $password_expiry_days
  * @property string|null $employee_code
  * @property string|null $remember_token
  * @property Carbon|null $created_at
@@ -129,6 +132,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'status_reason',
         'is_api_user',
         'password_change_required',
+        'password_expiry_enabled',
+        'password_expiry_days',
     ];
 
     /**
@@ -139,6 +144,7 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     protected $attributes = [
         'password_change_required' => false,
+        'password_expiry_enabled' => false,
     ];
 
     /**
@@ -190,6 +196,9 @@ class User extends Authenticatable implements MustVerifyEmail
             'status_changed_at' => 'datetime',
             'is_api_user' => 'boolean',
             'password_change_required' => 'boolean',
+            'password_changed_at' => 'datetime',
+            'password_expiry_enabled' => 'boolean',
+            'password_expiry_days' => 'integer',
         ];
     }
 
@@ -819,11 +828,53 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Anonymize username/email on soft delete (freeing them for reuse), and
-     * reverse that anonymization when the user is restored.
+     * Days a password stays valid for this user, or null when it never expires.
+     * Per-user expiry wins (its own days, else the global days); otherwise the
+     * global setting applies.
+     */
+    public function passwordExpiryDays(): ?int
+    {
+        $globalDays = (int) config('synapps.auth.password.expiry.days', 90);
+
+        if ($this->password_expiry_enabled) {
+            return $this->password_expiry_days ?? $globalDays;
+        }
+
+        return config('synapps.auth.password.expiry.enabled', false) ? $globalDays : null;
+    }
+
+    public function passwordExpired(): bool
+    {
+        $days = $this->passwordExpiryDays();
+
+        return $days !== null
+            && $this->password_changed_at !== null
+            && $this->password_changed_at->copy()->addDays($days)->isPast();
+    }
+
+    /**
+     * Whether the user must set a new password before continuing: an admin
+     * flagged a temporary password, or the password expired.
+     */
+    public function mustChangePassword(): bool
+    {
+        return $this->password_change_required || $this->passwordExpired();
+    }
+
+    /**
+     * Stamp password_changed_at on password changes; anonymize username/email
+     * on soft delete (freeing them for reuse), and reverse that anonymization
+     * when the user is restored.
      */
     protected static function booted(): void
     {
+        // Start the expiry clock whenever the password is set or changed, whatever the code path
+        static::saving(function (User $user) {
+            if ($user->isDirty('password')) {
+                $user->password_changed_at = now();
+            }
+        });
+
         static::deleting(function (User $user) {
             if ($user->isForceDeleting()) {
                 return;

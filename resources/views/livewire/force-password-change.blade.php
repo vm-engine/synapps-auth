@@ -9,7 +9,7 @@
                 {{ __('synauth::auth.password_change.title') }}
             </h2>
             <p class="text-sm">
-                {{ __('synauth::auth.password_change.subtitle') }}
+                {{ $isExpired ? __('synauth::auth.password_change.subtitle_expired') : __('synauth::auth.password_change.subtitle') }}
             </p>
         </div>
 

@@ -78,3 +78,16 @@ test('flagged user cannot refresh existing tokens', function () {
     $this->postJson('/api/auth/refresh', ['refresh_token' => $refreshToken])
         ->assertJson(['success' => false, 'error' => 'password_change_required']);
 });
+
+test('user with an expired password is refused API login', function () {
+    $this->user->update(['password_change_required' => false]);
+    Config::set('synapps.auth.password.expiry.enabled', true);
+    Config::set('synapps.auth.password.expiry.days', 30);
+    $this->travel(31)->days();
+
+    apiLoginAsTempUser($this->clientToken)
+        ->assertForbidden()
+        ->assertJson(['success' => false, 'error' => 'password_change_required']);
+
+    expect(ApiToken::where('tokenable_id', $this->user->id)->exists())->toBeFalse();
+});

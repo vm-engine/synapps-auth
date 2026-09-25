@@ -17,7 +17,8 @@ use VmEngine\SynAuth\Traits\ResolvesAfterLoginRedirect;
 
 /**
  * Forced password change for users whose password an admin flagged as
- * temporary. Reached via the RequirePasswordChange middleware.
+ * temporary or whose password expired. Reached via the RequirePasswordChange
+ * middleware.
  */
 class ForcePasswordChange extends Component
 {
@@ -30,7 +31,7 @@ class ForcePasswordChange extends Component
 
     public function mount(): void
     {
-        if (! $this->currentUser()->password_change_required) {
+        if (! $this->currentUser()->mustChangePassword()) {
             $this->redirect($this->resolveAfterLoginRedirectUrl());
         }
     }
@@ -39,8 +40,8 @@ class ForcePasswordChange extends Component
     {
         $user = $this->currentUser();
 
-        // Only flagged users may skip the OTP that the profile password change requires
-        abort_unless($user->password_change_required, 403);
+        // Only users who must change their password may skip the OTP that the profile password change requires
+        abort_unless($user->mustChangePassword(), 403);
 
         $this->validate([
             'password' => [
@@ -64,7 +65,9 @@ class ForcePasswordChange extends Component
 
     public function render(): View
     {
-        return view('synauth::livewire.force-password-change')
+        return view('synauth::livewire.force-password-change', [
+            'isExpired' => ! $this->currentUser()->password_change_required,
+        ])
             ->layout($this->layoutView())
             ->title(page_title(__('synauth::auth.password_change.title')));
     }

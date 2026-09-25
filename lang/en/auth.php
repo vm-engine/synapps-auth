@@ -131,12 +131,13 @@ return [
     'password_change' => [
         'title' => 'Set a New Password',
         'subtitle' => 'Your account is using a temporary password. Please set a new password to continue.',
+        'subtitle_expired' => 'Your password has expired. Please set a new password to continue.',
         'new_password' => 'New Password',
         'confirm_password' => 'Confirm Password',
         'submit' => 'Save Password',
         'saving' => 'Saving...',
         'logout' => 'Log out',
-        'same_as_current' => 'The new password must be different from your temporary password.',
+        'same_as_current' => 'The new password must be different from your current password.',
         'success' => 'Your password has been changed.',
     ],
 

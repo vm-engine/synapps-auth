@@ -96,6 +96,9 @@ return [
         'two_factor_help' => 'Require OTP code sent via email for additional security.',
         'password_change_required' => 'Require password change on next login',
         'password_change_required_help' => 'The user must set a new password right after their next login before they can continue. API login is refused until then.',
+        'password_expiry_enabled' => 'Enable password expiry for this user',
+        'password_expiry_enabled_help' => 'The user must set a new password periodically, even when password expiry is off globally. Leave days empty to use the global setting (:days days).',
+        'password_expiry_days' => 'Expire after (days)',
     ],
 
     // Info boxes
