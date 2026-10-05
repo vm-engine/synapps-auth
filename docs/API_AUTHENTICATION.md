@@ -1255,6 +1255,7 @@ fun storeTokens(accessToken: String, refreshToken: String) {
 | `account_blocked` | 403 | User account is temporarily blocked |
 | `account_inactive` | 403 | User account is inactive |
 | `email_not_verified` | 403 | Email verification required |
+| `password_change_required` | 403 | Temporary or expired password — change it on the web first (login and token refresh are refused until then) |
 | `2fa_code_expired` | 401 | OTP has expired, request new code |
 | `invalid_2fa_code` | 401 | Incorrect OTP code |
 | `token_expired` | 401 | Access token has expired, refresh needed |

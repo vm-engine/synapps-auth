@@ -1,6 +1,8 @@
 # Strict Types Plan — synapps-auth
 
-Same pattern as `packages/synapse` (done — see that package's `phpstan.neon`, now level 6, 0 errors, 503 tests green). Not implemented here yet — inventory only.
+> **Status (2026-09-27): done.** `declare(strict_types=1)` is in every tracked PHP file and the package's `phpstan.neon` passes level 7 with only two path-scoped ignores (optional `synapps::` view-override `exists()` checks, library traits unused in-package). Kept for history.
+
+Same pattern as `packages/synapse` (see that package's `phpstan.neon`, now level 7).
 
 ## Scope
 

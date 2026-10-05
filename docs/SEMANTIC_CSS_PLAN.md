@@ -1,8 +1,10 @@
 # Semantic CSS Plan — synapps-auth
 
+> **Status (2026-09-27): done** (see 3.0.0 in `CHANGELOG.md`): all backend/profile views use shared `<x-synapse-*>` components (panel, alert, badge, search-box, per-page-selector, adv-select, sort-icon) and synapse's semantic classes; icons moved to Phosphor. Kept for history.
+
 Same pattern as `packages/synapse` (see `.claude/plans/2026-08-25-synapse-semantic-css.md`): replace inline Tailwind utility strings in this module's Livewire views with `syn-auth-*` semantic classes, defined in a new `auth-components.css`, wired into this module's own asset entry so overriding a style means one CSS rule instead of hunting a utility chain.
 
-Not implemented yet — this is an inventory to scope the follow-up work.
+
 
 ## Candidate files (by inline utility-class density, top 8)
 

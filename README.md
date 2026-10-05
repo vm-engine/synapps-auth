@@ -30,11 +30,21 @@ Advanced authentication package for Laravel 12 applications built on the Synapse
   - IP address and user agent logging
   - User activity tracking
 
+- **Password Policies**
+  - Temporary passwords: "Require password change on next login" on the user form forces a change before anything else is reachable
+  - Password expiry every N days — globally (`password.expiry` in `auth.json`) and/or per user
+  - API login and token refresh refuse users who must change their password (`403 password_change_required`)
+
 - **Access Control List (ACL)**
   - Fine-grained permission system
   - Module-based permissions
   - Feature and sub-feature level control
   - CRUD permissions (Create, Read, Update, Delete)
+  - Direct per-user permissions (allow/deny), independent of roles — deny always wins
+  - Wildcard (`*`) rows, where an exact match outranks a wildcard
+  - Temporary grants/denies with an `expires_at`
+  - ABAC conditions evaluated against a subject (`$user->can('blog.posts.update', $post)`)
+  - `&` / `|` combinators in `can()` (`'a&b|c'` = `(a AND b) OR c`)
 
 - **Role-Based Access Control (RBAC)**
   - Hierarchical role system with levels (0-999)
@@ -49,7 +59,10 @@ Advanced authentication package for Laravel 12 applications built on the Synapse
 
 - **User Management**
   - Full CRUD operations for users
-  - User activity log viewing
+  - Soft delete with username/email anonymization, restore, and a "Show Trashed" view
+  - Dev-only permanent delete — OTP-protected, refused while any FK row still references the user
+  - Dev-only impersonation of non-dev users, with the impersonator recorded on every activity-log row
+  - User activity log viewing, with encrypted before/after change details behind OTP
   - Blocked login management
   - Failed login attempt reset
 
@@ -78,6 +91,7 @@ Advanced authentication package for Laravel 12 applications built on the Synapse
   - `clearFilters()` methods call `forgetRememberedParams()` to fully reset session state
 
 - **Role Management**
+  - `synauth:permission-diff` to sync a role with the current permissions of its based-on parent
   - Full CRUD operations for roles with Livewire components
   - Role list with search and filtering
   - Role creation with automatic slug generation (Alpine.js)
@@ -107,7 +121,7 @@ Advanced authentication package for Laravel 12 applications built on the Synapse
 - PHP 8.2 or higher
 - Laravel 12.x
 - Livewire 4.x (transitive via `vm-engine/synapse`)
-- vm-engine/synapse ^2.4.5
+- vm-engine/synapse ^3.0 (the views use `<x-synapse-adv-select>`, `<x-synapse-per-page-selector>` and the CSP-safe Alpine build)
 
 ## Installation
 
@@ -337,6 +351,10 @@ The installation command automatically creates `synapps/config/auth.json` with y
         "require_2fa_for_dev": true,
         "otp_expiry_minutes": 10
     },
+    "password": {
+        "stronger_validation": false,
+        "expiry": { "enabled": false, "days": 90 }
+    },
     "session": {
         "lifetime": 120,
         "expire_on_close": false
@@ -395,30 +413,25 @@ The command covers all configuration sections: feature toggles, 2FA options (Ema
 In your module's service provider:
 
 ```php
-use VmEngine\SynAuth\Services\AclService;
+use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Services\RoleService;
 
-class BlogServiceProvider extends ServiceProvider
-{
-    public function boot(): void
-    {
-        // Register permissions for your module
-        app(AclService::class)->registerModulePermissions('blog', [
-            'posts' => ['create', 'read', 'update', 'delete'],
-            'categories' => ['create', 'read', 'update', 'delete'],
-            'comments' => ['create', 'read', 'update', 'delete'],
-        ]);
-    }
-}
+$admin = Role::where('slug', 'admin')->first();
+
+app(RoleService::class)->registerModulePermissions($admin, 'blog', [
+    'posts' => ['label' => '__blog::acl.posts', 'create' => 1, 'read' => 1, 'update' => 1, 'delete' => 1],
+    'categories' => ['label' => '__blog::acl.categories', 'create' => 1, 'read' => 1, 'update' => 1, 'delete' => 1],
+]);
 ```
+
+Most modules don't call this — they declare an `acl` block in `module.json`, which `synapps:compile` picks up.
 
 ### Creating Roles Programmatically
 
 ```php
 use VmEngine\SynAuth\Models\Role;
-use VmEngine\SynAuth\Models\Permission;
-use VmEngine\SynAuth\Models\AclRule;
+use VmEngine\SynAuth\Models\RolePermission;
 
-// Create role
 $role = Role::create([
     'name' => 'Blog Editor',
     'slug' => 'blog-editor',
@@ -426,35 +439,86 @@ $role = Role::create([
     'description' => 'Can manage blog posts',
 ]);
 
-// Find permissions
-$createPostPermission = Permission::where('module_slug', 'blog')
-    ->where('feature_slug', 'posts')
-    ->where('can_create', true)
-    ->first();
-
-// Assign permission to role
-AclRule::create([
+RolePermission::create([
     'role_id' => $role->id,
-    'permission_id' => $createPostPermission->id,
+    'module_slug' => 'blog',
+    'feature_slug' => 'posts',   // or '*' for every feature of the module
+    'can_create' => true,
+    'can_read' => true,
 ]);
 
-// Assign role to user
 $user->roles()->attach($role->id);
 ```
+
+### Direct User Permissions
+
+Grant or deny a permission to one user, independent of their roles (admin UI: **Users → Permissions**, `/admin/users/{userId}/permissions`):
+
+```php
+use VmEngine\SynAuth\Enums\PermissionType;
+use VmEngine\SynAuth\Models\UserPermission;
+
+UserPermission::create([
+    'user_id' => $user->id,
+    'type' => PermissionType::Deny,          // or PermissionType::Allow
+    'module_slug' => 'blog',
+    'feature_slug' => 'posts',
+    'can_delete' => true,
+    'expires_at' => now()->addWeek(),        // optional — expired rows are ignored
+]);
+```
+
+Resolution (`PermissionResolver`): dev bypass → direct deny → direct allow → role grant → default deny. Within a tier an exact match beats a `*` wildcard, so a direct deny works as an exception to a wildcard grant.
+
+**ABAC conditions.** `role_permissions.condition` / `user_permissions.condition` hold an optional JSON condition tree. A row with a condition only counts when a subject is passed and the condition passes (fails closed otherwise):
+
+```php
+// condition: {"field": "author_id", "operator": "eq", "value": "$user.id"}
+$user->can('blog.posts.update', $post);
+```
+
+Leaves are `{field, operator, value}` with `eq`/`neq`/`gt`/`lt`/`in`/`contains`, groups are `{"and": [...]}`/`{"or": [...]}`, and `$user.<path>` resolves against the acting user. There is no UI for conditions yet — set them via seeders/Tinker (saving permissions in the UI preserves existing conditions).
+
+**Combinators:** `$user->can('blog.posts.update&blog.posts.delete')` requires both; `|` requires either; `&` binds tighter than `|`.
+
+**Syncing derived roles:** `based_on` copies the parent's permissions only once, at creation. `php artisan synauth:permission-diff {role} [--all] [--dry-run]` shows what the parent has gained since and lets you copy selected gaps.
+
+### Password Policies
+
+- **Temporary password** — tick "Require password change on next login" on the user form (sets `users.password_change_required`). The `RequirePasswordChange` middleware redirects the user to `auth.password.change` until they set a new password.
+- **Expiry** — enable globally with `password.expiry.enabled` / `password.expiry.days` in `auth.json` (asked by `synauth:install` / `synauth:config`), or per user on the user form (per-user expiry works even when global expiry is off; empty days = global days). `users.password_changed_at` is stamped on every password change.
+
+`User::mustChangePassword()` (temporary flag OR expired) drives both. API login returns `403 password_change_required` and token refresh is refused until the password is changed on the web.
+
+### User Deletion
+
+`UserService::delete()` soft-deletes and anonymizes the identity (`{username}_deleted_{token}` / `deleted_{token}_{email}`) so the username/email can be reused immediately. `UserService::restore()` reverses it, refusing if the identity is now taken. `UserService::permanentlyDelete()` (dev only, user must be trashed, OTP-verified in the UI) refuses while `findDependentTables()` finds any FK row still referencing the user, and returns the blocking `table.column` list.
+
+### Impersonation (dev only)
+
+A dev can act as any non-dev user from the users list ("Impersonate"). `ImpersonationService` (`start()`, `stop()`, `isImpersonating()`, `impersonator()`, `canImpersonate()`) keeps the state in the `impersonator_id` session key. While impersonating:
+
+- Every activity-log row keeps the impersonated user as `user_id` and records the dev in `user_activities.impersonator_id`; `impersonate.start` / `impersonate.stop` are logged against the dev
+- `BlockWhileImpersonating` returns 403 on profile, two-factor settings and password-change pages
+- Logout ends the whole session
+
+Show the banner in your layout with `<x-synauth::impersonation-banner />` (it posts to `auth.impersonate.stop`), or branch on `@impersonating ... @endimpersonating`.
 
 ### Logging User Activity
 
 ```php
-use VmEngine\SynAuth\Services\ActivityLogService;
-
-app(ActivityLogService::class)->log(
-    user: $user,
-    action: 'created',
-    module: 'blog',
-    feature: 'posts',
-    description: 'Created new blog post: ' . $post->title
-);
+log_activity()
+    ->module('blog')
+    ->feature('posts')
+    ->action('update')                      // required
+    ->metaBefore($before)                   // optional, stored encrypted
+    ->metaAfter($post->only(['title', 'status']))
+    ->log();                                // user defaults to Auth::id(); description auto-generated
 ```
+
+Or directly: `SynAuth::logActivity(?int $userId, string $action, string $description, string $feature = 'authentication', string $module = 'auth', ?array $before = null, ?array $after = null)`.
+
+`before`/`after` go into `UserActivity::metadata` (an `encrypted:array` cast) and are only shown after OTP verification in the activity log's "Change Details" modal. `UserActivity::snapshot($model, ['relation'])` builds a snapshot from a model plus `belongsTo`/`hasOne` relations. Action/module/feature labels are translated via `synauth::activity.labels.{actions,modules,features}`.
 
 ### View Fallback System
 
@@ -579,84 +643,69 @@ GET  /admin/activity-log     - User activity log
 ### Helper Functions
 
 ```php
-// Get authenticated user
 auth_user(): ?User
-
-// Check permission
-has_permission(string $module, string $feature, string $action): bool
-
-// Check role
-has_role(string $role): bool
-
-// Check if user is dev
+has_permission(?string $permission): bool        // 'blog.posts.create', 'a&b', 'a|b'
+can_access(?string $permission): bool            // alias of has_permission()
+user_can(string $permission, string $action = 'read'): bool
+has_role(string|int $role): bool
 is_dev(): bool
+is_admin(): bool
+backend_route(string $name, array $parameters = [], bool $absolute = true, bool $nameOnly = false): string
+log_activity(): ActivityLogBuilder
 ```
 
 ### Blade Directives
 
 ```blade
-@canAccess($module.feature, $action)
-    <!-- Content -->
-@endCanAccess
-
-@hasRole($role)
-    <!-- Content -->
-@endHasRole
-
-@isDev
-    <!-- Content -->
-@endIsDev
+@canAccess('blog.posts.create') ... @endCanAccess
+@hasRole('admin') ... @endHasRole
+@hasAnyRole('admin|editor') ... @endHasAnyRole
+@hasDirectPermission('blog.posts.delete') ... @endHasDirectPermission
+@isDenied('blog.posts.delete') ... @endIsDenied
+@isDev ... @endIsDev
+@impersonating ... @endimpersonating
+@unlessCanAccess('blog.posts.delete') ... @endCanAccess   {{-- PascalCase @unless<Name> aliases for the 11 check directives --}}
 ```
+
+Full list: [docs/BLADE_DIRECTIVES.md](docs/BLADE_DIRECTIVES.md).
 
 ### Facades
 
 ```php
-// Auth Facade
-SynapseAuth::user()
-SynapseAuth::login($user)
-SynapseAuth::logout()
-SynapseAuth::check()
+use VmEngine\SynAuth\Facades\SynAuth;
 
-// Permission Facade
-Permission::check($module, $feature, $action)
-Permission::getUserPermissions($user)
-Permission::registerModulePermissions($module, $permissions)
+SynAuth::user();
+SynAuth::check();
+SynAuth::attempt($credentials, $remember);
+SynAuth::logout();
+SynAuth::logActivity($userId, $action, $description, $feature, $module, $before, $after);
 ```
 
 ### Models
 
 ```php
-// User Model
+// User (SoftDeletes)
 VmEngine\SynAuth\Models\User
-- hasRole($role): bool
-- getRoles(): Collection
-- can($module, $feature, $action): bool
-- isBlocked(): bool
-- block($minutes): void
-- unblock(): void
+- hasRole(string $slug) / hasAnyRole('a|b'): bool
+- getRoles(): array, highestRole(): ?Role, isDev(): bool
+- can(string $ability, mixed $subject = null): bool
+- resolvePermission(string $ability, mixed $subject = null): PermissionResult
+- mustChangePassword() / passwordExpired(): bool, passwordExpiryDays(): ?int
+- isBlocked(), block(int $minutes), unblock()
 
-// Role Model
+// Role
 VmEngine\SynAuth\Models\Role
-- users(): BelongsToMany
-- permissions(): HasManyThrough
-- isHigherThan(Role $role): bool
+- users(), rolePermissions(), basedOn(), derivedRoles()
+- isHigherThan(Role|string $role): bool, hasPermission(...), getAllPermissions()
 
-// Permission Model
-VmEngine\SynAuth\Models\Permission
-- roles(): HasManyThrough
-- getFullSlug(): string
+// RolePermission / UserPermission — permission rows (module/feature/sub_feature slugs, can_* flags, condition; UserPermission adds type + expires_at)
 
-// LoginAttempt Model
-VmEngine\SynAuth\Models\LoginAttempt
-- scopeForEmail($query, $email)
-- scopeFailed($query)
-- scopeSuccessful($query)
-
-// UserActivity Model
+// UserActivity
 VmEngine\SynAuth\Models\UserActivity
-- user(): BelongsTo
-- scopeForUser($query, $user)
-- scopeForModule($query, $module)
+- user(), impersonator(): BelongsTo
+- metadata: encrypted ['before' => ..., 'after' => ...]
+- static label(string $group, ?string $key), static snapshot(Model $model, array $relations = [])
+- scopes: forUser, forModule, forFeature, forAction, recent
 ```
 
 ## Testing
