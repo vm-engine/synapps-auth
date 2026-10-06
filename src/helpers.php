@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Services\ActivityLogBuilder;
 
 if (! function_exists('auth_user')) {
     /**
@@ -62,7 +63,7 @@ if (! function_exists('has_role')) {
         /** @var User $user */
         $user = auth()->user();
 
-        return $user->hasRole($role);
+        return $user->hasRole((string) $role);
     }
 }
 
@@ -111,7 +112,7 @@ if (! function_exists('backend_route')) {
      * Generate a URL for a backend route.
      *
      * @param  string  $name  The name of the route
-     * @param  array  $parameters  Route parameters
+     * @param  array<string, mixed>  $parameters  Route parameters
      * @param  bool  $absolute  Whether to generate an absolute URL
      */
     function backend_route(string $name, array $parameters = [], bool $absolute = true, bool $nameOnly = false): string
@@ -125,5 +126,17 @@ if (! function_exists('backend_route')) {
         }
 
         return route($routeName, $parameters, $absolute);
+    }
+}
+
+if (! function_exists('log_activity')) {
+    /**
+     * Start a fluent activity-log entry.
+     *
+     * Example: log_activity()->module('user')->feature('profile')->action('update')->metaBefore($old)->metaAfter($new)->log();
+     */
+    function log_activity(): ActivityLogBuilder
+    {
+        return new ActivityLogBuilder;
     }
 }

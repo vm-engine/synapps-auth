@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Exception;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
@@ -26,6 +27,7 @@ class ApiUserForm extends Component
 
     public string $username = '';
 
+    /** @var array<int, int> */
     public array $roles = [];
 
     public int $status = User::STATUS_ACTIVE;
@@ -52,6 +54,9 @@ class ApiUserForm extends Component
 
     public string $newClientTokenName = '';
 
+    /**
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         $rules = [
@@ -87,6 +92,9 @@ class ApiUserForm extends Component
         return $rules;
     }
 
+    /**
+     * @return array<string, string>
+     */
     protected function messages(): array
     {
         return [
@@ -136,7 +144,7 @@ class ApiUserForm extends Component
     /**
      * Parse a multiline string of IPs/CIDRs into an array, validating each entry.
      *
-     * @return array{valid: bool, ips: string[], errors: string[]}
+     * @return array{valid: bool, ips: list<string>, errors: string[]}
      */
     private function parseAndValidateIps(string $input): array
     {
@@ -144,6 +152,7 @@ class ApiUserForm extends Component
             return ['valid' => true, 'ips' => [], 'errors' => []];
         }
 
+        /** @var list<string> $lines */
         $lines = array_filter(array_map('trim', explode("\n", $input)));
         $errors = [];
 
@@ -481,7 +490,7 @@ class ApiUserForm extends Component
             $token->forceFill(['signing_secret' => null])->save();
 
             SynAuth::logActivity(
-                Auth::id(),
+                (int) Auth::id(),
                 'api_user.signing_secret_cleared',
                 "Cleared HMAC signing secret for token '{$token->name}' of API user: {$this->user->name} ({$this->user->email})",
                 'auth.api_users'
@@ -517,15 +526,15 @@ class ApiUserForm extends Component
         $this->redirectRoute(backend_route('auth.api_users.index', nameOnly: true), navigate: true);
     }
 
-    public function render(UserService $userService)
+    public function render(UserService $userService): View
     {
         $actor = Auth::user();
         $actor->loadMissing('roles');
         $availableRoles = $userService->getAvailableRolesForUser($actor);
 
         $statusOptions = [
-            (string) User::STATUS_ACTIVE => __('synauth::api_users.status.active'),
-            (string) User::STATUS_INACTIVE => __('synauth::api_users.status.inactive'),
+            ['value' => (string) User::STATUS_ACTIVE, 'label' => __('synauth::api_users.status.active')],
+            ['value' => (string) User::STATUS_INACTIVE, 'label' => __('synauth::api_users.status.inactive')],
         ];
 
         $tokens = [];
@@ -539,10 +548,10 @@ class ApiUserForm extends Component
 
         $breadcrumbs = Breadcrumbs::make(
             label: __('auth::menu.be.auth'),
-            icon: 'fa-solid fa-users-gear',
+            icon: 'ph ph-user-gear',
         )->add(
             label: __('auth::menu.be.api_users'),
-            icon: 'fa-solid fa-robot',
+            icon: 'ph ph-robot',
             url: backend_route('auth.api_users.index'),
         )->add(
             label: $this->isEditMode ? __('synauth::api_users.edit_api_user') : __('synauth::api_users.create_api_user'),

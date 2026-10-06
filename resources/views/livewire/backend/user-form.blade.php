@@ -6,21 +6,14 @@
 
     <!-- Dev User Warning -->
     @if ($isDevUser)
-        <div class="border-warning/20 bg-warning/5 mb-6 rounded-lg border p-4">
-            <div class="flex gap-3">
-                <div class="bg-warning/10 flex h-9 w-9 items-center justify-center rounded-full">
-                    <span class="fa-solid fa-crown text-warning"></span>
-                </div>
-                <div class="flex-1">
-                    <h5 class="mb-2 font-medium text-gray-800 dark:text-white/90">
-                        {{ __('synauth::users.info.dev_user_warning_title') }}
-                    </h5>
-                    <p class="text-sm text-gray-600 dark:text-gray-400">
-                        {{ __('synauth::users.info.dev_user_warning_message') }}
-                    </p>
-                </div>
-            </div>
-        </div>
+        <x-synapse-alert
+            type="warning"
+            icon="ph ph-crown"
+            :title="__('synauth::users.info.dev_user_warning_title')"
+            :message="__('synauth::users.info.dev_user_warning_message')"
+            :dismissible="false"
+            class="mb-6"
+        />
     @endif
 
     <div class="mb-16 grid grid-cols-1 gap-6 sm:grid-cols-2">
@@ -198,14 +191,12 @@
 
                     <!-- Status -->
                     <div class="form-box required">
-                        <label for="status">{{ __('synauth::users.form.status') }}</label>
-                        <x-synapse-select
-                            id="status"
-                            name="status"
-                            wire:model="status"
+                        <label>{{ __('synauth::users.form.status') }}</label>
+                        <x-synapse-adv-select
+                            wire-model="status"
                             :options="$statusOptions"
                             :disabled="$isDevUser"
-                        ></x-synapse-select>
+                        />
                         @error('status')
                             <p class="form-error-message">{{ $message }}</p>
                         @else
@@ -250,37 +241,86 @@
                         </p>
                     </div>
 
+                    <!-- Require Password Change -->
+                    <div class="form-box">
+                        <label class="flex cursor-pointer items-center gap-2">
+                            <input
+                                class="form-checkbox"
+                                id="password_change_required"
+                                name="password_change_required"
+                                type="checkbox"
+                                wire:model="password_change_required"
+                            >
+                            <span>{{ __('synauth::users.form.password_change_required') }}</span>
+                        </label>
+                        <p class="ml-6 mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            {{ __('synauth::users.form.password_change_required_help') }}
+                        </p>
+                    </div>
+
+                    <!-- Password Expiry -->
+                    <div class="form-box">
+                        <label class="flex cursor-pointer items-center gap-2">
+                            <input
+                                class="form-checkbox"
+                                id="password_expiry_enabled"
+                                name="password_expiry_enabled"
+                                type="checkbox"
+                                wire:model.live="password_expiry_enabled"
+                            >
+                            <span>{{ __('synauth::users.form.password_expiry_enabled') }}</span>
+                        </label>
+                        <p class="ml-6 mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            {{ __('synauth::users.form.password_expiry_enabled_help', ['days' => config('synapps.auth.password.expiry.days', 90)]) }}
+                        </p>
+                    </div>
+
+                    @if ($password_expiry_enabled)
+                        <div class="form-box">
+                            <label for="password_expiry_days">{{ __('synauth::users.form.password_expiry_days') }}</label>
+                            <input
+                                class="form-input @error('password_expiry_days') has-error @enderror"
+                                id="password_expiry_days"
+                                name="password_expiry_days"
+                                type="number"
+                                min="1"
+                                max="3650"
+                                placeholder="{{ config('synapps.auth.password.expiry.days', 90) }}"
+                                wire:model="password_expiry_days"
+                            >
+                            @error('password_expiry_days')
+                                <p class="form-error-message">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endif
+
                     <!-- Password Requirements Info Box -->
                     @if (!$isEditMode)
-                        <div class="border-primary/20 bg-primary/5 mt-6 rounded-lg border p-4">
-                            <div class="flex gap-3">
-                                <div class="bg-primary/10 flex h-9 w-9 items-center justify-center rounded-full">
-                                    <span class="fa-solid fa-shield-halved text-primary"></span>
-                                </div>
-                                <div class="flex-1">
-                                    <h5 class="mb-2 font-medium text-gray-800 dark:text-white/90">
-                                        {{ __('synauth::users.info.password_requirements_title') }}
-                                    </h5>
-                                    <ul class="space-y-1 text-sm text-gray-600 dark:text-gray-400">
-                                        <li><span
-                                                class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_min_length') }}
-                                        </li>
-                                        <li><span
-                                                class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_uppercase') }}
-                                        </li>
-                                        <li><span
-                                                class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_lowercase') }}
-                                        </li>
-                                        <li><span
-                                                class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_number') }}
-                                        </li>
-                                        <li><span
-                                                class="fa-solid fa-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_symbol') }}
-                                        </li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
+                        <x-synapse-alert
+                            type="info"
+                            icon="ph ph-shield-check"
+                            :title="__('synauth::users.info.password_requirements_title')"
+                            :dismissible="false"
+                            class="mt-6"
+                        >
+                            <ul class="space-y-1 text-sm">
+                                <li><span
+                                        class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_min_length') }}
+                                </li>
+                                <li><span
+                                        class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_uppercase') }}
+                                </li>
+                                <li><span
+                                        class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_lowercase') }}
+                                </li>
+                                <li><span
+                                        class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_number') }}
+                                </li>
+                                <li><span
+                                        class="ph ph-check text-success mr-2"></span>{{ __('synauth::users.info.password_req_symbol') }}
+                                </li>
+                            </ul>
+                        </x-synapse-alert>
                     @endif
                 </div>
             </div>
@@ -301,13 +341,13 @@
                     wire:loading.remove
                     wire:target="save"
                 >
-                    <span class="fa-solid fa-save"></span> {{ __('synauth::users.buttons.save') }}
+                    <span class="ph ph-floppy-disk"></span> {{ __('synauth::users.buttons.save') }}
                 </span>
                 <span
                     wire:loading
                     wire:target="save"
                 >
-                    <span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::users.buttons.saving') }}
+                    <span class="ph ph-spinner-gap syn-spin"></span> {{ __('synauth::users.buttons.saving') }}
                 </span>
             </button>
             <button

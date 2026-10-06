@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Services;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use VmEngine\SynAuth\Enums\LoginFailureReason;
 use VmEngine\SynAuth\Models\Api2faSession;
 use VmEngine\SynAuth\Models\ApiDevice;
 use VmEngine\SynAuth\Models\ApiToken;
@@ -21,6 +23,9 @@ class ApiAuthService
 
     /**
      * Attempt to authenticate a user via API.
+     *
+     * @param  array<string, mixed>  $deviceInfo
+     * @return array<string, mixed>
      */
     public function login(string $credential, string $password, array $deviceInfo): array
     {
@@ -96,6 +101,17 @@ class ApiAuthService
             ];
         }
 
+        // Temporary or expired password must be replaced via web login first
+        if ($user->mustChangePassword()) {
+            $this->authService->recordFailedAttempt($credential, LoginFailureReason::PasswordChangeRequired->value, $user->id);
+
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.password_change_required'),
+                'error' => 'password_change_required',
+            ];
+        }
+
         // Check if 2FA is required for the API channel
         $api2faEnabled = config('synapps.auth.two_factor.api.enabled', true);
 
@@ -118,6 +134,9 @@ class ApiAuthService
 
     /**
      * Verify 2FA code and complete login.
+     *
+     * @param  array<string, mixed>  $deviceInfo
+     * @return array<string, mixed>
      */
     public function verify2FA(string $tempToken, string $otpCode, array $deviceInfo): array
     {
@@ -198,6 +217,8 @@ class ApiAuthService
 
     /**
      * Refresh access token using refresh token.
+     *
+     * @return array<string, mixed>
      */
     public function refresh(string $refreshToken): array
     {
@@ -237,6 +258,14 @@ class ApiAuthService
                 'success' => false,
                 'message' => __('auth::auth.messages.account_no_longer_active'),
                 'error' => 'account_inactive',
+            ];
+        }
+
+        if ($user->mustChangePassword()) {
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.password_change_required'),
+                'error' => 'password_change_required',
             ];
         }
 
@@ -282,6 +311,8 @@ class ApiAuthService
 
     /**
      * Logout user and revoke tokens.
+     *
+     * @return array<string, mixed>
      */
     public function logout(User $user, ?string $deviceId = null): array
     {
@@ -304,6 +335,8 @@ class ApiAuthService
 
     /**
      * Revoke all API tokens for user.
+     *
+     * @return array<string, mixed>
      */
     public function revokeAllTokens(User $user): array
     {
@@ -318,13 +351,15 @@ class ApiAuthService
 
     /**
      * Get user's API devices.
+     *
+     * @return array<string, mixed>
      */
     public function getDevices(User $user): array
     {
         $devices = $user->apiDevices()
             ->orderBy('last_active_at', 'desc')
             ->get()
-            ->map(function ($device) {
+            ->map(function (ApiDevice $device) {
                 return [
                     'id' => $device->id,
                     'device_id' => $device->device_id,
@@ -348,6 +383,8 @@ class ApiAuthService
 
     /**
      * Revoke device and all its tokens.
+     *
+     * @return array<string, mixed>
      */
     public function revokeDevice(User $user, string $deviceId): array
     {
@@ -377,6 +414,9 @@ class ApiAuthService
 
     /**
      * Initiate 2FA flow and return temporary token.
+     *
+     * @param  array<string, mixed>  $deviceInfo
+     * @return array<string, mixed>
      */
     protected function initiate2FA(User $user, array $deviceInfo): array
     {
@@ -417,6 +457,9 @@ class ApiAuthService
 
     /**
      * Issue access and refresh tokens.
+     *
+     * @param  array<string, mixed>  $deviceInfo
+     * @return array<string, mixed>
      */
     protected function issueTokens(User $user, array $deviceInfo): array
     {
@@ -471,6 +514,8 @@ class ApiAuthService
 
     /**
      * Create a new API token.
+     *
+     * @return array{plaintext: string, hashed: string, expires_at: CarbonImmutable}
      */
     protected function createToken(User $user, string $deviceId, string $type, int $lifetimeHours): array
     {
@@ -556,7 +601,7 @@ class ApiAuthService
      */
     protected function getAttemptsRemaining(User $user): int
     {
-        $maxAttempts = config('synapps.auth.security.max_login_attempts', 5);
+        $maxAttempts = (int) config('synapps.auth.security.max_login_attempts', 5);
 
         return max(0, $maxAttempts - $user->failed_login_attempts);
     }

@@ -327,6 +327,19 @@ class SynAuthInstall extends Command
             $commonWords = StrongPasswordRule::DEFAULT_COMMON_WORDS;
         }
 
+        $passwordExpiryEnabled = confirm(
+            label: 'Enable password expiry for all users?',
+            default: false,
+            hint: 'Users must set a new password every N days. Can also be enabled per user in the user form',
+        );
+
+        $passwordExpiryDays = (int) text(
+            label: 'Expire passwords after how many days?',
+            default: '90',
+            validate: fn ($value) => ctype_digit((string) $value) && (int) $value > 0 ? null : 'Must be a positive whole number',
+            hint: 'Also the default for users with per-user expiry enabled',
+        );
+
         $this->newLine();
         $this->components->info('Session Settings');
         $this->newLine();
@@ -508,6 +521,10 @@ class SynAuthInstall extends Command
                 'stronger_validation' => $strongerValidation,
                 'check_fields' => $checkFields,
                 'common_words' => $commonWords,
+                'expiry' => [
+                    'enabled' => $passwordExpiryEnabled,
+                    'days' => $passwordExpiryDays,
+                ],
             ],
             'session' => [
                 'lifetime' => $sessionLifetime,
@@ -532,7 +549,9 @@ class SynAuthInstall extends Command
 
         // Save config
         $configFile = synapps_path('config/auth.json');
-        File::put($configFile, json_encode($authConfig, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        $contents = json_encode($authConfig, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        $contents = $contents === false ? '' : $contents;
+        File::put($configFile, $contents);
 
         $this->newLine();
         $this->components->info('Configuration saved to: '.$configFile);

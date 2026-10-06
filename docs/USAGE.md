@@ -411,13 +411,9 @@ Route::middleware(['auth', 'role:admin'])
 **In Controllers:**
 
 ```php
-use VmEngine\SynAuth\Facades\Permission;
-
 public function store(Request $request)
 {
-    if (!Permission::check('blog', 'posts', 'create')) {
-        abort(403, 'You do not have permission to create posts');
-    }
+    abort_unless($request->user()->can('blog.posts.create'), 403);
 
     // Create post
 }
@@ -426,12 +422,17 @@ public function store(Request $request)
 **Using Helper Functions:**
 
 ```php
-if (has_permission('blog', 'posts', 'update')) {
+if (has_permission('blog.posts.update')) {
     // User can update posts
 }
 
-if (has_permission('blog', 'categories', 'delete')) {
-    // User can delete categories
+if (has_permission('blog.posts.update&blog.posts.delete')) {
+    // `&` = both, `|` = either; `&` binds tighter than `|`
+}
+
+// ABAC: rows with a condition only count when a subject is passed
+if (auth()->user()->can('blog.posts.update', $post)) {
+    // ...
 }
 ```
 
@@ -522,21 +523,14 @@ app(RoleService::class)->registerModulePermissions($adminRole, 'ecommerce', [
 ]);
 ```
 
-### Permission Inheritance
+### Wildcards, Direct Permissions and Conditions
 
-Permissions can inherit from higher-level permissions:
+- `module.any` (e.g. `has_permission('blog.any')`) checks whether the user has any feature of the module.
+- Permission **rows** may use `'*'` for `module_slug`/`feature_slug`/`sub_feature_slug` (on `role_permissions` and `user_permissions`). An exact match outranks a wildcard at the same tier.
+- Per-user **allow/deny** rows (`user_permissions`, optional `expires_at`) are resolved before roles: dev bypass → direct deny → direct allow → role grant → default deny.
+- Rows may carry an ABAC `condition` evaluated against the subject passed to `can()`.
 
-```php
-// Check if user has ANY permission for the module
-if (has_permission('blog', '*', 'read')) {
-    // User can read anything in blog module
-}
-
-// Check if user has permission for any action on a feature
-if (has_permission('blog', 'posts', '*')) {
-    // User can do anything with posts
-}
-```
+Details and examples: README → *Direct User Permissions*. To sync a derived role with its parent's current permissions, run `php artisan synauth:permission-diff {role}`.
 
 ## Role Management
 
@@ -858,16 +852,21 @@ $user->roles()->sync([1, 2, 3]);
 
 ### Deleting Users
 
+Deleting is a **soft delete**: the user moves to trash and their username/email are anonymized (`{username}_deleted_{token}` / `deleted_{token}_{email}`) so they can be reused right away.
+
 **Via UI:**
 
--   Click delete button in user list
--   Confirm deletion dialog
--   User is permanently deleted
+-   Click delete in the user list and confirm — the user goes to trash
+-   **Show Trashed** lists deleted users with **Restore** and (dev only) **Permanently Delete**
+-   Permanent delete asks the dev for their own OTP first
 
 **Via UserService:**
 
 ```php
-$success = $userService->delete($user, $actor);
+$userService->delete($user, $actor);               // soft delete + anonymize
+$userService->restore($user, $actor);              // refuses if the original username/email is taken now
+$blocking = $userService->permanentlyDelete($user, $actor); // dev only, user must be trashed
+// $blocking lists "table.column" FKs still referencing the user; empty = deleted
 ```
 
 **Restrictions:**
@@ -875,13 +874,7 @@ $success = $userService->delete($user, $actor);
 -   Cannot delete dev/superuser accounts
 -   Cannot delete your own account
 -   Must have permission and appropriate role level
-
-**Programmatically:**
-
-```php
-$user = User::find(1);
-$user->delete(); // Hard delete
-```
+-   Permanent delete is refused while any foreign key row references the user (`findDependentTables()`), whatever its `ON DELETE` rule
 
 ### Ban/Unban Users
 
@@ -1500,31 +1493,31 @@ The module automatically logs:
 ### Manual Activity Logging
 
 ```php
-use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Facades\SynAuth;
+use VmEngine\SynAuth\Models\UserActivity;
 
-// Option 1: Using AuthService directly
-$authService = app(AuthService::class);
+// Option 1: fluent helper (user defaults to Auth::id(), description auto-generated)
+log_activity()
+    ->module('blog')
+    ->feature('posts')
+    ->action('update')
+    ->metaBefore(UserActivity::snapshot($original))
+    ->metaAfter(UserActivity::snapshot($post))
+    ->log();
 
-$authService->logActivity(
-    action: 'created',
-    module: 'blog',
-    feature: 'posts',
-    description: 'Created new blog post: ' . $post->title
-);
-
-// Option 2: Using SynAuth facade
+// Option 2: facade
 SynAuth::logActivity(
-    action: 'updated',
-    module: 'blog',
+    userId: auth()->id(),
+    action: 'update',
+    description: 'Updated post: '.$post->title,
     feature: 'posts',
-    description: 'Updated post: ' . $post->title,
-    metadata: [
-        'post_id' => $post->id,
-        'changes' => $post->getDirty(),
-    ]
+    module: 'blog',
+    before: ['title' => $oldTitle],
+    after: ['title' => $post->title],
 );
 ```
+
+`before`/`after` are stored in `UserActivity::metadata` (encrypted) and revealed only after OTP verification in the "Change Details" modal. `snapshot()` accepts `belongsTo`/`hasOne` relation names only. While a dev is impersonating, `impersonator_id` is filled automatically.
 
 ### Retrieving Activity Logs
 
@@ -1549,7 +1542,8 @@ $activities = UserActivity::with('user')->latest()->paginate(20);
 **Via UI:**
 
 -   Navigate to `/admin/activity-log` (requires dev role)
--   Filter by user, module, action, date range
+-   Filter by user, module, action, date range and source (all / normal / impersonated)
+-   Rows written during impersonation show a "via <dev>" badge; CSV export has an "Impersonated By" column
 -   Export logs if needed
 
 ## Advanced Usage

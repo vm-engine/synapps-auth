@@ -17,6 +17,7 @@ use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Components\RecaptchaWidget;
 use VmEngine\SynAuth\Console\Commands\CleanExpiredTokensCommand;
+use VmEngine\SynAuth\Console\Commands\PermissionDiffCommand;
 use VmEngine\SynAuth\Console\Commands\SynAuthConfig;
 use VmEngine\SynAuth\Console\Commands\SynAuthDevUser;
 use VmEngine\SynAuth\Console\Commands\SynAuthInstall;
@@ -26,10 +27,13 @@ use VmEngine\SynAuth\Http\Middleware\Api\CheckTokenExpiry;
 use VmEngine\SynAuth\Http\Middleware\Api\ValidateClientToken;
 use VmEngine\SynAuth\Http\Middleware\Authenticate;
 use VmEngine\SynAuth\Http\Middleware\BackendAccess;
+use VmEngine\SynAuth\Http\Middleware\BlockWhileImpersonating;
 use VmEngine\SynAuth\Http\Middleware\HasRole;
 use VmEngine\SynAuth\Http\Middleware\OtpProtect;
 use VmEngine\SynAuth\Http\Middleware\Permission;
 use VmEngine\SynAuth\Http\Middleware\Refresh2FA;
+use VmEngine\SynAuth\Http\Middleware\RequirePasswordChange;
+use VmEngine\SynAuth\Livewire\ActivityMetadataViewer;
 use VmEngine\SynAuth\Livewire\Backend\ActivityLogViewer;
 use VmEngine\SynAuth\Livewire\Backend\ApiUserForm;
 use VmEngine\SynAuth\Livewire\Backend\ApiUserList;
@@ -58,6 +62,7 @@ use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Services\ComponentResolver;
 use VmEngine\SynAuth\Services\ExtensionManager;
+use VmEngine\SynAuth\Services\ImpersonationService;
 use VmEngine\SynAuth\Services\OtpProtectionService;
 
 class SynAuthServiceProvider extends ServiceProvider
@@ -114,6 +119,7 @@ class SynAuthServiceProvider extends ServiceProvider
             SynAuthDevUser::class,
             CleanExpiredTokensCommand::class,
             SynAuthConfig::class,
+            PermissionDiffCommand::class,
         ]);
 
         // Override auth user model
@@ -138,7 +144,7 @@ class SynAuthServiceProvider extends ServiceProvider
         $this->app->singleton(OtpProtectionService::class);
     }
 
-    protected function registerLivewireComponents()
+    protected function registerLivewireComponents(): void
     {
         $resolver = $this->app->make(ComponentResolver::class);
 
@@ -166,6 +172,7 @@ class SynAuthServiceProvider extends ServiceProvider
         // OTP Protection components
         Livewire::component('synauth-otp-challenge', $resolver->resolve(OtpChallenge::class));
         Livewire::component('synauth-otp-verify-action', $resolver->resolve(OtpVerifyAction::class));
+        Livewire::component('synauth-activity-metadata-viewer', $resolver->resolve(ActivityMetadataViewer::class));
 
         // Profile management components
         Livewire::component('synauth-profile.edit-profile', $resolver->resolve(EditProfile::class));
@@ -176,7 +183,7 @@ class SynAuthServiceProvider extends ServiceProvider
         Livewire::component('synauth-backend.settings', $resolver->resolve(Settings::class));
     }
 
-    protected function registerLaravelComponents()
+    protected function registerLaravelComponents(): void
     {
         // Use app('blade.compiler') directly instead of Blade facade to avoid
         // stale facade instance issue in Livewire v4 where the facade root
@@ -211,9 +218,15 @@ class SynAuthServiceProvider extends ServiceProvider
         $router->aliasMiddleware('api.token.expiry', CheckTokenExpiry::class);
         $router->aliasMiddleware('api.signed', Http\Middleware\Api\VerifyRequestSignature::class);
         $router->aliasMiddleware('api.client.token', ValidateClientToken::class);
+
+        // Force users with a temporary password to change it (web only; API handled in ApiAuthService)
+        $router->pushMiddlewareToGroup('web', RequirePasswordChange::class);
+        // Keep an impersonating dev out of the impersonated user's account settings
+        $router->pushMiddlewareToGroup('web', BlockWhileImpersonating::class);
+        Livewire::addPersistentMiddleware([RequirePasswordChange::class, BlockWhileImpersonating::class]);
     }
 
-    protected function registerRoutes()
+    protected function registerRoutes(): void
     {
         $modulePaths = config('synapse.module_path.general', []);
 
@@ -286,6 +299,11 @@ class SynAuthServiceProvider extends ServiceProvider
             return $user->isDev();
         });
 
+        // @impersonating - Current session is a dev acting as another user
+        $blade->if('impersonating', function () {
+            return app(ImpersonationService::class)->isImpersonating();
+        });
+
         // @isActive - Check if user is active
         $blade->if('isActive', function () {
             if (! Auth::check()) {
@@ -346,6 +364,44 @@ class SynAuthServiceProvider extends ServiceProvider
             return $user->two_factor_enabled;
         });
 
+        // @hasAnyRole('admin|editor') - true if the user has any of the pipe-separated roles
+        $blade->if('hasAnyRole', function ($roles) {
+            if (! Auth::check()) {
+                return false;
+            }
+
+            /** @var User $user */
+            $user = Auth::user();
+
+            return $user->hasAnyRole($roles);
+        });
+
+        // @hasDirectPermission('module.feature.action') - granted by a direct user-level
+        // allow grant specifically, not by a role (see PermissionResolver/PermissionResult)
+        $blade->if('hasDirectPermission', function ($permission) {
+            if (! Auth::check()) {
+                return false;
+            }
+
+            /** @var User $user */
+            $user = Auth::user();
+
+            return $user->resolvePermission($permission)->source === 'direct_allow';
+        });
+
+        // @isDenied('module.feature.action') - explicitly blocked by a direct deny rule,
+        // as opposed to simply not being granted
+        $blade->if('isDenied', function ($permission) {
+            if (! Auth::check()) {
+                return false;
+            }
+
+            /** @var User $user */
+            $user = Auth::user();
+
+            return $user->resolvePermission($permission)->source === 'direct_deny';
+        });
+
         // PascalCase end aliases — Blade::if() registers closing tags as 'end'+name (all lowercase),
         // so @endcanAccess would work but @endCanAccess would not without these explicit aliases.
         $blade->directive('endCanAccess', fn () => '<?php endif; ?>');
@@ -356,6 +412,27 @@ class SynAuthServiceProvider extends ServiceProvider
         $blade->directive('endIsBlocked', fn () => '<?php endif; ?>');
         $blade->directive('endEmailVerified', fn () => '<?php endif; ?>');
         $blade->directive('endHas2FA', fn () => '<?php endif; ?>');
+        $blade->directive('endHasAnyRole', fn () => '<?php endif; ?>');
+        $blade->directive('endHasDirectPermission', fn () => '<?php endif; ?>');
+        $blade->directive('endIsDenied', fn () => '<?php endif; ?>');
+
+        // PascalCase @unless<Name> aliases — Blade::if() auto-registers a lowercase
+        // 'unless'+name form (e.g. @unlesscanAccess), matching the same gap the
+        // PascalCase @end<Name> aliases above solve for closing tags. Each alias
+        // reuses the existing @end<Name> closer above — Blade::if()'s own
+        // auto-generated unless<name> also closes with end<name>, never a separate
+        // endunless<name>, so no new closing tags are needed here.
+        $blade->directive('unlessCanAccess', fn ($expression) => "<?php if (! app('blade.compiler')->check('canAccess', {$expression})): ?>");
+        $blade->directive('unlessHasRole', fn ($expression) => "<?php if (! app('blade.compiler')->check('hasRole', {$expression})): ?>");
+        $blade->directive('unlessHasAnyRole', fn ($expression) => "<?php if (! app('blade.compiler')->check('hasAnyRole', {$expression})): ?>");
+        $blade->directive('unlessIsDev', fn () => "<?php if (! app('blade.compiler')->check('isDev')): ?>");
+        $blade->directive('unlessIsActive', fn () => "<?php if (! app('blade.compiler')->check('isActive')): ?>");
+        $blade->directive('unlessIsBanned', fn () => "<?php if (! app('blade.compiler')->check('isBanned')): ?>");
+        $blade->directive('unlessIsBlocked', fn () => "<?php if (! app('blade.compiler')->check('isBlocked')): ?>");
+        $blade->directive('unlessEmailVerified', fn () => "<?php if (! app('blade.compiler')->check('emailVerified')): ?>");
+        $blade->directive('unlessHas2FA', fn () => "<?php if (! app('blade.compiler')->check('has2FA')): ?>");
+        $blade->directive('unlessHasDirectPermission', fn ($expression) => "<?php if (! app('blade.compiler')->check('hasDirectPermission', {$expression})): ?>");
+        $blade->directive('unlessIsDenied', fn ($expression) => "<?php if (! app('blade.compiler')->check('isDenied', {$expression})): ?>");
     }
 
     /**

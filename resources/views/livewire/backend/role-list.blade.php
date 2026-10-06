@@ -21,20 +21,18 @@
                                 href="{{ backend_route('auth.roles.create') }}"
                                 wire:navigate
                             >
-                                <span class="fa-solid fa-plus"></span>
+                                <span class="ph ph-plus"></span>
                                 Create Role
                             </a>
                         </div>
                     @endif
-                    <div class="input-group w-full sm:w-auto">
-                        <input
-                            class="form-input w-full p-2"
+                    <div class="w-full sm:w-auto">
+                        <x-synapse-search-box
                             id="q"
                             name="q"
-                            type="text"
                             placeholder="Search roles..."
                             wire:model.live.debounce="search"
-                        >
+                        />
                     </div>
                 </div>
             </div>
@@ -73,9 +71,9 @@
                                     <td>
                                         <div class="flex items-center gap-2">
                                             @if ($role->level === 0)
-                                                <span class="fa-solid fa-crown text-warning"></span>
+                                                <span class="ph ph-crown text-warning"></span>
                                             @else
-                                                <span class="fa-solid fa-shield-halved text-primary"></span>
+                                                <span class="ph ph-shield-check text-primary"></span>
                                             @endif
                                             <p class="font-medium">{{ $role->name }}</p>
                                         </div>
@@ -84,13 +82,13 @@
                                         <p class="font-mono text-sm">{{ $role->slug }}</p>
                                     </td>
                                     <td>
-                                        <span
-                                            class="@if ($role->level === 0) bg-warning/10 text-warning
-                                            @elseif ($role->level <= 5) bg-success/10 text-success
-                                            @else bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-300 @endif inline-flex rounded-full px-3 py-1 text-xs font-medium"
-                                        >
+                                        <x-synapse-badge :color="$role->level === 0
+                                            ? 'warning'
+                                            : ($role->level <= 5
+                                                ? 'success'
+                                                : 'gray')">
                                             Level {{ $role->level }}
-                                        </span>
+                                        </x-synapse-badge>
                                     </td>
                                     <td>
                                         <p>{{ $role->users_count }}</p>
@@ -108,7 +106,7 @@
                                                     href="{{ backend_route('auth.roles.edit', ['role' => $role->id]) }}"
                                                     wire:navigate
                                                 >
-                                                    <span class="fa-solid fa-pen-to-square"></span>
+                                                    <span class="ph ph-note-pencil"></span>
                                                     <span class="tooltip">Edit</span>
                                                 </a>
                                             @endif
@@ -116,20 +114,11 @@
                                                 <button
                                                     class="btn-icon danger has-tooltip group"
                                                     type="button"
-                                                    @click="$dispatch('confirm-dialog', {
-                                                        title: 'Delete Role',
-                                                        message: 'Are you sure you want to delete the role &quot;{{ $role->name }}&quot;? {{ $role->users_count > 0 ? 'This role is assigned to ' . $role->users_count . ' user(s).' : '' }}',
-                                                        confirmText: 'Yes, Delete',
-                                                        cancelText: 'Cancel',
-                                                        confirmColor: 'danger',
-                                                        icon: 'fa-solid fa-trash',
-                                                        onConfirm: () => {
-                                                            $wire.deleteRole();
-                                                        }
-                                                    })"
+                                                    x-data="authRoleDeleteConfirm('Are you sure you want to delete the role &quot;{{ $role->name }}&quot;? {{ $role->users_count > 0 ? 'This role is assigned to ' . $role->users_count . ' user(s).' : '' }}')"
+                                                    @click="handleClick()"
                                                     wire:click="confirmDelete('{{ $role->delete_token }}')"
                                                 >
-                                                    <span class="fa-solid fa-trash-can"></span>
+                                                    <span class="ph ph-trash"></span>
                                                     <span class="tooltip">Delete</span>
                                                 </button>
                                             @endif
@@ -139,7 +128,7 @@
                                                     href="{{ backend_route('auth.roles.permissions', ['role' => $role->id]) }}"
                                                     wire:navigate
                                                 >
-                                                    <span class="fa-solid fa-key"></span>
+                                                    <span class="ph ph-key"></span>
                                                     <span class="tooltip">Permissions</span>
                                                 </a>
                                             @endif
@@ -167,3 +156,29 @@
         </div>
     </div>
 </div>
+
+<script nonce="{{ csp_nonce() }}">
+    (() => {
+        const register = () => {
+            Alpine.data('authRoleDeleteConfirm', (message) => ({
+                handleClick() {
+                    this.$dispatch('confirm-dialog', {
+                        title: 'Delete Role',
+                        message,
+                        confirmText: 'Yes, Delete',
+                        cancelText: 'Cancel',
+                        confirmColor: 'danger',
+                        icon: 'ph ph-trash',
+                        onConfirm: () => {
+                            this.$wire.deleteRole();
+                        }
+                    });
+                }
+            }));
+        };
+        document.addEventListener('alpine:init', register);
+        if (window.Alpine) {
+            register();
+        }
+    })();
+</script>

@@ -331,6 +331,19 @@ class SynAuthConfig extends Command
             $config['password']['common_words'] ??= StrongPasswordRule::DEFAULT_COMMON_WORDS;
         }
 
+        $config['password']['expiry']['enabled'] = confirm(
+            label: 'Enable password expiry for all users?',
+            default: $config['password']['expiry']['enabled'] ?? false,
+            hint: 'Users must set a new password every N days. Can also be enabled per user in the user form',
+        );
+
+        $config['password']['expiry']['days'] = (int) text(
+            label: 'Expire passwords after how many days?',
+            default: (string) ($config['password']['expiry']['days'] ?? 90),
+            validate: fn ($value) => ctype_digit((string) $value) && (int) $value > 0 ? null : 'Must be a positive whole number',
+            hint: 'Also the default for users with per-user expiry enabled',
+        );
+
         $this->newLine();
         $this->components->info('Session Settings');
         $this->newLine();
@@ -413,6 +426,8 @@ class SynAuthConfig extends Command
 
     /**
      * Get default configuration.
+     *
+     * @return array<string, mixed>
      */
     protected function getDefaultConfig(): array
     {
@@ -474,6 +489,10 @@ class SynAuthConfig extends Command
                 'stronger_validation' => false,
                 'check_fields' => ['name', 'email', 'username'],
                 'common_words' => StrongPasswordRule::DEFAULT_COMMON_WORDS,
+                'expiry' => [
+                    'enabled' => false,
+                    'days' => 90,
+                ],
             ],
             'session' => [
                 'lifetime' => 120,
@@ -499,11 +518,15 @@ class SynAuthConfig extends Command
 
     /**
      * Save configuration to file.
+     *
+     * @param  array<string, mixed>  $config
      */
     protected function saveConfig(array $config): void
     {
         $configFile = synapps_path('config/auth.json');
-        File::put($configFile, json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        $contents = json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        $contents = $contents === false ? '' : $contents;
+        File::put($configFile, $contents);
         $this->components->info('Configuration saved to: '.$configFile);
 
         $this->ensureCspDomains();

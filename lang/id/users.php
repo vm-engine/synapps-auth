@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Manajemen Pengguna',
     'create_user' => 'Buat Pengguna',
@@ -54,6 +56,7 @@ return [
     'blocked_until_tooltip' => 'Pengguna diblokir sementara karena percobaan login yang gagal',
     'no_users_found' => 'Tidak ada pengguna yang cocok dengan filter saat ini.',
     'no_users' => 'Tidak ada pengguna ditemukan. Buat pengguna pertama Anda untuk memulai.',
+    'no_trashed_users' => 'Tempat sampah kosong. Pengguna yang dihapus akan muncul di sini.',
 
     // Aksi
     'edit' => 'Edit',
@@ -88,6 +91,11 @@ return [
         'email_verified_help' => 'Centang untuk menandai email sebagai terverifikasi tanpa memerlukan pengguna untuk memverifikasi.',
         'two_factor_enabled' => 'Aktifkan Autentikasi Dua Faktor',
         'two_factor_help' => 'Wajibkan kode OTP yang dikirim melalui email untuk keamanan tambahan.',
+        'password_change_required' => 'Wajib ganti kata sandi saat login berikutnya',
+        'password_change_required_help' => 'Pengguna harus membuat kata sandi baru setelah login berikutnya sebelum dapat melanjutkan. Login API ditolak sampai kata sandi diganti.',
+        'password_expiry_enabled' => 'Aktifkan kedaluwarsa kata sandi untuk pengguna ini',
+        'password_expiry_enabled_help' => 'Pengguna harus membuat kata sandi baru secara berkala, meskipun kedaluwarsa kata sandi dinonaktifkan secara global. Kosongkan jumlah hari untuk memakai pengaturan global (:days hari).',
+        'password_expiry_days' => 'Kedaluwarsa setelah (hari)',
     ],
 
     // Kotak info
@@ -120,7 +128,7 @@ return [
 
     // Konfirmasi hapus
     'delete_user_title' => 'Hapus Pengguna',
-    'delete_user_message' => 'Apakah Anda yakin ingin menghapus :name? Tindakan ini tidak dapat dibatalkan.',
+    'delete_user_message' => 'Apakah Anda yakin ingin menghapus :name? Pengguna akan dipindahkan ke tempat sampah dan dapat dipulihkan nanti.',
     'confirm_delete' => 'Ya, Hapus Pengguna',
 
     // Pesan

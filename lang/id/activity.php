@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Log Aktivitas',
 
@@ -32,7 +34,9 @@ return [
         'module' => 'Modul',
         'feature' => 'Fitur',
         'description' => 'Deskripsi',
+        'details' => 'Detail',
         'ip_address' => 'Alamat IP',
+        'impersonated_by' => 'Diimpersonasi Oleh',
         'user_agent' => 'User Agent',
         'date' => 'Tanggal & Waktu',
     ],
@@ -46,5 +50,73 @@ return [
     'messages' => [
         'no_permission' => 'Anda tidak memiliki izin untuk melihat log aktivitas.',
         'exported' => 'Log aktivitas berhasil diekspor.',
+    ],
+
+    'labels' => [
+        'actions' => [
+            'profile.updated' => 'Profil Diperbarui',
+            'impersonate.start' => 'Impersonasi Dimulai',
+            'impersonate.stop' => 'Impersonasi Dihentikan',
+            'avatar.updated' => 'Avatar Diperbarui',
+            'avatar.deleted' => 'Avatar Dihapus',
+            'email.change_requested' => 'Perubahan Email Diminta',
+            'email.changed' => 'Email Diubah',
+            'email.change_cancelled' => 'Perubahan Email Dibatalkan',
+            'password.changed' => 'Kata Sandi Diubah',
+            'password.temporary_changed' => 'Kata Sandi Sementara Diubah',
+            'password.expired_changed' => 'Kata Sandi Kedaluwarsa Diubah',
+            '2fa.enabled' => '2FA Diaktifkan',
+            '2fa.disabled' => '2FA Dinonaktifkan',
+            'login' => 'Masuk',
+            'logout' => 'Keluar',
+            'login.failed' => 'Percobaan Login Gagal',
+            'user.created' => 'Pengguna Dibuat',
+            'user.updated' => 'Pengguna Diperbarui',
+            'user.activated' => 'Pengguna Diaktifkan',
+            'user.deactivated' => 'Pengguna Dinonaktifkan',
+            'user.banned' => 'Pengguna Diblokir',
+            'user.unbanned' => 'Blokir Pengguna Dibuka',
+            'user.deleted' => 'Pengguna Dihapus',
+            'user.restored' => 'Pengguna Dipulihkan',
+            'user.permanently_deleted' => 'Pengguna Dihapus Permanen',
+            'user.direct_permissions_updated' => 'Izin Langsung Diperbarui',
+            'api_user.token_generated' => 'Token API Dibuat',
+            'api_user.token_revoked' => 'Token API Dicabut',
+            'api_user.token_ips_updated' => 'Daftar IP Token API Diperbarui',
+            'api_user.client_token_generated' => 'Token Klien Dibuat',
+            'otp.sent' => 'OTP Dikirim',
+            'otp.verify_failed' => 'Verifikasi OTP Gagal',
+            '2fa_code_sent' => 'Kode 2FA Dikirim',
+            'otp_action_verified' => 'OTP Terverifikasi',
+            'role.created' => 'Peran Dibuat',
+            'role.updated' => 'Peran Diperbarui',
+            'role.deleted' => 'Peran Dihapus',
+            'role.permissions_updated' => 'Izin Peran Diperbarui',
+            'api_user.created' => 'Pengguna API Dibuat',
+            'api_user.updated' => 'Pengguna API Diperbarui',
+            'api_user.deleted' => 'Pengguna API Dihapus',
+        ],
+        'modules' => [
+            'auth' => 'Autentikasi',
+        ],
+        'features' => [
+            'auth.users' => 'Pengguna',
+            'impersonation' => 'Impersonasi',
+            'auth.roles' => 'Peran',
+            'auth.api_users' => 'Pengguna API',
+            'auth.profile' => 'Profil',
+            'authentication' => 'Autentikasi',
+            'otp_protection' => 'Proteksi OTP',
+        ],
+    ],
+
+    'metadata' => [
+        'heading' => 'Detail Perubahan',
+        'field' => 'Kolom',
+        'before' => 'Sebelum',
+        'after' => 'Sesudah',
+        'view' => 'Lihat',
+        'close' => 'Tutup',
+        'empty' => 'Tidak ada detail perubahan untuk aktivitas ini.',
     ],
 ];

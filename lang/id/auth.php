@@ -126,6 +126,19 @@ return [
         'request_new_link' => 'Minta Tautan Baru',
     ],
 
+    'password_change' => [
+        'title' => 'Buat Kata Sandi Baru',
+        'subtitle' => 'Akun Anda menggunakan kata sandi sementara. Silakan buat kata sandi baru untuk melanjutkan.',
+        'subtitle_expired' => 'Kata sandi Anda telah kedaluwarsa. Silakan buat kata sandi baru untuk melanjutkan.',
+        'new_password' => 'Kata Sandi Baru',
+        'confirm_password' => 'Konfirmasi Kata Sandi',
+        'submit' => 'Simpan Kata Sandi',
+        'saving' => 'Menyimpan...',
+        'logout' => 'Keluar',
+        'same_as_current' => 'Kata sandi baru harus berbeda dari kata sandi Anda saat ini.',
+        'success' => 'Kata sandi Anda telah diubah.',
+    ],
+
     'email' => [
         'verify_subject' => 'Verifikasi Alamat Email Anda',
         'verify_greeting' => 'Halo :name!',
@@ -160,6 +173,7 @@ return [
         'account_blocked_short' => 'Akun Anda telah diblokir sementara.',
         'account_inactive' => 'Akun Anda saat ini tidak aktif. Silakan hubungi dukungan untuk bantuan.',
         'account_no_longer_active' => 'Akun Anda tidak lagi aktif.',
+        'password_change_required' => 'Anda harus login melalui web dan membuat kata sandi baru sebelum menggunakan API.',
         'email_not_verified' => 'Silakan verifikasi alamat email Anda sebelum login.',
         'user_not_found' => 'Pengguna tidak ditemukan.',
         'no_pending_challenge' => 'Tidak ada sesi verifikasi aktif. Silakan login kembali.',

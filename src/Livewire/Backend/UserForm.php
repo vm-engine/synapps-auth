@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Exception;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
@@ -34,6 +35,7 @@ class UserForm extends Component
 
     public string $password_confirmation = '';
 
+    /** @var array<int, int> */
     public array $roles = [];
 
     public int $status = User::STATUS_ACTIVE;
@@ -42,9 +44,18 @@ class UserForm extends Component
 
     public bool $two_factor_enabled = false;
 
+    public bool $password_change_required = false;
+
+    public bool $password_expiry_enabled = false;
+
+    public ?int $password_expiry_days = null;
+
     public bool $isEditMode = false;
 
-    public function rules()
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
     {
         $mode = config('synapps.auth.login_credential', 'email');
 
@@ -60,6 +71,8 @@ class UserForm extends Component
             'status' => 'required|integer|in:'.User::STATUS_INACTIVE.','.User::STATUS_ACTIVE.','.User::STATUS_BANNED,
             'email_verified' => 'boolean',
             'two_factor_enabled' => 'boolean',
+            'password_expiry_enabled' => 'boolean',
+            'password_expiry_days' => 'nullable|integer|min:1|max:3650',
         ];
 
         // Add username validation if required by mode
@@ -110,7 +123,10 @@ class UserForm extends Component
         return $rules;
     }
 
-    protected function messages()
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
     {
         $messages = [
             'name.required' => __('synauth::users.validation.name_required'),
@@ -173,6 +189,9 @@ class UserForm extends Component
             $this->status = $this->user->status;
             $this->email_verified = $this->user->email_verified_at !== null;
             $this->two_factor_enabled = $this->user->two_factor_enabled;
+            $this->password_change_required = $this->user->password_change_required;
+            $this->password_expiry_enabled = $this->user->password_expiry_enabled;
+            $this->password_expiry_days = $this->user->password_expiry_days;
 
             // Load extension data
             $this->loadExtensionData($this->user);
@@ -196,6 +215,9 @@ class UserForm extends Component
                 'status' => $this->status,
                 'email_verified' => $this->email_verified,
                 'two_factor_enabled' => $this->two_factor_enabled,
+                'password_change_required' => $this->password_change_required,
+                'password_expiry_enabled' => $this->password_expiry_enabled,
+                'password_expiry_days' => $this->password_expiry_days,
             ];
 
             // Add username if provided
@@ -234,7 +256,7 @@ class UserForm extends Component
         $this->redirectRoute(backend_route('auth.users.index', nameOnly: true), navigate: true);
     }
 
-    public function render(UserService $userService)
+    public function render(UserService $userService): View
     {
         $actor = Auth::user();
         // Eager load actor's roles to prevent N+1 in getAvailableRolesForUser
@@ -242,19 +264,19 @@ class UserForm extends Component
         $availableRoles = $userService->getAvailableRolesForUser($actor);
 
         $statusOptions = [
-            (string) User::STATUS_ACTIVE => __('synauth::users.status.active'),
-            (string) User::STATUS_INACTIVE => __('synauth::users.status.inactive'),
-            (string) User::STATUS_BANNED => __('synauth::users.status.banned'),
+            ['value' => (string) User::STATUS_ACTIVE, 'label' => __('synauth::users.status.active')],
+            ['value' => (string) User::STATUS_INACTIVE, 'label' => __('synauth::users.status.inactive')],
+            ['value' => (string) User::STATUS_BANNED, 'label' => __('synauth::users.status.banned')],
         ];
 
         synav()->setActiveMenu('auth.users');
 
         $breadcrumbs = Breadcrumbs::make(
             label: __('auth::menu.be.auth'),
-            icon: 'fa-solid fa-users-gear',
+            icon: 'ph ph-user-gear',
         )->add(
             label: __('auth::menu.be.users'),
-            icon: 'fa-solid fa-users',
+            icon: 'ph ph-users',
             url: backend_route('auth.users.index'),
         )->add(
             label: $this->isEditMode ? __('synauth::users.edit_user') : __('synauth::users.create_user'),

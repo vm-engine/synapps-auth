@@ -28,9 +28,9 @@ This is the **synapps-auth** package - a comprehensive Laravel 12 authentication
 
 **Package Name:** `vm-engine/synapps-auth`
 **Type:** Laravel Package for Synapse modular system
-**Requirements:** PHP 8.2+, Laravel 12.x, `laravel/sanctum` ^4.0, `vm-engine/synapse` ^2.4.5 (Livewire comes transitively via synapse, currently ^4.0)
+**Requirements:** PHP 8.2+, Laravel 12.x, `laravel/sanctum` ^4.0, `vm-engine/synapse` ^3.0 (Livewire comes transitively via synapse, currently ^4.0)
 
-> The `synapse` ^2.4.5 floor is required because the reCAPTCHA widget's inline `<script>` uses the `csp_nonce()` helper, only available from that version onward (see v2.3.16 in `CHANGELOG.md`).
+> The 3.0.0 views use synapse 3.0-only pieces (`<x-synapse-adv-select>`, `<x-synapse-per-page-selector>`, the CSP-safe Alpine build, Phosphor icons). (The old ^2.4.5 floor came from the reCAPTCHA widget's `csp_nonce()` use, see v2.3.16.)
 
 When implementing features:
 1. Follow the architecture defined in `docs/ARCHITECTURE.md`
@@ -102,11 +102,11 @@ The package follows a strict layered architecture:
 ```
 Application Layer (Routes, Controllers, Livewire Components)
     ↓
-Middleware Layer (SynapseAuth, CheckPermission, CheckBlocked)
+Middleware Layer (Authenticate, Permission, HasRole, RequirePasswordChange, BlockWhileImpersonating, OtpProtect)
     ↓
-Service Layer (AuthService, AclService, TwoFactorService, RoleService)
+Service Layer (AuthService, PermissionResolver, ConditionEvaluator, UserPermissionService, RoleService, UserService, ImpersonationService, TwoFactorService)
     ↓
-Model Layer (User, Role, Permission, AclRule, LoginAttempt, UserActivity)
+Model Layer (User, Role, RolePermission, UserPermission, LoginAttempt, UserActivity)
     ↓
 Database Layer (Migrations, Seeders, Factories)
 ```
@@ -116,11 +116,12 @@ Database Layer (Migrations, Seeders, Factories)
 **Namespace:** `VmEngine\SynAuth\`
 
 **Models:**
-- `Models\User` - User with roles and permissions (includes `is_api_user` flag for API users)
+- `Models\User` - User with roles and permissions (includes `is_api_user` flag for API users); `SoftDeletes`; `mustChangePassword()` / `passwordExpired()` for password policies
 - `Models\Role` - Hierarchical roles with inheritance (level-based)
-- `Models\RolePermission` - Role-specific permissions with CRUD flags
+- `Models\RolePermission` - Role-specific permissions with CRUD flags (+ optional `condition`)
+- `Models\UserPermission` - Direct per-user allow/deny rows (`type` = `PermissionType::Allow|Deny`, optional `expires_at`, `condition`)
 - `Models\LoginAttempt` - Security audit log
-- `Models\UserActivity` - User activity audit log
+- `Models\UserActivity` - User activity audit log; `metadata` is `encrypted:array` (`['before' => ..., 'after' => ...]`), `impersonator_id` set while a dev impersonates; static `snapshot()` / `label()`
 - `Models\PasswordResetToken` - Password reset tokens
 
 **Services:**
@@ -129,16 +130,26 @@ Database Layer (Migrations, Seeders, Factories)
 - `Services\RoleService` - Role management, hierarchy, and permission registration
   - `canEdit(User $user, Role $role): bool` - can edit role's basic data (name/slug/level/description). Non-dev users: allowed for strictly-lower-privilege roles (`role.level > user.highestRole.level`) and for their own assigned role (data only, not permissions)
   - `canEditPermissions(User $user, Role $role): bool` - stricter than `canEdit()` — non-dev users may only edit permissions for roles with a strictly higher level number than their own; **never** their own role or any higher-privilege role, even if `canEdit()` would allow it
-- `Services\UserService` - User management and CRUD operations
+- `Services\UserService` - User management and CRUD operations; `delete()` = soft delete + username/email anonymization, `restore()`, `permanentlyDelete()` (dev only, refused while `findDependentTables()` finds FK rows), `changeRequiredPassword()`
+- `Services\PermissionResolver` - the single permission resolution path used by `User::can()` / `resolvePermission()` (see Permission Resolution below)
+- `Services\ConditionEvaluator` - ABAC condition trees (`{field, operator, value}` leaves with `eq/neq/gt/lt/in/contains`, `and`/`or` groups, `$user.<path>` placeholders)
+- `Services\UserPermissionService` - direct user permissions; `canEditPermissions()` mirrors `RoleService`'s rule (non-dev actors only edit strictly lower-privilege users)
+- `Services\ImpersonationService` - dev-only impersonation (`start/stop/isImpersonating/impersonator/canImpersonate`), state in the `impersonator_id` session key
+- `Services\ActivityLogBuilder` - fluent builder behind `log_activity()`
 
 **Middleware:**
 - `Middleware\Authenticate` (alias: `auth`, `synauth:auth`) - Authentication guard
 - `Middleware\Permission` (alias: `can-access`) - Permission validation with support for pipe-separated permissions
 - `Middleware\HasRole` (alias: `has-role`) - Role validation with support for pipe-separated roles
+- `Middleware\RequirePasswordChange` - web group + Livewire persistent; redirects users with `mustChangePassword()` to `auth.password.change` (skipped while impersonating)
+- `Middleware\BlockWhileImpersonating` - web group + Livewire persistent; 403 on `auth.profile.*`, `auth.settings.two-factor`, `auth.password.change` while impersonating
 
 **Console Commands:**
 - `synauth:install` - Interactive package installation
 - `synauth:dev-user` - Create developer user with prompts
+- `synauth:config` - Re-run the config wizard non-destructively (includes password expiry)
+- `synauth:clean-tokens` - Clean up expired API tokens and 2FA sessions
+- `synauth:permission-diff {role} [--all] [--dry-run]` - Diff a role against its based-on parent's *current* permissions and copy selected gaps (based_on only copies once, at creation — no live inheritance, on purpose)
 
 **Facades:**
 - `Facades\SynAuth` - Authentication facade (bound to AuthService)
@@ -150,6 +161,8 @@ Database Layer (Migrations, Seeders, Factories)
 - `has_role($role)` - Check role by slug or ID
 - `is_dev()` - Check if user is dev/superuser
 - `is_admin()` - Check if user is admin
+- `user_can($permission, $action = 'read')`, `backend_route($name, ...)`
+- `log_activity()` - Fluent activity logging: `log_activity()->module('x')->feature('y')->action('z')->metaBefore($a)->metaAfter($b)->log()`
 
 **Blade Directives:**
 - `@canAccess('module.feature.action')` - Permission check (simplified API)
@@ -160,17 +173,22 @@ Database Layer (Migrations, Seeders, Factories)
 - `@isBlocked` - Check if user is temporarily blocked
 - `@emailVerified` - Check if email is verified
 - `@has2FA` - Check if 2FA is enabled
+- `@hasAnyRole('a|b')`, `@hasDirectPermission('ability')`, `@isDenied('ability')` (audit-facing: direct allow / direct deny)
+- `@impersonating` (close with `@endimpersonating`)
+- PascalCase `@unless<Name>` aliases for all 11 check directives (closed by `@end<Name>`)
+- Full reference: `docs/BLADE_DIRECTIVES.md`
 
 ### Database Schema
 
-**7 Main Tables:**
-1. `users` - User accounts with 2FA fields, blocking status, `is_api_user` flag
+**Main Tables:**
+1. `users` - User accounts with 2FA fields, blocking status, `is_api_user` flag, `deleted_at`, `password_change_required`, `password_changed_at`, `password_expiry_enabled`, `password_expiry_days`
 2. `roles` - Hierarchical roles (level 0-10+, level 0 = dev/superuser)
-3. `role_permissions` - Permission rules defined per role with CRUD flags
-4. `role_user` - Pivot table (many-to-many users ↔ roles)
-5. `login_attempts` - Login security tracking (IP, user agent, success/fail)
-6. `user_activities` - Audit log with metadata
-7. `password_reset_tokens` - Password reset tokens
+3. `role_permissions` - Permission rules defined per role with CRUD flags + nullable `condition` JSON
+4. `user_permissions` - Direct per-user allow/deny rows with CRUD flags, `expires_at`, `condition`
+5. `role_user` - Pivot table (many-to-many users ↔ roles)
+6. `login_attempts` - Login security tracking (IP, user agent, success/fail)
+7. `user_activities` - Audit log; `metadata` is encrypted text, nullable `impersonator_id` FK (`nullOnDelete`)
+8. `password_reset_tokens` - Password reset tokens
 
 ### Permission System
 
@@ -276,11 +294,22 @@ RolePermission::create([
 ]);
 ```
 
-**Permission Resolution:**
+**Permission Resolution** (`PermissionResolver`, used by `User::can($ability, $subject = null)`):
 1. Dev role (level 0) bypasses all checks (returns true)
-2. Check user's roles for matching permissions
-3. Each action is checked individually against ACL rules
-4. Permissions inherit through role hierarchy (based_on_id)
+2. Direct deny (`user_permissions`, type deny) → false
+3. Direct allow → true
+4. Role grant (`role_permissions`) → true
+5. Otherwise deny
+
+Within each tier an exact match outranks a `'*'` wildcard row; expired `user_permissions` rows are ignored; a row with a `condition` only counts when a subject is passed and `ConditionEvaluator` passes it (fails closed). `'a&b|c'` = `(a AND b) OR c`. `based_on_id` does **not** inherit live — permissions are copied once at creation; use `synauth:permission-diff` to resync. The role/user permission UIs delete-and-reinsert rows on save and preserve each row's existing `condition` (there is no condition UI yet).
+
+### Password Policies
+- `password_change_required` (temporary password, set from the user form) and expiry (`auth.json` `password.expiry.enabled/days`, or per user) both feed `User::mustChangePassword()`.
+- `RequirePasswordChange` sends such users to `ForcePasswordChange` (`auth.password.change`); only that page and logout stay reachable. API login returns 403 `password_change_required`, token refresh is refused.
+- A model `saving` hook stamps `password_changed_at` on every password change. Activity actions: `password.temporary_changed`, `password.expired_changed`.
+
+### Impersonation
+Dev-only, targets non-dev users. `AuthService::logActivity()` fills `impersonator_id` automatically (no call-site changes); `impersonate.start/stop` are logged against the dev. Logout while impersonating ends the whole session. Banner: `<x-synauth::impersonation-banner />`.
 
 ### Role Hierarchy
 

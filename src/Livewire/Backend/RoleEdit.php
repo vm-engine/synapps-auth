@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Livewire\Backend;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Livewire\Component;
@@ -32,7 +33,10 @@ class RoleEdit extends Component
 
     public bool $can_access_backend = false;
 
-    public function rules()
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
     {
         return [
             'name' => 'required|string|max:255',
@@ -65,7 +69,10 @@ class RoleEdit extends Component
         ];
     }
 
-    protected function messages()
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
     {
         return [
             'slug.regex' => __('synauth::roles.validation.slug_regex'),
@@ -141,23 +148,21 @@ class RoleEdit extends Component
             cache()->forget('auth.roles.list');
 
             SynAuth::logActivity(
-                Auth::id(),
+                Auth::user()?->id,
                 'role.updated',
-                "Updated role: {$this->role->name} ({$this->role->slug}): \n"
-                    .json_encode([
-                        'role_id' => $this->role->id,
-                        'old_data' => $oldData,
-                        'new_data' => [
-                            'name' => $this->role->name,
-                            'slug' => $this->role->slug,
-                            'level' => $this->role->level,
-                            'based_on_id' => $this->role->based_on_id,
-                            'description' => $this->role->description,
-                            'can_access_frontend' => $this->role->can_access_frontend,
-                            'can_access_backend' => $this->role->can_access_backend,
-                        ],
-                    ], JSON_PRETTY_PRINT),
+                "Updated role: {$this->role->name} ({$this->role->slug})",
                 'auth.roles',
+                before: array_merge(['id' => $this->role->id], $oldData),
+                after: [
+                    'id' => $this->role->id,
+                    'name' => $this->role->name,
+                    'slug' => $this->role->slug,
+                    'level' => $this->role->level,
+                    'based_on_id' => $this->role->based_on_id,
+                    'description' => $this->role->description,
+                    'can_access_frontend' => $this->role->can_access_frontend,
+                    'can_access_backend' => $this->role->can_access_backend,
+                ],
             );
 
             session()->flash('success', __('synauth::roles.messages.updated', ['name' => $this->role->name]));
@@ -172,22 +177,22 @@ class RoleEdit extends Component
         $this->redirectRoute(backend_route('auth.roles.index', nameOnly: true), navigate: true);
     }
 
-    public function render(RoleService $roleService)
+    public function render(RoleService $roleService): View
     {
         $availableParentRoles = $roleService->getAvailableParentRoles($this->role);
-        $roleOptions = ['' => __('synauth::roles.form.based_on_none')];
+        $roleOptions = [['value' => '', 'label' => __('synauth::roles.form.based_on_none')]];
         foreach ($availableParentRoles as $parentRole) {
-            $roleOptions[$parentRole->id] = $parentRole->name;
+            $roleOptions[] = ['value' => $parentRole->id, 'label' => $parentRole->name];
         }
 
         synav()->setActiveMenu('auth.roles');
 
         $breadcrumbs = Breadcrumbs::make(
             label: __('auth::menu.be.auth'),
-            icon: 'fa-solid fa-users-gear',
+            icon: 'ph ph-user-gear',
         )->add(
             label: __('auth::menu.be.roles'),
-            icon: 'fa-solid fa-user-group',
+            icon: 'ph ph-users-three',
             url: backend_route('auth.roles.index'),
         )->add(
             label: __('auth::roles.edit_title'),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -11,15 +12,19 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use VmEngine\Synapse\Traits\WithDeleteToken;
 use VmEngine\SynAuth\Database\Factories\UserFactory;
 use VmEngine\SynAuth\Notifications\SendOtpCode;
 use VmEngine\SynAuth\Notifications\VerifyEmail;
+use VmEngine\SynAuth\Services\PermissionResolver;
+use VmEngine\SynAuth\Services\PermissionResult;
 use VmEngine\SynAuth\Traits\HasExtensibleFields;
 use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
 
@@ -33,7 +38,7 @@ use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
  * @property string|null $pending_email
  * @property string|null $email_change_token
  * @property Carbon|null $email_change_requested_at
- * @property Carbon|null $email_verified_at
+ * @property Carbon|CarbonImmutable|null $email_verified_at
  * @property string|null $two_factor_secret
  * @property bool $two_factor_enabled
  * @property Carbon|null $two_factor_verified_at
@@ -41,8 +46,8 @@ use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
  * @property string|null $totp_secret
  * @property bool $totp_enabled
  * @property Carbon|null $totp_activated_at
- * @property array|null $totp_backup_codes
- * @property array|null $totp_backup_codes_used
+ * @property array<int, string>|null $totp_backup_codes
+ * @property array<int, string>|null $totp_backup_codes_used
  * @property Carbon|null $blocked_until
  * @property int $failed_login_attempts
  * @property Carbon|null $last_failed_login_at
@@ -51,23 +56,32 @@ use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
  * @property int|null $status_changed_by
  * @property string|null $status_reason
  * @property bool $is_api_user
+ * @property bool $password_change_required
+ * @property Carbon|CarbonImmutable|null $password_changed_at
+ * @property bool $password_expiry_enabled
+ * @property int|null $password_expiry_days
  * @property string|null $employee_code
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
  * @property-read Collection<int, Role> $roles
  * @property-read string $avatar_url
  * @property-read string $initials
  *
- * @mixin Builder
+ * @mixin Builder<User>
  */
 class User extends Authenticatable implements MustVerifyEmail
 {
     use HasApiTokens;
     use HasExtensibleFields;
+
+    /** @use HasFactory<UserFactory> */
     use HasFactory;
+
     use LoadsExtensionTraits;
     use Notifiable;
+    use SoftDeletes;
     use WithDeleteToken;
 
     /**
@@ -117,6 +131,20 @@ class User extends Authenticatable implements MustVerifyEmail
         'status_changed_by',
         'status_reason',
         'is_api_user',
+        'password_change_required',
+        'password_expiry_enabled',
+        'password_expiry_days',
+    ];
+
+    /**
+     * In-memory defaults mirroring DB column defaults, so a freshly created
+     * instance never writes NULL back on a later update().
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'password_change_required' => false,
+        'password_expiry_enabled' => false,
     ];
 
     /**
@@ -167,11 +195,17 @@ class User extends Authenticatable implements MustVerifyEmail
             'status' => 'integer',
             'status_changed_at' => 'datetime',
             'is_api_user' => 'boolean',
+            'password_change_required' => 'boolean',
+            'password_changed_at' => 'datetime',
+            'password_expiry_enabled' => 'boolean',
+            'password_expiry_days' => 'integer',
         ];
     }
 
     /**
      * Get the roles that belong to the user.
+     *
+     * @return BelongsToMany<Role, $this>
      */
     public function roles(): BelongsToMany
     {
@@ -181,6 +215,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Get the login attempts for the user.
+     *
+     * @return HasMany<LoginAttempt, $this>
      */
     public function loginAttempts(): HasMany
     {
@@ -189,6 +225,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Get the activities for the user.
+     *
+     * @return HasMany<UserActivity, $this>
      */
     public function activities(): HasMany
     {
@@ -197,6 +235,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Get the user who changed this user's status.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function statusChangedBy(): BelongsTo
     {
@@ -217,11 +257,30 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Check if user has any of the given roles (pipe-separated OR), e.g. 'admin|editor'.
+     */
+    public function hasAnyRole(string $roles): bool
+    {
+        foreach (explode('|', $roles) as $role) {
+            if ($this->hasRole(trim($role))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Get all roles for the user.
+     *
+     * @return list<string>
      */
     public function getRoles(): array
     {
-        return $this->roles()->pluck('slug')->toArray();
+        /** @var list<string> $slugs */
+        $slugs = $this->roles()->pluck('slug')->toArray();
+
+        return $slugs;
     }
 
     public function isDev(): bool
@@ -266,42 +325,48 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * Check if user can perform an action on a module feature.
      *
+     * Supports combining abilities with '|' (OR) and '&' (AND); '&' binds
+     * tighter than '|', so 'a&b|c' means (a AND b) OR c.
+     *
      * @param  string  $abilities  Format: "module.feature.action" or "module.feature.subfeature.action"
-     * @param  mixed  $arguments  Additional arguments (not used in current implementation)
+     * @param  mixed  $arguments  Optional subject to evaluate row-level conditions against
+     *                            (e.g. $user->can('blog.posts.update', $post)); omit for no subject.
      */
     public function can($abilities = null, $arguments = []): bool
     {
-        // Check for multiple abilities
-        if (! is_null($abilities) && strpos($abilities, '|') !== false) {
-            foreach (explode('|', $abilities) as $ability) {
-                if ($this->can($ability, $arguments)) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        // If no abilities are specified, it means it doesn't require any specific permission
         if (is_null($abilities)) {
             return true;
         }
 
-        // Dev role bypasses all permission checks
-        if ($this->isDev()) {
-            return true;
+        $subject = $arguments === [] ? null : $arguments;
+
+        foreach (explode('|', $abilities) as $group) {
+            $allGranted = true;
+
+            foreach (explode('&', $group) as $ability) {
+                if (! $this->resolvePermission(trim($ability), $subject)->allowed) {
+                    $allGranted = false;
+
+                    break;
+                }
+            }
+
+            if ($allGranted) {
+                return true;
+            }
         }
 
-        // Get all user's roles
-        $roles = $this->roles;
+        return false;
+    }
 
-        if ($roles->isEmpty()) {
-            return false;
-        }
+    /**
+     * Resolve a single "module.feature.action" ability (no '&'/'|' combinators)
+     * against direct user-level allow/deny grants and role permissions.
+     */
+    public function resolvePermission(string $ability, mixed $subject = null): PermissionResult
+    {
+        $abilityArray = explode('.', $ability);
 
-        $abilityArray = explode('.', $abilities);
-
-        // Parse abilities string
         $subFeature = null;
         $action = 'read';
         if (count($abilityArray) === 2) {
@@ -316,30 +381,10 @@ class User extends Authenticatable implements MustVerifyEmail
         } elseif (count($abilityArray) === 4) {
             [$module, $feature, $subFeature, $action] = $abilityArray;
         } else {
-            return false; // Invalid format
+            return new PermissionResult(false, 'invalid_ability_format', 'default_deny');
         }
 
-        $roleIds = $roles->pluck('id')->toArray();
-
-        // Check if any of the user's roles have the required permission
-        $query = RolePermission::whereIn('role_id', $roleIds)
-            ->where('module_slug', $module);
-        if ($feature != 'any') {
-            $query->where('feature_slug', $feature)
-                ->where('sub_feature_slug', $subFeature);
-        }
-        $query->where('can_'.$action, true);
-        if ($query->exists()) {
-            return true;
-        }
-        // Old checking, no need to check parent roles
-        // foreach ($roles as $role) {
-        //     if ($role->hasPermission($module, $feature, $action, $subFeature)) {
-        //         return true;
-        //     }
-        // }
-
-        return false;
+        return app(PermissionResolver::class)->resolve($this, $module, $feature, $subFeature, $action, $subject);
     }
 
     /**
@@ -415,8 +460,11 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Scope a query to find user by username (case-insensitive).
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
      */
-    public function scopeByUsername($query, string $username)
+    public function scopeByUsername(Builder $query, string $username): Builder
     {
         return $query->whereRaw('LOWER(username) = ?', [strtolower($username)]);
     }
@@ -502,40 +550,55 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Scope a query to only include active users.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
      */
-    public function scopeActive($query)
+    public function scopeActive(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_ACTIVE);
     }
 
     /**
      * Scope a query to only include inactive users.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
      */
-    public function scopeInactive($query)
+    public function scopeInactive(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_INACTIVE);
     }
 
     /**
      * Scope a query to only include banned users.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
      */
-    public function scopeBanned($query)
+    public function scopeBanned(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_BANNED);
     }
 
     /**
      * Scope a query to only include API users.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
      */
-    public function scopeApiUsers($query)
+    public function scopeApiUsers(Builder $query): Builder
     {
         return $query->where('is_api_user', true);
     }
 
     /**
      * Scope a query to only include regular (non-API) users.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
      */
-    public function scopeRegularUsers($query)
+    public function scopeRegularUsers(Builder $query): Builder
     {
         return $query->where('is_api_user', false);
     }
@@ -550,8 +613,11 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Scope a query to filter by status.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
      */
-    public function scopeByStatus($query, int $status)
+    public function scopeByStatus(Builder $query, int $status): Builder
     {
         return $query->where('status', $status);
     }
@@ -646,6 +712,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Get the API tokens for the user.
+     *
+     * @return HasMany<ApiToken, $this>
      */
     public function apiTokens(): HasMany
     {
@@ -655,6 +723,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Get the API 2FA sessions for the user.
+     *
+     * @return HasMany<Api2faSession, $this>
      */
     public function api2faSessions(): HasMany
     {
@@ -663,6 +733,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Get the API devices for the user.
+     *
+     * @return HasMany<ApiDevice, $this>
      */
     public function apiDevices(): HasMany
     {
@@ -753,5 +825,74 @@ class User extends Authenticatable implements MustVerifyEmail
             'totp_backup_codes' => null,
             'totp_backup_codes_used' => null,
         ]);
+    }
+
+    /**
+     * Days a password stays valid for this user, or null when it never expires.
+     * Per-user expiry wins (its own days, else the global days); otherwise the
+     * global setting applies.
+     */
+    public function passwordExpiryDays(): ?int
+    {
+        $globalDays = (int) config('synapps.auth.password.expiry.days', 90);
+
+        if ($this->password_expiry_enabled) {
+            return $this->password_expiry_days ?? $globalDays;
+        }
+
+        return config('synapps.auth.password.expiry.enabled', false) ? $globalDays : null;
+    }
+
+    public function passwordExpired(): bool
+    {
+        $days = $this->passwordExpiryDays();
+
+        return $days !== null
+            && $this->password_changed_at !== null
+            && $this->password_changed_at->copy()->addDays($days)->isPast();
+    }
+
+    /**
+     * Whether the user must set a new password before continuing: an admin
+     * flagged a temporary password, or the password expired.
+     */
+    public function mustChangePassword(): bool
+    {
+        return $this->password_change_required || $this->passwordExpired();
+    }
+
+    /**
+     * Stamp password_changed_at on password changes; anonymize username/email
+     * on soft delete (freeing them for reuse), and reverse that anonymization
+     * when the user is restored.
+     */
+    protected static function booted(): void
+    {
+        // Start the expiry clock whenever the password is set or changed, whatever the code path
+        static::saving(function (User $user) {
+            if ($user->isDirty('password')) {
+                $user->password_changed_at = now();
+            }
+        });
+
+        static::deleting(function (User $user) {
+            if ($user->isForceDeleting()) {
+                return;
+            }
+
+            $token = Str::lower(Str::random(8));
+
+            $user->forceFill([
+                'username' => $user->username ? "{$user->username}_deleted_{$token}" : null,
+                'email' => "deleted_{$token}_{$user->email}",
+            ])->saveQuietly();
+        });
+
+        static::restoring(function (User $user) {
+            $user->forceFill([
+                'username' => $user->username ? preg_replace('/_deleted_[a-z0-9]{8}$/', '', $user->username) : null,
+                'email' => preg_replace('/^deleted_[a-z0-9]{8}_/', '', $user->email),
+            ])->saveQuietly();
+        });
     }
 }

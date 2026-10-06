@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use VmEngine\SynAuth\Models\User;
 
@@ -35,6 +36,9 @@ afterEach(function () {
     } else {
         File::put($this->authConfigFile, $this->originalAuthConfig);
     }
+
+    // The command recompiled synapps.json from the test answers; rebuild it from the restored files
+    Artisan::call('synapps:config');
 });
 
 it('completes the full install flow and registers the reCAPTCHA/avatar CSP domains', function () {
@@ -60,6 +64,8 @@ it('completes the full install flow and registers the reCAPTCHA/avatar CSP domai
         ->expectsQuestion('OTP expiry time in minutes', '10')
         ->expectsQuestion('Login failure reason enum class (FQCN)', 'VmEngine\SynAuth\Enums\LoginFailureReason')
         ->expectsConfirmation('Enable stronger password validation?', 'no')
+        ->expectsConfirmation('Enable password expiry for all users?', 'yes')
+        ->expectsQuestion('Expire passwords after how many days?', '60')
         ->expectsQuestion('Session lifetime in minutes', '120')
         ->expectsConfirmation('Expire session on browser close?', 'no')
         ->expectsQuestion('Override non backend auth route', '')
@@ -76,6 +82,9 @@ it('completes the full install flow and registers the reCAPTCHA/avatar CSP domai
 
     // auth.json was written.
     expect(File::exists($this->authConfigFile))->toBeTrue();
+
+    $authConfig = json_decode(File::get($this->authConfigFile), true);
+    expect($authConfig['password']['expiry'])->toBe(['enabled' => true, 'days' => 60]);
 
     // The RegistersCspDomains trait added the reCAPTCHA/avatar domains.
     $appsConfig = json_decode(File::get($this->appsConfigFile), true);

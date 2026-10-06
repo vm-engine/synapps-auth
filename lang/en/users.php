@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'User Management',
     'create_user' => 'Create User',
@@ -54,12 +56,16 @@ return [
     'blocked_until_tooltip' => 'User is temporarily blocked due to failed login attempts',
     'no_users_found' => 'No users found matching the current filters.',
     'no_users' => 'No users found. Create your first user to get started.',
+    'no_trashed_users' => 'Trash is empty. Deleted users will appear here.',
 
     // Actions
     'edit' => 'Edit',
     'ban' => 'Ban User',
     'unban' => 'Unban User',
     'delete' => 'Delete',
+    'restore' => 'Restore',
+    'permanent_delete' => 'Permanently Delete',
+    'show_trashed' => 'Show Trashed',
     'toggle_status' => 'Toggle Active/Inactive',
 
     // Form
@@ -88,6 +94,11 @@ return [
         'email_verified_help' => 'Check this to mark the email as verified without requiring the user to verify.',
         'two_factor_enabled' => 'Enable Two-Factor Authentication',
         'two_factor_help' => 'Require OTP code sent via email for additional security.',
+        'password_change_required' => 'Require password change on next login',
+        'password_change_required_help' => 'The user must set a new password right after their next login before they can continue. API login is refused until then.',
+        'password_expiry_enabled' => 'Enable password expiry for this user',
+        'password_expiry_enabled_help' => 'The user must set a new password periodically, even when password expiry is off globally. Leave days empty to use the global setting (:days days).',
+        'password_expiry_days' => 'Expire after (days)',
     ],
 
     // Info boxes
@@ -120,7 +131,7 @@ return [
 
     // Delete confirmation
     'delete_user_title' => 'Delete User',
-    'delete_user_message' => 'Are you sure you want to delete :name? This action cannot be undone.',
+    'delete_user_message' => 'Are you sure you want to delete :name? The user will be moved to trash and can be restored later.',
     'confirm_delete' => 'Yes, Delete User',
 
     // Messages
@@ -148,6 +159,11 @@ return [
         'cannot_toggle_banned' => 'Cannot toggle status of banned users. Please unban first.',
         'permission_denied' => 'Permission denied.',
         'invalid_delete_token' => 'Invalid delete token. Please refresh the page.',
+        'user_restored' => 'User has been restored successfully.',
+        'restore_failed' => 'Failed to restore user.',
+        'user_permanently_deleted' => 'User has been permanently deleted.',
+        'permanent_delete_failed' => 'Failed to permanently delete user.',
+        'permanent_delete_blocked' => 'Cannot permanently delete this user — data still exists in: :tables.',
     ],
 
     // Validation

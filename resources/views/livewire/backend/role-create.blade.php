@@ -1,19 +1,6 @@
 <div
     class="relative overflow-y-auto"
-    x-data="{
-        pageName: 'Create Role',
-        isHome: false,
-        autoSlug: true,
-        generateSlug(name) {
-            if (this.autoSlug) {
-                return name.toLowerCase()
-                    .replace(/[^\w\s-]/g, '')
-                    .replace(/\s+/g, '-')
-                    .replace(/-+/g, '-')
-                    .trim();
-            }
-        }
-    }"
+    x-data="authRoleCreatePage()"
 >
     @include('synapps::components.layouts.partials.breadcrumbs')
 
@@ -35,7 +22,7 @@
                                 type="text"
                                 placeholder="{{ __('synauth::roles.form.name_placeholder') }}"
                                 wire:model="name"
-                                @input="if (autoSlug) { $wire.slug = generateSlug($event.target.value); }"
+                                @input="handleNameInput($event.target.value)"
                             >
                         </div>
                         @error('name')
@@ -106,13 +93,11 @@
                 <div class="card-body">
                     <!-- Based On -->
                     <div class="form-box">
-                        <label for="based_on_id">{{ __('synauth::roles.form.based_on') }}</label>
-                        <x-synapse-select
-                            id="based_on_id"
-                            name="based_on_id"
-                            wire:model="based_on_id"
+                        <label>{{ __('synauth::roles.form.based_on') }}</label>
+                        <x-synapse-adv-select
+                            wire-model="based_on_id"
                             :options="$roleOptions"
-                        ></x-synapse-select>
+                        />
                         @error('based_on_id')
                             <p class="form-error-message">{{ $message }}</p>
                         @else
@@ -144,7 +129,7 @@
                     <div class="rounded-lg border border-primary/20 bg-primary/5 p-4">
                         <div class="flex gap-3">
                             <div class="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10">
-                                <span class="fa-solid fa-circle-info text-primary"></span>
+                                <span class="ph ph-info text-primary"></span>
                             </div>
                             <div class="flex-1">
                                 <h5 class="font-medium text-gray-800 dark:text-white/90 mb-2">
@@ -171,7 +156,8 @@
                     <div class="form-box">
                         <div class="flex items-center justify-between gap-4">
                             <div>
-                                <label class="text-sm font-medium">{{ __('synauth::roles.form.can_access_frontend') }}</label>
+                                <label
+                                    class="text-sm font-medium">{{ __('synauth::roles.form.can_access_frontend') }}</label>
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                     {{ __('synauth::roles.form.can_access_frontend_help') }}
                                 </p>
@@ -190,7 +176,8 @@
                     <div class="form-box">
                         <div class="flex items-center justify-between gap-4">
                             <div>
-                                <label class="text-sm font-medium">{{ __('synauth::roles.form.can_access_backend') }}</label>
+                                <label
+                                    class="text-sm font-medium">{{ __('synauth::roles.form.can_access_backend') }}</label>
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                     {{ __('synauth::roles.form.can_access_backend_help') }}
                                 </p>
@@ -225,13 +212,13 @@
                     wire:loading.remove
                     wire:target="save"
                 >
-                    <span class="fa-solid fa-check"></span> {{ __('synauth::roles.buttons.create') }}
+                    <span class="ph ph-check"></span> {{ __('synauth::roles.buttons.create') }}
                 </span>
                 <span
                     wire:loading
                     wire:target="save"
                 >
-                    <span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::roles.buttons.creating') }}
+                    <span class="ph ph-spinner-gap syn-spin"></span> {{ __('synauth::roles.buttons.creating') }}
                 </span>
             </button>
             <button
@@ -245,3 +232,33 @@
         </div>
     </div>
 </div>
+
+<script nonce="{{ csp_nonce() }}">
+    (() => {
+        const register = () => {
+            Alpine.data('authRoleCreatePage', () => ({
+                pageName: 'Create Role',
+                isHome: false,
+                autoSlug: true,
+                generateSlug(name) {
+                    if (this.autoSlug) {
+                        return name.toLowerCase()
+                            .replace(/[^\w\s-]/g, '')
+                            .replace(/\s+/g, '-')
+                            .replace(/-+/g, '-')
+                            .trim();
+                    }
+                },
+                handleNameInput(value) {
+                    if (this.autoSlug) {
+                        this.$wire.slug = this.generateSlug(value);
+                    }
+                }
+            }));
+        };
+        document.addEventListener('alpine:init', register);
+        if (window.Alpine) {
+            register();
+        }
+    })();
+</script>

@@ -69,6 +69,8 @@ trait WithOtpProtection
         /** @var OtpProtectionService $service */
         $service = app(OtpProtectionService::class);
 
-        return $service->validateActionToken($token, Auth::id()) !== false;
+        $userId = Auth::id();
+
+        return $service->validateActionToken($token, $userId === null ? null : (int) $userId) !== false;
     }
 }

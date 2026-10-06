@@ -24,13 +24,15 @@ class UserUpdating
 
     /**
      * User data array (modifiable by reference)
+     *
+     * @var array<string, mixed>
      */
     public array $data;
 
     /**
      * Create a new event instance.
      *
-     * @param  array  $data  User data (passed by reference)
+     * @param  array<string, mixed>  $data  User data (passed by reference)
      */
     public function __construct(User $user, array &$data)
     {

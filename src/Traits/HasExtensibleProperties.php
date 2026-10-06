@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Traits;
 
+use Livewire\Exceptions\PropertyNotFoundException;
 use VmEngine\SynAuth\Facades\SynAuthExtension;
 
 /**
@@ -16,6 +17,8 @@ trait HasExtensibleProperties
 {
     /**
      * Storage for extension field data
+     *
+     * @var array<string, mixed>
      */
     protected array $extensionData = [];
 
@@ -54,8 +57,8 @@ trait HasExtensibleProperties
             return;
         }
 
-        // Fall back to parent behavior for non-extension properties
-        parent::__set($property, $value);
+        // Livewire\Component has no __set(), so mirror its __get() behavior
+        throw new PropertyNotFoundException($property, $this->getName());
     }
 
     /**
@@ -78,6 +81,8 @@ trait HasExtensibleProperties
     /**
      * Get extension data for saving.
      * Call this when building the data array for create/update.
+     *
+     * @return array<string, mixed>
      */
     protected function getExtensionData(): array
     {

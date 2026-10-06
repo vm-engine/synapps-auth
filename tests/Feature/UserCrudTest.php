@@ -11,6 +11,7 @@ use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\RolePermission;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
+use VmEngine\SynAuth\Services\OtpProtectionService;
 
 uses(RefreshDatabase::class);
 
@@ -512,6 +513,144 @@ test('delete logs activity', function () {
 });
 
 // ============================================
+// TRASHED / RESTORE / PERMANENT DELETE TESTS
+// ============================================
+
+test('trashed toggle shows soft-deleted users and hides them by default', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserList::class)
+        ->call('confirmDelete', $this->testUser->delete_token)
+        ->call('deleteUser');
+
+    $default = Livewire::test(UserList::class);
+    expect($default->users->pluck('id'))->not->toContain($this->testUser->id);
+
+    $trashedView = Livewire::test(UserList::class)
+        ->set('showTrashed', true);
+    expect($trashedView->users->pluck('id'))->toContain($this->testUser->id);
+});
+
+test('dev user can restore a soft-deleted user', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserList::class)
+        ->call('confirmDelete', $this->testUser->delete_token)
+        ->call('deleteUser');
+
+    Livewire::test(UserList::class)
+        ->set('showTrashed', true)
+        ->call('restoreUser', $this->testUser->id);
+
+    expect(User::find($this->testUser->id))->not->toBeNull();
+});
+
+test('trash view shows a read-only status badge instead of the status toggle', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserList::class)
+        ->call('confirmDelete', $this->testUser->delete_token)
+        ->call('deleteUser');
+
+    Livewire::test(UserList::class)
+        ->set('showTrashed', true)
+        ->assertDontSeeHtml('user-status-toggler-'.$this->testUser->id)
+        ->assertSee(__('synauth::users.filters.active'));
+});
+
+test('an empty trash says so instead of prompting to create a user', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserList::class)
+        ->set('showTrashed', true)
+        ->assertSee(__('synauth::users.no_trashed_users'))
+        ->assertDontSee(__('synauth::users.no_users'));
+});
+
+test('dev user can permanently delete a trashed user with no dependents after OTP verification', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserList::class)
+        ->call('confirmDelete', $this->testUser->delete_token)
+        ->call('deleteUser');
+    $this->testUser->roles()->detach();
+
+    $token = app(OtpProtectionService::class)->generateActionToken($this->devUser, 'permanent-delete-user');
+
+    Livewire::test(UserList::class)
+        ->set('showTrashed', true)
+        ->call('confirmPermanentDelete', $this->testUser->id)
+        ->call('handleOtpVerified', $token, 'permanent-delete-user');
+
+    expect(User::withTrashed()->find($this->testUser->id))->toBeNull();
+});
+
+test('non-dev user cannot permanently delete a trashed user', function () {
+    $this->actingAs($this->adminUser);
+
+    Livewire::test(UserList::class)
+        ->call('confirmDelete', $this->testUser->delete_token)
+        ->call('deleteUser');
+    $trashedId = $this->testUser->id;
+
+    Livewire::test(UserList::class)
+        ->set('showTrashed', true)
+        ->call('confirmPermanentDelete', $trashedId);
+
+    expect(User::withTrashed()->find($trashedId))->not->toBeNull();
+});
+
+test('permanently deleting a trashed user with dependents is blocked', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserList::class)
+        ->call('confirmDelete', $this->testUser->delete_token)
+        ->call('deleteUser');
+
+    UserActivity::factory()->forUser($this->testUser->id)->create();
+
+    $token = app(OtpProtectionService::class)->generateActionToken($this->devUser, 'permanent-delete-user');
+
+    Livewire::test(UserList::class)
+        ->set('showTrashed', true)
+        ->call('confirmPermanentDelete', $this->testUser->id)
+        ->call('handleOtpVerified', $token, 'permanent-delete-user');
+
+    expect(User::withTrashed()->find($this->testUser->id))->not->toBeNull();
+});
+
+test('permanent delete does not happen without OTP verification', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserList::class)
+        ->call('confirmDelete', $this->testUser->delete_token)
+        ->call('deleteUser');
+    $this->testUser->roles()->detach();
+
+    Livewire::test(UserList::class)
+        ->set('showTrashed', true)
+        ->call('confirmPermanentDelete', $this->testUser->id);
+
+    expect(User::withTrashed()->find($this->testUser->id))->not->toBeNull();
+});
+
+test('permanent delete is blocked by an invalid OTP token', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserList::class)
+        ->call('confirmDelete', $this->testUser->delete_token)
+        ->call('deleteUser');
+    $this->testUser->roles()->detach();
+
+    Livewire::test(UserList::class)
+        ->set('showTrashed', true)
+        ->call('confirmPermanentDelete', $this->testUser->id)
+        ->call('handleOtpVerified', 'not-a-real-token', 'permanent-delete-user');
+
+    expect(User::withTrashed()->find($this->testUser->id))->not->toBeNull();
+});
+
+// ============================================
 // ADDITIONAL FILTER TESTS
 // ============================================
 
@@ -834,4 +973,105 @@ test('unban logs activity', function () {
 
     expect($activity)->not->toBeNull();
     expect($activity->description)->toContain('Unbanned user');
+});
+
+// ============================================
+// TEMPORARY PASSWORD FLAG
+// ============================================
+
+test('password change required checkbox is unchecked by default on create', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserForm::class)
+        ->assertSet('password_change_required', false);
+});
+
+test('admin can create a user with a temporary password', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserForm::class)
+        ->set('name', 'Temp User')
+        ->set('email', 'temp@example.com')
+        ->set('username', 'tempuser')
+        ->set('password', 'SecurePass123!')
+        ->set('password_confirmation', 'SecurePass123!')
+        ->set('roles', [$this->userRole->id])
+        ->set('status', User::STATUS_ACTIVE)
+        ->set('password_change_required', true)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(User::where('email', 'temp@example.com')->first()->password_change_required)->toBeTrue();
+});
+
+test('edit form loads and saves the password change required flag', function () {
+    $this->actingAs($this->devUser);
+    $this->testUser->update(['password_change_required' => true]);
+
+    Livewire::test(UserForm::class, ['userId' => $this->testUser->id])
+        ->assertSet('password_change_required', true)
+        ->set('password_change_required', false)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($this->testUser->fresh()->password_change_required)->toBeFalse();
+});
+
+test('admin can enable password expiry for a user with custom days', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserForm::class, ['userId' => $this->testUser->id])
+        ->assertSet('password_expiry_enabled', false)
+        ->assertSet('password_expiry_days', null)
+        ->set('password_expiry_enabled', true)
+        ->set('password_expiry_days', 30)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $user = $this->testUser->fresh();
+    expect($user->password_expiry_enabled)->toBeTrue()
+        ->and($user->password_expiry_days)->toBe(30);
+});
+
+test('clearing the password expiry days falls back to the global days', function () {
+    $this->actingAs($this->devUser);
+    $this->testUser->update(['password_expiry_enabled' => true, 'password_expiry_days' => 30]);
+
+    Livewire::test(UserForm::class, ['userId' => $this->testUser->id])
+        ->assertSet('password_expiry_days', 30)
+        ->set('password_expiry_days', null)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($this->testUser->fresh()->password_expiry_days)->toBeNull();
+});
+
+test('password expiry days must be a positive number', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserForm::class, ['userId' => $this->testUser->id])
+        ->set('password_expiry_enabled', true)
+        ->set('password_expiry_days', 0)
+        ->call('save')
+        ->assertHasErrors(['password_expiry_days']);
+});
+
+test('admin can create a user with password expiry enabled', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserForm::class)
+        ->set('name', 'Expiring User')
+        ->set('email', 'expiring@example.com')
+        ->set('username', 'expiringuser')
+        ->set('password', 'SecurePass123!')
+        ->set('password_confirmation', 'SecurePass123!')
+        ->set('roles', [$this->userRole->id])
+        ->set('status', User::STATUS_ACTIVE)
+        ->set('password_expiry_enabled', true)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $user = User::where('email', 'expiring@example.com')->first();
+    expect($user->password_expiry_enabled)->toBeTrue()
+        ->and($user->password_expiry_days)->toBeNull();
 });

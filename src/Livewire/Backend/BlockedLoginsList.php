@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Exception;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
@@ -23,16 +25,22 @@ class BlockedLoginsList extends Component
     use WithSortablePagination;
 
     #[Url()]
-    public $search = '';
+    public string $search = '';
 
     #[Url()]
-    public $filterStatus = 'all'; // all, blocked, failed_attempts
+    public string $filterStatus = 'all'; // all, blocked, failed_attempts
 
+    /**
+     * @return list<string>
+     */
     protected function rememberedParams(): array
     {
         return ['search', 'filterStatus', 'sortField', 'sortDirection'];
     }
 
+    /**
+     * @return list<string>
+     */
     protected function allowedSortFields(): array
     {
         return ['blocked_until', 'name', 'email', 'failed_login_attempts', 'last_failed_login_at'];
@@ -158,8 +166,11 @@ class BlockedLoginsList extends Component
         }
     }
 
+    /**
+     * @return LengthAwarePaginator<int, User>
+     */
     #[Computed()]
-    public function users()
+    public function users(): LengthAwarePaginator
     {
         $query = User::query();
 
@@ -191,7 +202,7 @@ class BlockedLoginsList extends Component
 
         // Apply sorting
         $sortField = $this->validatedSortField();
-        $sortDirection = $this->validatedSortDirection();
+        $sortDirection = $this->validatedSortDirection() === 'asc' ? 'asc' : 'desc';
 
         if ($sortField === 'blocked_until') {
             // Sort blocked users first, then by blocked_until date
@@ -205,22 +216,22 @@ class BlockedLoginsList extends Component
         return $query->paginate($this->perPage)->onEachSide(1);
     }
 
-    public function render()
+    public function render(): View
     {
         $statusOptions = [
-            'all' => __('synauth::blocked_logins.filters.all'),
-            'blocked' => __('synauth::blocked_logins.filters.currently_blocked'),
-            'failed_attempts' => __('synauth::blocked_logins.filters.failed_attempts'),
+            ['value' => 'all', 'label' => __('synauth::blocked_logins.filters.all')],
+            ['value' => 'blocked', 'label' => __('synauth::blocked_logins.filters.currently_blocked')],
+            ['value' => 'failed_attempts', 'label' => __('synauth::blocked_logins.filters.failed_attempts')],
         ];
 
         synav()->setActiveMenu('auth.blocked_logins');
 
         $breadcrumbs = Breadcrumbs::make(
             label: __('auth::menu.be.auth'),
-            icon: 'fa-solid fa-users-gear',
+            icon: 'ph ph-user-gear',
         )->add(
             label: __('synauth::blocked_logins.title'),
-            icon: 'fa-solid fa-ban',
+            icon: 'ph ph-prohibit',
         );
 
         return view('synauth::livewire.backend.blocked-logins-list', [

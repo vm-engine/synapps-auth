@@ -76,6 +76,7 @@ class VerifyEmail extends Component
             $view = 'synapps::components.layout.verify-email';
         }
 
+        /** @var view-string $view */
         return view($view)
             ->layout($this->layoutView())
             ->title(page_title(__('synauth::auth.verify_email.title')));

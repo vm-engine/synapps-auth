@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Services;
 
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Support\Traits\Macroable;
@@ -35,6 +39,8 @@ class UserService
 
     /**
      * Create a new user.
+     *
+     * @param  array<string, mixed>  $data
      */
     public function create(array $data): User
     {
@@ -52,6 +58,9 @@ class UserService
             'password' => $data['password'],
             'status' => $data['status'] ?? User::STATUS_ACTIVE,
             'two_factor_enabled' => $data['two_factor_enabled'] ?? false,
+            'password_change_required' => $data['password_change_required'] ?? false,
+            'password_expiry_enabled' => $data['password_expiry_enabled'] ?? false,
+            'password_expiry_days' => $data['password_expiry_days'] ?? null,
         ]);
 
         // Sync roles
@@ -76,26 +85,20 @@ class UserService
 
         // Log activity
         $this->authService->logActivity(
-            Auth::id(),
+            Auth::user()?->id,
             'user.created',
-            "Created user: {$user->name} ({$user->email}): \n"
-                .json_encode([
-                    'target_user_id' => $user->id,
-                    'target_user_email' => $user->email,
-                    'roles' => $data['roles'] ?? [],
-                ], JSON_PRETTY_PRINT),
-            'auth.users'
+            "Created user: {$user->name} ({$user->email})",
+            'auth.users',
+            before: null,
+            after: [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'username' => $user->username,
+                'status' => $user->status,
+                'roles' => $data['roles'] ?? [],
+            ],
         );
-        // ActivityLogService::log(
-        //     user_id: Auth::id(),
-        //     action: 'user.created',
-        //     description: "Created user: {$user->name} ({$user->email})",
-        //     metadata: [
-        //         'target_user_id' => $user->id,
-        //         'target_user_email' => $user->email,
-        //         'roles' => $data['roles'] ?? [],
-        //     ]
-        // );
 
         // Dispatch UserCreated event
         event(new UserCreated($user));
@@ -105,6 +108,8 @@ class UserService
 
     /**
      * Update an existing user.
+     *
+     * @param  array<string, mixed>  $data
      */
     public function update(User $user, array $data): User
     {
@@ -125,6 +130,13 @@ class UserService
         $user->username = $data['username'] ?? $user->username;
         $user->status = $data['status'] ?? $user->status;
         $user->two_factor_enabled = $data['two_factor_enabled'] ?? $user->two_factor_enabled;
+        $user->password_change_required = $data['password_change_required'] ?? $user->password_change_required;
+        $user->password_expiry_enabled = $data['password_expiry_enabled'] ?? $user->password_expiry_enabled;
+
+        // null is meaningful (use the global days), so only skip when the key is absent
+        if (array_key_exists('password_expiry_days', $data)) {
+            $user->password_expiry_days = $data['password_expiry_days'];
+        }
 
         // Update password if provided
         if (isset($data['password']) && ! empty($data['password'])) {
@@ -145,37 +157,20 @@ class UserService
 
         // Log activity
         $this->authService->logActivity(
-            Auth::id(),
+            Auth::user()?->id,
             'user.updated',
-            "Updated user: {$user->name} ({$user->email}): \n"
-                .json_encode([
-                    'target_user_id' => $user->id,
-                    'old_data' => $oldData,
-                    'new_data' => [
-                        'name' => $user->name,
-                        'email' => $user->email,
-                        'username' => $user->username,
-                        'status' => $user->status,
-                        'roles' => $user->roles->pluck('id')->toArray(),
-                    ],
-                ], JSON_PRETTY_PRINT),
+            "Updated user: {$user->name} ({$user->email})",
             'auth.users',
+            before: array_merge(['id' => $user->id], $oldData),
+            after: [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'username' => $user->username,
+                'status' => $user->status,
+                'roles' => $user->roles->pluck('id')->toArray(),
+            ],
         );
-        // ActivityLogService::log(
-        //     user_id: Auth::id(),
-        //     action: 'user.updated',
-        //     description: "Updated user: {$user->name} ({$user->email})",
-        //     metadata: [
-        //         'target_user_id' => $user->id,
-        //         'old_data' => $oldData,
-        //         'new_data' => [
-        //             'name' => $user->name,
-        //             'email' => $user->email,
-        //             'status' => $user->status,
-        //             'roles' => $user->roles->pluck('id')->toArray(),
-        //         ],
-        //     ]
-        // );
 
         // Dispatch UserUpdated event
         event(new UserUpdated($user));
@@ -216,24 +211,11 @@ class UserService
         $this->authService->logActivity(
             $actor->id,
             $newStatus === User::STATUS_ACTIVE ? 'user.activated' : 'user.deactivated',
-            "Toggled user status: {$user->name} → ".($newStatus === User::STATUS_ACTIVE ? 'Active' : 'Inactive')."\n"
-                .json_encode([
-                    'target_user_id' => $user->id,
-                    'old_status' => $newStatus === User::STATUS_ACTIVE ? User::STATUS_INACTIVE : User::STATUS_ACTIVE,
-                    'new_status' => $newStatus,
-                ], JSON_PRETTY_PRINT),
+            "Toggled user status: {$user->name} → ".($newStatus === User::STATUS_ACTIVE ? 'Active' : 'Inactive'),
             'auth.users',
+            before: ['id' => $user->id, 'status' => $newStatus === User::STATUS_ACTIVE ? User::STATUS_INACTIVE : User::STATUS_ACTIVE],
+            after: ['id' => $user->id, 'status' => $newStatus],
         );
-        // ActivityLogService::log(
-        //     user_id: $actor->id,
-        //     action: $newStatus === User::STATUS_ACTIVE ? 'user.activated' : 'user.deactivated',
-        //     description: "Toggled user status: {$user->name} → ".($newStatus === User::STATUS_ACTIVE ? 'Active' : 'Inactive'),
-        //     metadata: [
-        //         'target_user_id' => $user->id,
-        //         'old_status' => $newStatus === User::STATUS_ACTIVE ? User::STATUS_INACTIVE : User::STATUS_ACTIVE,
-        //         'new_status' => $newStatus,
-        //     ]
-        // );
 
         return true;
     }
@@ -253,6 +235,9 @@ class UserService
             return false;
         }
 
+        $oldStatus = $user->status;
+        $oldReason = $user->status_reason;
+
         $user->update([
             'status' => User::STATUS_BANNED,
             'status_changed_at' => now(),
@@ -268,22 +253,11 @@ class UserService
         $this->authService->logActivity(
             $actor->id,
             'user.banned',
-            "Banned user: {$user->name}".($reason ? " - Reason: {$reason}" : '')."\n"
-                .json_encode([
-                    'target_user_id' => $user->id,
-                    'reason' => $reason,
-                ], JSON_PRETTY_PRINT),
+            "Banned user: {$user->name}".($reason ? " - Reason: {$reason}" : ''),
             'auth.users',
+            before: ['id' => $user->id, 'status' => $oldStatus, 'status_reason' => $oldReason],
+            after: ['id' => $user->id, 'status' => User::STATUS_BANNED, 'status_reason' => $reason],
         );
-        // ActivityLogService::log(
-        //     user_id: $actor->id,
-        //     action: 'user.banned',
-        //     description: "Banned user: {$user->name}".($reason ? " - Reason: {$reason}" : ''),
-        //     metadata: [
-        //         'target_user_id' => $user->id,
-        //         'reason' => $reason,
-        //     ]
-        // );
 
         return true;
     }
@@ -303,6 +277,7 @@ class UserService
             return false;
         }
 
+        $oldStatus = $user->status;
         $oldReason = $user->status_reason;
 
         $user->update([
@@ -316,22 +291,11 @@ class UserService
         $this->authService->logActivity(
             $actor->id,
             'user.unbanned',
-            "Unbanned user: {$user->name}: \n"
-                .json_encode([
-                    'target_user_id' => $user->id,
-                    'previous_ban_reason' => $oldReason,
-                ], JSON_PRETTY_PRINT),
+            "Unbanned user: {$user->name}",
             'auth.users',
+            before: ['id' => $user->id, 'status' => $oldStatus, 'status_reason' => $oldReason],
+            after: ['id' => $user->id, 'status' => User::STATUS_ACTIVE, 'status_reason' => null],
         );
-        // ActivityLogService::log(
-        //     user_id: $actor->id,
-        //     action: 'user.unbanned',
-        //     description: "Unbanned user: {$user->name}",
-        //     metadata: [
-        //         'target_user_id' => $user->id,
-        //         'previous_ban_reason' => $oldReason,
-        //     ]
-        // );
 
         return true;
     }
@@ -373,24 +337,42 @@ class UserService
         $this->authService->logActivity(
             $actor->id,
             'user.deleted',
-            "Deleted user: {$userName} ({$userEmail}): \n"
-                .json_encode([
-                    'target_user_id' => $userId,
-                    'target_user_name' => $userName,
-                    'target_user_email' => $userEmail,
-                ], JSON_PRETTY_PRINT),
+            "Deleted user: {$userName} ({$userEmail})",
             'auth.users',
+            before: ['id' => $userId, 'name' => $userName, 'email' => $userEmail],
+            after: null,
         );
-        // ActivityLogService::log(
-        //     user_id: $actor->id,
-        //     action: 'user.deleted',
-        //     description: "Deleted user: {$userName} ({$userEmail})",
-        //     metadata: [
-        //         'target_user_id' => $userId,
-        //         'target_user_name' => $userName,
-        //         'target_user_email' => $userEmail,
-        //     ]
-        // );
+
+        return true;
+    }
+
+    /**
+     * Restore a soft-deleted user, de-anonymizing its username/email.
+     */
+    public function restore(User $user, User $actor): bool
+    {
+        if (! $this->canModifyUser($actor, $user)) {
+            return false;
+        }
+
+        if (! $user->trashed()) {
+            return false;
+        }
+
+        try {
+            $user->restore();
+        } catch (QueryException) {
+            return false;
+        }
+
+        $this->authService->logActivity(
+            $actor->id,
+            'user.restored',
+            "Restored user: {$user->name} ({$user->email})",
+            'auth.users',
+            before: null,
+            after: ['id' => $user->id, 'name' => $user->name, 'email' => $user->email],
+        );
 
         return true;
     }
@@ -418,7 +400,85 @@ class UserService
     }
 
     /**
+     * Find every table with a real foreign key to users.id that still has a
+     * row referencing the given user, regardless of that FK's ON DELETE
+     * behavior (cascade/null/restrict) — a row that would silently cascade
+     * or null out still counts as a blocking dependent here.
+     *
+     * @return list<string> "table.column" for every table/column with a matching row
+     */
+    public function findDependentTables(User $user): array
+    {
+        $blocking = [];
+
+        foreach (Schema::getTables() as $tableInfo) {
+            $table = $tableInfo['name'];
+
+            foreach (Schema::getForeignKeys($table) as $foreignKey) {
+                if ($foreignKey['foreign_table'] !== 'users') {
+                    continue;
+                }
+
+                foreach ($foreignKey['columns'] as $index => $column) {
+                    if (($foreignKey['foreign_columns'][$index] ?? null) !== 'id') {
+                        continue;
+                    }
+
+                    if (DB::table($table)->where($column, $user->id)->exists()) {
+                        $blocking[] = "{$table}.{$column}";
+                    }
+                }
+            }
+        }
+
+        return $blocking;
+    }
+
+    /**
+     * Permanently delete an already soft-deleted user, refusing if any other
+     * table still has a row referencing them. Dev-only, mirroring the
+     * existing dev-protection pattern used elsewhere in this service.
+     *
+     * @return array{success: bool, blocking: list<string>}
+     */
+    public function permanentlyDelete(User $user, User $actor): array
+    {
+        if (! $actor->isDev() || $user->id === $actor->id) {
+            return ['success' => false, 'blocking' => []];
+        }
+
+        if (! $user->trashed()) {
+            return ['success' => false, 'blocking' => []];
+        }
+
+        $blocking = $this->findDependentTables($user);
+
+        if ($blocking !== []) {
+            return ['success' => false, 'blocking' => $blocking];
+        }
+
+        $userName = $user->name;
+        $userEmail = $user->email;
+        $userId = $user->id;
+
+        $user->forceDelete();
+
+        $this->authService->logActivity(
+            $actor->id,
+            'user.permanently_deleted',
+            "Permanently deleted user: {$userName} ({$userEmail})",
+            'auth.users',
+            before: ['id' => $userId, 'name' => $userName, 'email' => $userEmail],
+            after: null,
+        );
+
+        return ['success' => true, 'blocking' => []];
+    }
+
+    /**
      * Get roles that user can assign to others.
+     *
+     * @return Collection<int, Role>
      */
     public function getAvailableRolesForUser(User $user): Collection
     {
@@ -437,7 +497,10 @@ class UserService
         return Role::where('level', '>=', $highestRole->level)->get();
     }
 
-    public function usersWithActivities($page = 1, $perPage = 20, $search = null)
+    /**
+     * @return array{users: Collection<int, User>, total: int}
+     */
+    public function usersWithActivities(int $page = 1, int $perPage = 20, ?string $search = null): array
     {
         $query = User::query()
             ->select(['id', 'name', 'email'])
@@ -468,6 +531,7 @@ class UserService
     /**
      * Create a new API user with a permanent token.
      *
+     * @param  array<string, mixed>  $data
      * @return array{user: User, token: ApiToken, plain_text_token: string}
      */
     public function createApiUser(array $data): array
@@ -496,16 +560,18 @@ class UserService
 
         // Log activity
         $this->authService->logActivity(
-            Auth::id(),
+            Auth::user()?->id,
             'api_user.created',
-            "Created API user: {$user->name} ({$user->email}): \n"
-                .json_encode([
-                    'target_user_id' => $user->id,
-                    'target_user_email' => $user->email,
-                    'roles' => $data['roles'] ?? [],
-                    'token_name' => $tokenName,
-                ], JSON_PRETTY_PRINT),
-            'auth.api_users'
+            "Created API user: {$user->name} ({$user->email})",
+            'auth.api_users',
+            before: null,
+            after: [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'roles' => $data['roles'] ?? [],
+                'token_name' => $tokenName,
+            ],
         );
 
         /** @var User $freshUser */
@@ -520,6 +586,8 @@ class UserService
 
     /**
      * Update an existing API user.
+     *
+     * @param  array<string, mixed>  $data
      */
     public function updateApiUser(User $user, array $data): User
     {
@@ -542,21 +610,19 @@ class UserService
         }
 
         $this->authService->logActivity(
-            Auth::id(),
+            Auth::user()?->id,
             'api_user.updated',
-            "Updated API user: {$user->name} ({$user->email}): \n"
-                .json_encode([
-                    'target_user_id' => $user->id,
-                    'old_data' => $oldData,
-                    'new_data' => [
-                        'name' => $user->name,
-                        'email' => $user->email,
-                        'username' => $user->username,
-                        'status' => $user->status,
-                        'roles' => $user->roles->pluck('id')->toArray(),
-                    ],
-                ], JSON_PRETTY_PRINT),
+            "Updated API user: {$user->name} ({$user->email})",
             'auth.api_users',
+            before: array_merge(['id' => $user->id], $oldData),
+            after: [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'username' => $user->username,
+                'status' => $user->status,
+                'roles' => $user->roles->pluck('id')->toArray(),
+            ],
         );
 
         return $user->fresh(['roles']);
@@ -584,13 +650,10 @@ class UserService
         $this->authService->logActivity(
             $actor->id,
             'api_user.deleted',
-            "Deleted API user: {$userName} ({$userEmail}): \n"
-                .json_encode([
-                    'target_user_id' => $userId,
-                    'target_user_name' => $userName,
-                    'target_user_email' => $userEmail,
-                ], JSON_PRETTY_PRINT),
+            "Deleted API user: {$userName} ({$userEmail})",
             'auth.api_users',
+            before: ['id' => $userId, 'name' => $userName, 'email' => $userEmail],
+            after: null,
         );
 
         return true;
@@ -599,6 +662,7 @@ class UserService
     /**
      * Generate a permanent (non-expiring) token for a user.
      *
+     * @param  list<string>|null  $allowedIps
      * @return array{token: ApiToken, plain_text_token: string}
      */
     public function generatePermanentToken(User $user, string $tokenName, ?array $allowedIps = null): array
@@ -616,7 +680,7 @@ class UserService
         ]);
 
         $this->authService->logActivity(
-            Auth::id(),
+            Auth::user()?->id,
             'api_user.token_generated',
             "Generated permanent token '{$tokenName}' for API user: {$user->name} ({$user->email})",
             'auth.api_users'
@@ -660,7 +724,7 @@ class UserService
         ]);
 
         $this->authService->logActivity(
-            Auth::id(),
+            Auth::user()?->id,
             'api_user.client_token_generated',
             "Generated client token '{$tokenName}' for API user: {$apiUser->name} ({$apiUser->email})",
             'auth.api_users'
@@ -683,7 +747,7 @@ class UserService
         $token->delete();
 
         $this->authService->logActivity(
-            Auth::id(),
+            Auth::user()?->id,
             'api_user.token_revoked',
             "Revoked token '{$tokenName}' for API user: {$user->name} ({$user->email})",
             'auth.api_users'
@@ -694,6 +758,8 @@ class UserService
 
     /**
      * Update the allowed IPs for a specific token.
+     *
+     * @param  list<string>|null  $allowedIps
      */
     public function updateTokenIps(ApiToken $token, ?array $allowedIps): ApiToken
     {
@@ -704,7 +770,7 @@ class UserService
         $user = $token->tokenable;
 
         $this->authService->logActivity(
-            Auth::id(),
+            Auth::user()?->id,
             'api_user.token_ips_updated',
             "Updated IP whitelist for token '{$token->name}' of API user: {$user->name} ({$user->email})",
             'auth.api_users'
@@ -715,6 +781,8 @@ class UserService
 
     /**
      * Get all tokens for an API user.
+     *
+     * @return Collection<int, ApiToken>
      */
     public function getApiUserTokens(User $user): Collection
     {
@@ -726,6 +794,8 @@ class UserService
 
     /**
      * Get all client tokens for an API user.
+     *
+     * @return Collection<int, ApiToken>
      */
     public function getApiUserClientTokens(User $user): Collection
     {
@@ -741,6 +811,8 @@ class UserService
 
     /**
      * Update user profile (name, username, and avatar).
+     *
+     * @param  array<string, mixed>  $data
      */
     public function updateProfile(User $user, array $data): User
     {
@@ -782,15 +854,10 @@ class UserService
         $this->authService->logActivity(
             $user->id,
             'profile.updated',
-            "Updated profile\n".json_encode([
-                'old_data' => $oldData,
-                'new_data' => [
-                    'name' => $user->name,
-                    'username' => $user->username,
-                    'avatar' => $user->avatar,
-                ],
-            ], JSON_PRETTY_PRINT),
-            'auth.profile'
+            'Updated profile',
+            'auth.profile',
+            before: array_merge(['id' => $user->id], $oldData),
+            after: ['id' => $user->id, 'name' => $user->name, 'username' => $user->username, 'avatar' => $user->avatar],
         );
 
         // Dispatch ProfileUpdated event
@@ -802,7 +869,7 @@ class UserService
     /**
      * Update user avatar.
      */
-    public function updateAvatar(User $user, $avatarFile): string
+    public function updateAvatar(User $user, UploadedFile $avatarFile): string
     {
         // Delete old avatar if exists
         if ($user->avatar && Storage::disk('public')->exists($user->avatar)) {
@@ -829,10 +896,20 @@ class UserService
     /**
      * Process avatar: resize and crop to 512x512.
      */
-    private function processAvatar($avatarFile): string
+    private function processAvatar(UploadedFile $avatarFile): string
     {
         $imagePath = $avatarFile->getRealPath();
+
+        if ($imagePath === false) {
+            throw new \Exception('Failed to resolve avatar file path');
+        }
+
         $imageInfo = getimagesize($imagePath);
+
+        if ($imageInfo === false) {
+            throw new \Exception('Failed to read avatar image dimensions');
+        }
+
         $mimeType = $imageInfo['mime'];
 
         $sourceImage = match ($mimeType) {
@@ -867,6 +944,11 @@ class UserService
                 imagealphablending($destImage, false);
                 imagesavealpha($destImage, true);
                 $transparent = imagecolorallocatealpha($destImage, 0, 0, 0, 127);
+
+                if ($transparent === false) {
+                    throw new \Exception('Failed to allocate transparent color');
+                }
+
                 imagefilledrectangle($destImage, 0, 0, $targetSize, $targetSize, $transparent);
             }
 
@@ -1056,6 +1138,7 @@ class UserService
         // Update password
         $user->update([
             'password' => Hash::make($newPassword),
+            'password_change_required' => false,
         ]);
 
         // Log activity
@@ -1067,6 +1150,27 @@ class UserService
         );
 
         return true;
+    }
+
+    /**
+     * Replace a temporary or expired password (no OTP: the user just
+     * authenticated with it) and clear the temporary flag.
+     */
+    public function changeRequiredPassword(User $user, string $newPassword): void
+    {
+        $wasTemporary = $user->password_change_required;
+
+        $user->update([
+            'password' => Hash::make($newPassword),
+            'password_change_required' => false,
+        ]);
+
+        $this->authService->logActivity(
+            $user->id,
+            $wasTemporary ? 'password.temporary_changed' : 'password.expired_changed',
+            $wasTemporary ? 'Temporary password replaced on first login' : 'Expired password replaced',
+            'auth.profile'
+        );
     }
 
     /**
@@ -1133,9 +1237,9 @@ class UserService
      * Get roles for filter dropdown, filtered by actor's privilege level.
      * Non-dev users only see roles at their level or lower privilege (higher level number).
      *
-     * @return \Illuminate\Support\Collection
+     * @return \Illuminate\Support\Collection<int, \stdClass&object{id: int, name: string, level: int}>
      */
-    public function getFilterableRoles(User $actor)
+    public function getFilterableRoles(User $actor): \Illuminate\Support\Collection
     {
         $query = Role::orderBy('level', 'asc');
 

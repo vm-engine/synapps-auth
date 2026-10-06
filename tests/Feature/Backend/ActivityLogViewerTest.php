@@ -43,3 +43,56 @@ it('falls back to a safe sort field instead of using an unrecognized sortField v
     expect($activitiesQuery)->toContain('order by "id" desc')
         ->and($activitiesQuery)->not->toContain('UNION SELECT');
 });
+
+function activityViewerAdmin(): User
+{
+    $role = Role::factory()
+        ->has(RolePermission::factory()->forModule('auth', 'activity_log')->readOnly())
+        ->level(5)
+        ->create(['slug' => 'admin']);
+
+    $user = User::factory()->create();
+    $user->roles()->attach($role);
+
+    return $user;
+}
+
+it('filters activities by source and shows the impersonator', function () {
+    $admin = activityViewerAdmin();
+    $dev = User::factory()->create(['name' => 'Dev Person']);
+
+    $normal = $admin->activities()->create(['action' => 'login', 'module' => 'auth', 'description' => 'normal']);
+    $impersonated = $admin->activities()->create([
+        'action' => 'profile.updated', 'module' => 'auth', 'description' => 'impersonated', 'impersonator_id' => $dev->id,
+    ]);
+
+    $component = Livewire::actingAs($admin)->test(ActivityLogViewer::class);
+
+    $component->assertSee(__('synauth::impersonation.via', ['name' => 'Dev Person']));
+
+    $component->set('filterSource', 'impersonated');
+    expect($component->activities->pluck('id')->all())->toBe([$impersonated->id]);
+
+    $component->set('filterSource', 'normal');
+    expect($component->activities->pluck('id')->all())->toBe([$normal->id]);
+
+    $component->call('clearFilters')->assertSet('filterSource', null);
+});
+
+it('exports the impersonator in the CSV', function () {
+    $admin = activityViewerAdmin();
+    $dev = User::factory()->create(['name' => 'Dev Person']);
+    $admin->activities()->create([
+        'action' => 'profile.updated', 'module' => 'auth', 'description' => 'x', 'impersonator_id' => $dev->id,
+    ]);
+
+    Livewire::actingAs($admin)
+        ->test(ActivityLogViewer::class)
+        ->call('exportCsv')
+        ->assertDispatched('download-csv', function (string $event, array $params) {
+            $csv = base64_decode($params['content']);
+
+            return str_contains($csv, __('synauth::activity.table.impersonated_by'))
+                && str_contains($csv, 'Dev Person');
+        });
+});

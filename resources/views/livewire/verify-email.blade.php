@@ -2,7 +2,7 @@
     {{-- Header --}}
     <div class="text-center mb-6">
         <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
-            <span class="fa-solid fa-envelope-circle-check text-3xl text-primary"></span>
+            <span class="ph ph-envelope-open text-3xl text-primary"></span>
         </div>
         <h2 class="text-2xl font-bold mb-2">
             {{ __('synauth::auth.verify_email.title') }}
@@ -40,7 +40,7 @@
                     <label for="email">{{ __('synauth::auth.login.email') }}</label>
                     <div class="input-group">
                         <span class="input-group-item left">
-                            <span class="fa-solid fa-envelope"></span>
+                            <span class="ph ph-envelope"></span>
                         </span>
                         <input
                             class="form-input pl-[62px]! @error('email') has-error @enderror"
@@ -65,11 +65,11 @@
                         wire:loading.attr="disabled"
                     >
                         <span wire:loading.remove>
-                            <span class="fa-solid fa-paper-plane"></span>
+                            <span class="ph ph-paper-plane"></span>
                             {{ __('synauth::auth.verify_email.resend') }}
                         </span>
                         <span wire:loading>
-                            <span class="fa-solid fa-spinner fa-spin"></span>
+                            <span class="ph ph-spinner-gap syn-spin"></span>
                             {{ __('synauth::auth.verify_email.resending') }}
                         </span>
                     </button>
@@ -84,7 +84,7 @@
                     href="{{ route('auth.login') }}"
                     wire:navigate
                 >
-                    <span class="fa-solid fa-arrow-left mr-1"></span>
+                    <span class="ph ph-arrow-left mr-1"></span>
                     {{ __('synauth::auth.verify_email.back_to_login') }}
                 </a>
             </p>

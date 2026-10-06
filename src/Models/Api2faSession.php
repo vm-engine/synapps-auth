@@ -25,6 +25,7 @@ use VmEngine\SynAuth\Database\Factories\Api2faSessionFactory;
  */
 class Api2faSession extends Model
 {
+    /** @use HasFactory<Api2faSessionFactory> */
     use HasFactory;
 
     /**
@@ -65,6 +66,8 @@ class Api2faSession extends Model
 
     /**
      * Get the user associated with this 2FA session.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo
     {
@@ -99,6 +102,8 @@ class Api2faSession extends Model
 
     /**
      * Create a new 2FA session with hashed temp token.
+     *
+     * @param  array<string, mixed>  $deviceInfo
      */
     public static function createSession(User $user, string $tempToken, string $otpCode, array $deviceInfo): self
     {
@@ -128,7 +133,7 @@ class Api2faSession extends Model
     /**
      * Create a new factory instance for the model.
      */
-    protected static function newFactory()
+    protected static function newFactory(): Api2faSessionFactory
     {
         return Api2faSessionFactory::new();
     }

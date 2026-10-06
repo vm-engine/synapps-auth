@@ -31,7 +31,7 @@
             <label for="name">{{ __('synauth::auth.register.name') }}</label>
             <div class="input-group">
                 <span class="input-group-item left">
-                    <span class="fa-solid fa-user"></span>
+                    <span class="ph ph-user"></span>
                 </span>
                 <input
                     class="form-input pl-[62px]! @error('name') has-error @enderror"
@@ -54,7 +54,7 @@
             <label for="email">{{ __('synauth::auth.register.email') }}</label>
             <div class="input-group">
                 <span class="input-group-item left">
-                    <span class="fa-solid fa-envelope"></span>
+                    <span class="ph ph-envelope"></span>
                 </span>
                 <input
                     class="form-input pl-[62px]! @error('email') has-error @enderror"
@@ -85,7 +85,7 @@
                 <label for="username">{{ __('synauth::auth.register.username') }}</label>
                 <div class="input-group">
                     <span class="input-group-item left">
-                        <span class="fa-solid fa-user-tag"></span>
+                        <span class="ph ph-identification-card"></span>
                     </span>
                     <input
                         class="form-input pl-[62px]! @error('username') has-error @enderror"
@@ -112,7 +112,7 @@
             <label for="password">
                 {{ __('synauth::auth.register.password') }}
                 <span class="has-tooltip group ml-1 inline-block cursor-help">
-                    <span class="fa-solid fa-circle-info text-primary"></span>
+                    <span class="ph ph-info text-primary"></span>
                     <span class="tooltip w-64">
                         <strong class="mb-1 block">{{ __('synauth::auth.register.password_requirements') }}</strong>
                         <ul class="list-inside list-disc space-y-0.5 text-xs">
@@ -181,10 +181,10 @@
                 wire:loading.attr="disabled"
             >
                 <span wire:loading.remove>
-                    <span class="fa-solid fa-user-plus"></span> {{ __('synauth::auth.register.submit') }}
+                    <span class="ph ph-user-plus"></span> {{ __('synauth::auth.register.submit') }}
                 </span>
                 <span wire:loading>
-                    <span class="fa-solid fa-spinner fa-spin"></span>
+                    <span class="ph ph-spinner-gap syn-spin"></span>
                     {{ __('synauth::auth.register.submitting') }}
                 </span>
             </button>
@@ -212,7 +212,7 @@
                     href="{{ route('auth.verification.notice') }}"
                     wire:navigate
                 >
-                    <span class="fa-solid fa-envelope-circle-check mr-1"></span>
+                    <span class="ph ph-envelope-open mr-1"></span>
                     {{ __('synauth::auth.register.already_registered') }}
                 </a>
             </div>

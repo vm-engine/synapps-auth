@@ -12,10 +12,12 @@ use VmEngine\SynAuth\Rules\RecaptchaRule;
 use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Services\RecaptchaService;
 use VmEngine\SynAuth\Traits\NeedsGuestLayout;
+use VmEngine\SynAuth\Traits\ResolvesAfterLoginRedirect;
 
 class Login extends Component
 {
     use NeedsGuestLayout;
+    use ResolvesAfterLoginRedirect;
 
     public string $credential = '';
 
@@ -213,32 +215,9 @@ class Login extends Component
     }
 
     /**
-     * Resolve post-login redirect route name.
-     * Users without backend access are sent to the frontend home route — no error message.
-     */
-    private function resolveAfterLoginRoute(): string
-    {
-        $user = Auth::user();
-
-        if ($user && ! $user->isDev() && ! $user->canAccessBackend()) {
-            return config('synapps.auth.routes.after_login_frontend', 'auth.login');
-        }
-
-        return backend_route(config('synapps.auth.routes.after_login'), nameOnly: true);
-    }
-
-    /**
-     * Resolve the URL to redirect to after a successful login, honouring the
-     * originally-requested URL (`url.intended` in session, set by the `Authenticate`
-     * middleware) before falling back to the default dashboard/frontend route.
-     */
-    private function resolveAfterLoginRedirectUrl(): string
-    {
-        return session()->pull('url.intended') ?? route($this->resolveAfterLoginRoute());
-    }
-
-    /**
      * Get validation rules for credential field based on mode.
+     *
+     * @return list<string>
      */
     protected function getCredentialValidationRules(string $mode): array
     {
@@ -264,6 +243,7 @@ class Login extends Component
             $view = 'synapps::components.layout.login';
         }
 
+        /** @var view-string $view */
         return view($view)
             ->layout($this->layoutView())
             ->title(page_title(__('synauth::auth.login.title')));

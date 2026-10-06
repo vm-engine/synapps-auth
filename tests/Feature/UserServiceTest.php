@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Models\UserActivity;
 use VmEngine\SynAuth\Services\UserService;
 
 uses(RefreshDatabase::class);
@@ -305,6 +306,174 @@ test('cannot delete if not authorized', function () {
 
     expect($result)->toBeFalse();
     expect(User::find($this->adminUser->id))->not->toBeNull();
+});
+
+test('deleting a user soft-deletes it instead of removing the row', function () {
+    $user = User::factory()->create();
+    $user->roles()->attach($this->userRole->id);
+
+    $this->userService->delete($user, $this->adminUser);
+
+    expect(User::withTrashed()->find($user->id))->not->toBeNull();
+    expect(User::withTrashed()->find($user->id)->trashed())->toBeTrue();
+});
+
+test('deleting a user anonymizes username and email and frees them for reuse', function () {
+    $user = User::factory()->create([
+        'username' => 'jdoe',
+        'email' => 'jdoe@example.com',
+    ]);
+    $user->roles()->attach($this->userRole->id);
+
+    $this->userService->delete($user, $this->adminUser);
+
+    $trashed = User::withTrashed()->find($user->id);
+    expect($trashed->username)->toMatch('/^jdoe_deleted_[a-z0-9]{8}$/');
+    expect($trashed->email)->toMatch('/^deleted_[a-z0-9]{8}_jdoe@example\.com$/');
+
+    // Original username/email are free again for a brand-new user
+    $newUser = User::factory()->create([
+        'username' => 'jdoe',
+        'email' => 'jdoe@example.com',
+    ]);
+    expect($newUser->id)->not->toBe($user->id);
+});
+
+// =============================================================================
+// restore() Tests
+// =============================================================================
+
+test('can restore a soft-deleted user and its username/email are de-anonymized', function () {
+    $user = User::factory()->create([
+        'username' => 'jdoe',
+        'email' => 'jdoe@example.com',
+    ]);
+    $user->roles()->attach($this->userRole->id);
+    $this->userService->delete($user, $this->adminUser);
+
+    $trashed = User::withTrashed()->find($user->id);
+    $result = $this->userService->restore($trashed, $this->adminUser);
+
+    expect($result)->toBeTrue();
+
+    $restored = User::find($user->id);
+    expect($restored)->not->toBeNull();
+    expect($restored->trashed())->toBeFalse();
+    expect($restored->username)->toBe('jdoe');
+    expect($restored->email)->toBe('jdoe@example.com');
+});
+
+test('cannot restore a user that is not soft-deleted', function () {
+    $user = User::factory()->create();
+    $user->roles()->attach($this->userRole->id);
+
+    $result = $this->userService->restore($user, $this->adminUser);
+
+    expect($result)->toBeFalse();
+});
+
+test('restoring into a username/email collision fails cleanly', function () {
+    $user = User::factory()->create([
+        'username' => 'jdoe',
+        'email' => 'jdoe@example.com',
+    ]);
+    $user->roles()->attach($this->userRole->id);
+    $this->userService->delete($user, $this->adminUser);
+
+    // Someone else now holds the freed-up identity
+    User::factory()->create([
+        'username' => 'jdoe',
+        'email' => 'jdoe@example.com',
+    ]);
+
+    $trashed = User::withTrashed()->find($user->id);
+    $result = $this->userService->restore($trashed, $this->adminUser);
+
+    expect($result)->toBeFalse();
+    expect(User::withTrashed()->find($user->id)->trashed())->toBeTrue();
+});
+
+// =============================================================================
+// findDependentTables() Tests
+// =============================================================================
+
+test('findDependentTables returns empty array for a user with no related rows', function () {
+    $user = User::factory()->create();
+    $user->roles()->detach();
+
+    expect($this->userService->findDependentTables($user))->toBe([]);
+});
+
+test('findDependentTables reports a blocking table when a related row exists', function () {
+    $user = User::factory()->create();
+
+    UserActivity::factory()->forUser($user->id)->create();
+
+    expect($this->userService->findDependentTables($user))->toContain('user_activities.user_id');
+});
+
+test('findDependentTables catches the users.status_changed_by self-reference', function () {
+    $target = User::factory()->create();
+    User::factory()->create([
+        'status_changed_by' => $target->id,
+    ]);
+
+    expect($this->userService->findDependentTables($target))->toContain('users.status_changed_by');
+});
+
+// =============================================================================
+// permanentlyDelete() Tests
+// =============================================================================
+
+test('permanentlyDelete refuses a user that is not soft-deleted', function () {
+    $user = User::factory()->create();
+    $user->roles()->attach($this->userRole->id);
+
+    $result = $this->userService->permanentlyDelete($user, $this->devUser);
+
+    expect($result['success'])->toBeFalse();
+    expect(User::find($user->id))->not->toBeNull();
+});
+
+test('permanentlyDelete refuses a non-dev actor', function () {
+    $user = User::factory()->create();
+    $user->roles()->attach($this->userRole->id);
+    $this->userService->delete($user, $this->adminUser);
+    $trashed = User::withTrashed()->find($user->id);
+
+    $result = $this->userService->permanentlyDelete($trashed, $this->adminUser);
+
+    expect($result['success'])->toBeFalse();
+    expect(User::withTrashed()->find($user->id))->not->toBeNull();
+});
+
+test('permanentlyDelete refuses and reports blocking tables while dependents exist', function () {
+    $user = User::factory()->create();
+    $user->roles()->attach($this->userRole->id);
+    $this->userService->delete($user, $this->adminUser);
+    $trashed = User::withTrashed()->find($user->id);
+
+    UserActivity::factory()->forUser($trashed->id)->create();
+
+    $result = $this->userService->permanentlyDelete($trashed, $this->devUser);
+
+    expect($result['success'])->toBeFalse();
+    expect($result['blocking'])->toContain('user_activities.user_id');
+    expect(User::withTrashed()->find($user->id))->not->toBeNull();
+});
+
+test('permanentlyDelete succeeds once no dependents remain and actor is dev', function () {
+    $user = User::factory()->create();
+    $user->roles()->attach($this->userRole->id);
+    $this->userService->delete($user, $this->adminUser);
+    $trashed = User::withTrashed()->find($user->id);
+    $trashed->roles()->detach();
+
+    $result = $this->userService->permanentlyDelete($trashed, $this->devUser);
+
+    expect($result['success'])->toBeTrue();
+    expect($result['blocking'])->toBe([]);
+    expect(User::withTrashed()->find($user->id))->toBeNull();
 });
 
 // =============================================================================

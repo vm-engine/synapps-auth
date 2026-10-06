@@ -1,4 +1,7 @@
 <div class="container mx-auto px-4 py-8">
+    <livewire:synauth-otp-verify-action />
+    <livewire:synauth-activity-metadata-viewer />
+
     <div class="max-w-6xl mx-auto">
         {{-- Header --}}
         <div class="mb-8">
@@ -18,12 +21,10 @@
                     {{-- Search --}}
                     <div class="form-box">
                         <label for="searchTerm">{{ __('synauth::profile.activity.search') }}</label>
-                        <input
+                        <x-synapse-search-box
                             id="searchTerm"
-                            type="text"
+                            :placeholder="__('synauth::profile.activity.search_placeholder')"
                             wire:model.live.debounce.300ms="searchTerm"
-                            class="form-input"
-                            placeholder="{{ __('synauth::profile.activity.search_placeholder') }}"
                         />
                     </div>
 
@@ -35,10 +36,10 @@
                             wire:model.live="actionFilter"
                             class="form-input"
                         >
-                            <option value="">{{ __('synauth::profile.activity.actions.all') }}</option>
+                            <option value="">{{ __('synauth::activity.filters.all_actions') }}</option>
                             @foreach ($actionTypes as $actionType)
                                 <option value="{{ $actionType }}">
-                                    {{ __('synauth::profile.activity.actions.' . $actionType, [], $actionType) }}
+                                    {{ \VmEngine\SynAuth\Models\UserActivity::label('actions', $actionType) }}
                                 </option>
                             @endforeach
                         </select>
@@ -73,7 +74,7 @@
                         <button
                             type="button"
                             wire:click="clearFilters"
-                            class="btn btn-sm btn-secondary"
+                            class="btn sm secondary"
                         >
                             {{ __('synauth::profile.activity.clear_filters') }}
                         </button>
@@ -112,6 +113,12 @@
                                         scope="col"
                                         class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
                                     >
+                                        {{ __('synauth::profile.activity.details_column') }}
+                                    </th>
+                                    <th
+                                        scope="col"
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                                    >
                                         {{ __('synauth::profile.activity.ip_address') }}
                                     </th>
                                 </tr>
@@ -130,16 +137,40 @@
                                             </div>
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap">
-                                            <span
-                                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
+                                            <x-synapse-badge
+                                                color="info"
+                                                size="sm"
                                             >
-                                                {{ __('synauth::profile.activity.actions.' . $activity->action, [], $activity->action) }}
-                                            </span>
+                                                {{ \VmEngine\SynAuth\Models\UserActivity::label('actions', $activity->action) }}
+                                            </x-synapse-badge>
+                                            @if ($activity->impersonator_id !== null)
+                                                <x-synapse-badge
+                                                    class="ml-1"
+                                                    color="warning"
+                                                    size="sm"
+                                                    icon="ph ph-user-switch"
+                                                >
+                                                    {{ __('synauth::impersonation.performed_by_support') }}
+                                                </x-synapse-badge>
+                                            @endif
                                         </td>
                                         <td class="px-6 py-4 text-sm text-gray-900">
                                             <div class="max-w-md">
                                                 {{ Str::limit($activity->description, 100) }}
                                             </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                            @if ($activity->metadata !== null)
+                                                <button
+                                                    type="button"
+                                                    class="btn xs"
+                                                    wire:click="$dispatch('view-activity-metadata', { activityId: {{ $activity->id }} })"
+                                                >
+                                                    {{ __('synauth::activity.metadata.view') }}
+                                                </button>
+                                            @else
+                                                <span class="text-gray-400">&mdash;</span>
+                                            @endif
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                                             {{ $activity->ip_address ?? 'N/A' }}

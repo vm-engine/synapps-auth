@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Http\Controllers;
 
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use VmEngine\SynAuth\Models\User;
@@ -11,7 +12,7 @@ use VmEngine\SynAuth\Services\UserService;
 
 class ProfileEmailVerification
 {
-    public function __invoke(Request $request, UserService $userService, int $id, string $token)
+    public function __invoke(Request $request, UserService $userService, int $id, string $token): RedirectResponse
     {
         /** @var User|null $user */
         $user = User::find($id);

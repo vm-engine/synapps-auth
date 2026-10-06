@@ -42,7 +42,7 @@
             "name": "__auth::menu.be.auth",
             "position": 99,
             "class": "",
-            "icon": "fa-solid fa-users-gear",
+            "icon": "ph ph-user-gear",
             "acl": "auth.users",
             "sub": {
                 "users": {
@@ -50,7 +50,7 @@
                     "name": "__auth::menu.be.users",
                     "route": "auth.users.index",
                     "class": "",
-                    "icon": "fa-solid fa-users",
+                    "icon": "ph ph-users",
                     "acl": "auth.users"
                 },
                 "api_users": {
@@ -58,7 +58,7 @@
                     "name": "__auth::menu.be.api_users",
                     "route": "auth.api_users.index",
                     "class": "",
-                    "icon": "fa-solid fa-robot",
+                    "icon": "ph ph-robot",
                     "acl": "auth.api_users"
                 },
                 "roles": {
@@ -66,7 +66,7 @@
                     "name": "__auth::menu.be.roles",
                     "route": "auth.roles.index",
                     "class": "",
-                    "icon": "fa-solid fa-user-group",
+                    "icon": "ph ph-users-three",
                     "acl": "auth.roles"
                 },
                 "activity_log": {
@@ -74,7 +74,7 @@
                     "name": "__auth::menu.be.activity_log",
                     "route": "auth.activity_log.index",
                     "class": "",
-                    "icon": "fa-solid fa-clock-rotate-left",
+                    "icon": "ph ph-clock-counter-clockwise",
                     "acl": "auth.activity_log"
                 },
                 "login_attempts": {
@@ -82,7 +82,7 @@
                     "name": "__auth::menu.be.login_attempts",
                     "route": "auth.login_attempts.index",
                     "class": "",
-                    "icon": "fa-solid fa-triangle-exclamation",
+                    "icon": "ph ph-warning",
                     "acl": "auth.login_attempts"
                 },
                 "blocked_logins": {
@@ -90,7 +90,7 @@
                     "name": "__auth::menu.be.blocked_logins",
                     "route": "auth.blocked_logins.index",
                     "class": "",
-                    "icon": "fa-solid fa-ban",
+                    "icon": "ph ph-prohibit",
                     "acl": "auth.blocked_logins"
                 },
                 "settings": {
@@ -98,13 +98,13 @@
                     "name": "__auth::menu.be.settings",
                     "route": "auth.settings.index",
                     "class": "",
-                    "icon": "fa-solid fa-gear",
+                    "icon": "ph ph-gear",
                     "acl": "auth.settings"
                 }
             }
         }
     },
-    "acl_icon": "fa-solid fa-user-check",
+    "acl_icon": "ph ph-user-check",
     "acl": {
         "users": {
             "label": "__auth::acl.users",

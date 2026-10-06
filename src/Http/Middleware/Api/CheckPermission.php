@@ -7,6 +7,7 @@ namespace VmEngine\SynAuth\Http\Middleware\Api;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
 
 class CheckPermission
 {
@@ -15,7 +16,7 @@ class CheckPermission
      *
      * @param  string  $permission  Permission string (e.g., "auth.users.read") or pipe-separated permissions (e.g., "auth.users.read|auth.users.update")
      */
-    public function handle(Request $request, Closure $next, string $permission)
+    public function handle(Request $request, Closure $next, string $permission): Response
     {
         $user = Auth::guard('sanctum')->user();
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\SynAuth\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -16,8 +17,8 @@ use VmEngine\SynAuth\Database\Factories\ApiTokenFactory;
  * @property string $name
  * @property string $token
  * @property string $type
- * @property array|null $abilities
- * @property array|null $allowed_ips
+ * @property list<string>|null $abilities
+ * @property list<string>|null $allowed_ips
  * @property string|null $device_id
  * @property string|null $signing_secret
  * @property Carbon|null $last_used_at
@@ -28,6 +29,7 @@ use VmEngine\SynAuth\Database\Factories\ApiTokenFactory;
  */
 class ApiToken extends PersonalAccessToken
 {
+    /** @use HasFactory<ApiTokenFactory> */
     use HasFactory;
 
     /**
@@ -96,6 +98,8 @@ class ApiToken extends PersonalAccessToken
 
     /**
      * Get the device associated with this token.
+     *
+     * @return BelongsTo<ApiDevice, $this>
      */
     public function device(): BelongsTo
     {
@@ -128,16 +132,22 @@ class ApiToken extends PersonalAccessToken
 
     /**
      * Scope a query to only include tokens of a specific type.
+     *
+     * @param  Builder<ApiToken>  $query
+     * @return Builder<ApiToken>
      */
-    public function scopeOfType($query, string $type)
+    public function scopeOfType(Builder $query, string $type): Builder
     {
         return $query->where('type', $type);
     }
 
     /**
      * Scope a query to only include valid (non-expired) tokens.
+     *
+     * @param  Builder<ApiToken>  $query
+     * @return Builder<ApiToken>
      */
-    public function scopeValid($query)
+    public function scopeValid(Builder $query): Builder
     {
         return $query->where(function ($q) {
             $q->whereNull('expires_at')
@@ -147,48 +157,66 @@ class ApiToken extends PersonalAccessToken
 
     /**
      * Scope a query to only include expired tokens.
+     *
+     * @param  Builder<ApiToken>  $query
+     * @return Builder<ApiToken>
      */
-    public function scopeExpired($query)
+    public function scopeExpired(Builder $query): Builder
     {
         return $query->where('expires_at', '<=', now());
     }
 
     /**
      * Scope a query to only include access tokens.
+     *
+     * @param  Builder<ApiToken>  $query
+     * @return Builder<ApiToken>
      */
-    public function scopeAccess($query)
+    public function scopeAccess(Builder $query): Builder
     {
         return $query->where('type', self::TYPE_ACCESS);
     }
 
     /**
      * Scope a query to only include refresh tokens.
+     *
+     * @param  Builder<ApiToken>  $query
+     * @return Builder<ApiToken>
      */
-    public function scopeRefreshTokens($query)
+    public function scopeRefreshTokens(Builder $query): Builder
     {
         return $query->where('type', self::TYPE_REFRESH);
     }
 
     /**
      * Scope a query to only include temporary tokens.
+     *
+     * @param  Builder<ApiToken>  $query
+     * @return Builder<ApiToken>
      */
-    public function scopeTemporary($query)
+    public function scopeTemporary(Builder $query): Builder
     {
         return $query->where('type', self::TYPE_TEMPORARY);
     }
 
     /**
      * Scope a query to only include permanent tokens.
+     *
+     * @param  Builder<ApiToken>  $query
+     * @return Builder<ApiToken>
      */
-    public function scopePermanent($query)
+    public function scopePermanent(Builder $query): Builder
     {
         return $query->where('type', self::TYPE_PERMANENT);
     }
 
     /**
      * Scope a query to only include client (login-credential) tokens.
+     *
+     * @param  Builder<ApiToken>  $query
+     * @return Builder<ApiToken>
      */
-    public function scopeClient($query)
+    public function scopeClient(Builder $query): Builder
     {
         return $query->where('type', self::TYPE_CLIENT);
     }
@@ -276,7 +304,7 @@ class ApiToken extends PersonalAccessToken
     /**
      * Create a new factory instance for the model.
      */
-    protected static function newFactory()
+    protected static function newFactory(): ApiTokenFactory
     {
         return ApiTokenFactory::new();
     }

@@ -1,82 +1,6 @@
 <div
     class="relative overflow-y-auto"
-    x-data="{
-        pageName: '{{ __('synauth::roles.permissions.title', ['name' => $role->name]) }}',
-        isHome: false,
-        permissions: @js((object) $permissions),
-        moduleAcl: @js($moduleAcl),
-    
-        togglePermission(module, feature, subFeature, action) {
-            const key = subFeature ?
-                `${module}.${feature}.${subFeature}` :
-                `${module}.${feature}`;
-    
-            if (!this.permissions[key]) {
-                this.permissions[key] = {
-                    create: false,
-                    read: false,
-                    update: false,
-                    delete: false
-                };
-            }
-    
-            this.permissions[key][action] = !this.permissions[key][action];
-        },
-    
-        isChecked(module, feature, subFeature, action) {
-            const key = subFeature ?
-                `${module}.${feature}.${subFeature}` :
-                `${module}.${feature}`;
-            return this.permissions[key]?.[action] ?? false;
-        },
-    
-        toggleAllInModule(module) {
-            const moduleFeatures = this.getModuleFeatures(module);
-            const allChecked = this.isModuleAllChecked(module);
-    
-            moduleFeatures.forEach(({ key }) => {
-                if (!this.permissions[key]) {
-                    this.permissions[key] = {
-                        create: false,
-                        read: false,
-                        update: false,
-                        delete: false
-                    };
-                }
-    
-                ['create', 'read', 'update', 'delete'].forEach(action => {
-                    this.permissions[key][action] = !allChecked;
-                });
-            });
-        },
-    
-        isModuleAllChecked(module) {
-            const moduleFeatures = this.getModuleFeatures(module);
-            if (moduleFeatures.length === 0) return false;
-    
-            return moduleFeatures.every(({ key }) => {
-                const perms = this.permissions[key];
-                return perms && (perms.create || perms.read || perms.update || perms.delete);
-            });
-        },
-    
-        getModuleFeatures(module) {
-            const features = [];
-            const moduleDef = this.moduleAcl[module];
-            if (!moduleDef) return features;
-    
-            Object.keys(moduleDef).forEach(featureSlug => {
-                features.push({ key: `${module}.${featureSlug}` });
-                const featureData = moduleDef[featureSlug];
-                if (featureData.sub) {
-                    Object.keys(featureData.sub).forEach(subSlug => {
-                        features.push({ key: `${module}.${featureSlug}.${subSlug}` });
-                    });
-                }
-            });
-            return features;
-        },
-    }"
+    x-data="authRolePermissions()"
 >
     @include('synapps::components.layouts.partials.breadcrumbs')
 
@@ -86,9 +10,9 @@
             <div class="flex gap-3">
                 <div class="bg-primary/10 flex h-12 w-12 items-center justify-center rounded-full">
                     @if ($role->level === 0)
-                        <span class="fa-solid fa-crown text-warning text-xl"></span>
+                        <span class="ph ph-crown text-warning text-xl"></span>
                     @else
-                        <span class="fa-solid fa-shield-halved text-primary text-xl"></span>
+                        <span class="ph ph-shield-check text-primary text-xl"></span>
                     @endif
                 </div>
                 <div class="flex-1">
@@ -124,7 +48,7 @@
                     <div class="flex w-full items-center justify-between">
                         <h3 class="card-title">
                             <span
-                                class="{{ config('synapps.modules.' . $moduleId . '.acl_icon', 'fa-solid fa-cube') }} mr-2"
+                                class="{{ config('synapps.modules.' . $moduleId . '.acl_icon', 'ph ph-cube') }} mr-2"
                             ></span>
                             {{ __('synauth::roles.permissions.module_title', ['module' => ucfirst($moduleId)]) }}
                         </h3>
@@ -134,7 +58,7 @@
                                 type="checkbox"
                                 x-bind:checked="isModuleAllChecked('{{ $moduleId }}')"
                                 @change="toggleAllInModule('{{ $moduleId }}')"
-                                :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                @disabled(! auth()->user()->can('auth.permissions.update'))
                             >
                             <span class="group-hover:text-primary text-sm font-medium text-gray-700 dark:text-gray-300">
                                 {{ __('synauth::roles.permissions.select_all') }}
@@ -152,25 +76,25 @@
                                     </th>
                                     <th class="w-2/12! text-center">
                                         <p>
-                                            <span class="fa-solid fa-plus mr-1"></span>
+                                            <span class="ph ph-plus mr-1"></span>
                                             {{ __('synauth::roles.permissions.create') }}
                                         </p>
                                     </th>
                                     <th class="w-2/12! text-center">
                                         <p>
-                                            <span class="fa-solid fa-eye mr-1"></span>
+                                            <span class="ph ph-eye mr-1"></span>
                                             {{ __('synauth::roles.permissions.read') }}
                                         </p>
                                     </th>
                                     <th class="w-2/12! text-center">
                                         <p>
-                                            <span class="fa-solid fa-pen mr-1"></span>
+                                            <span class="ph ph-pencil-simple mr-1"></span>
                                             {{ __('synauth::roles.permissions.update') }}
                                         </p>
                                     </th>
                                     <th class="w-2/12! text-center">
                                         <p>
-                                            <span class="fa-solid fa-trash mr-1"></span>
+                                            <span class="ph ph-trash mr-1"></span>
                                             {{ __('synauth::roles.permissions.delete') }}
                                         </p>
                                     </th>
@@ -195,7 +119,7 @@
                                                     x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}', null,
                                                         'create')"
                                                     @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', null, 'create')"
-                                                    :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                    @disabled(! auth()->user()->can('auth.permissions.update'))
                                                 >
                                             @else
                                                 <span class="text-gray-400">-</span>
@@ -209,7 +133,7 @@
                                                     x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}', null,
                                                         'read')"
                                                     @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', null, 'read')"
-                                                    :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                    @disabled(! auth()->user()->can('auth.permissions.update'))
                                                 >
                                             @else
                                                 <span class="text-gray-400">-</span>
@@ -223,7 +147,7 @@
                                                     x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}', null,
                                                         'update')"
                                                     @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', null, 'update')"
-                                                    :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                    @disabled(! auth()->user()->can('auth.permissions.update'))
                                                 >
                                             @else
                                                 <span class="text-gray-400">-</span>
@@ -237,7 +161,7 @@
                                                     x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}', null,
                                                         'delete')"
                                                     @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', null, 'delete')"
-                                                    :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                    @disabled(! auth()->user()->can('auth.permissions.update'))
                                                 >
                                             @else
                                                 <span class="text-gray-400">-</span>
@@ -257,7 +181,7 @@
                                             >
                                                 <td>
                                                     <p class="pl-6 text-sm text-gray-600 dark:text-gray-400">
-                                                        <span class="fa-solid fa-arrow-turn-down mr-2 text-xs"></span>
+                                                        <span class="ph ph-arrow-bend-down-right mr-2 text-xs"></span>
                                                         {{ isset($subFeatureData['label']) ? synav()->translate($subFeatureData['label']) : ucfirst($subFeatureSlug) }}
                                                     </p>
                                                 </td>
@@ -269,7 +193,7 @@
                                                             x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}',
                                                                 '{{ $subFeatureSlug }}', 'create')"
                                                             @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}', 'create')"
-                                                            :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                            @disabled(! auth()->user()->can('auth.permissions.update'))
                                                         >
                                                     @else
                                                         <span class="text-gray-400">-</span>
@@ -283,7 +207,7 @@
                                                             x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}',
                                                                 '{{ $subFeatureSlug }}', 'read')"
                                                             @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}', 'read')"
-                                                            :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                            @disabled(! auth()->user()->can('auth.permissions.update'))
                                                         >
                                                     @else
                                                         <span class="text-gray-400">-</span>
@@ -297,7 +221,7 @@
                                                             x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}',
                                                                 '{{ $subFeatureSlug }}', 'update')"
                                                             @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}', 'update')"
-                                                            :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                            @disabled(! auth()->user()->can('auth.permissions.update'))
                                                         >
                                                     @else
                                                         <span class="text-gray-400">-</span>
@@ -311,7 +235,7 @@
                                                             x-bind:checked="isChecked('{{ $moduleId }}', '{{ $featureSlug }}',
                                                                 '{{ $subFeatureSlug }}', 'delete')"
                                                             @change="togglePermission('{{ $moduleId }}', '{{ $featureSlug }}', '{{ $subFeatureSlug }}', 'delete')"
-                                                            :disabled="auth()->user()->can('auth.permissions.update') ? false : true"
+                                                            @disabled(! auth()->user()->can('auth.permissions.update'))
                                                         >
                                                     @else
                                                         <span class="text-gray-400">-</span>
@@ -329,7 +253,7 @@
         @empty
             <div class="card">
                 <div class="card-body py-12 text-center">
-                    <span class="fa-solid fa-shield-halved mb-4 text-6xl text-gray-300 dark:text-gray-600"></span>
+                    <span class="ph ph-shield-check mb-4 text-6xl text-gray-300 dark:text-gray-600"></span>
                     <p class="text-gray-500 dark:text-gray-400">
                         {{ __('synauth::roles.permissions.no_modules') }}
                     </p>
@@ -345,7 +269,7 @@
             <button
                 class="btn primary mr-2"
                 type="button"
-                @click="$wire.save(JSON.parse(JSON.stringify(permissions)))"
+                @click="savePermissions()"
                 wire:loading.attr="disabled"
                 wire:target="save"
             >
@@ -353,14 +277,14 @@
                     wire:loading.remove
                     wire:target="save"
                 >
-                    <span class="fa-solid fa-floppy-disk"></span>
+                    <span class="ph ph-floppy-disk"></span>
                     {{ __('synauth::roles.buttons.save_permissions') }}
                 </span>
                 <span
                     wire:loading
                     wire:target="save"
                 >
-                    <span class="fa-solid fa-spinner fa-spin"></span> {{ __('synauth::roles.buttons.saving') }}
+                    <span class="ph ph-spinner-gap syn-spin"></span> {{ __('synauth::roles.buttons.saving') }}
                 </span>
             </button>
             @endCanAccess
@@ -375,3 +299,104 @@
         </div>
     </div>
 </div>
+
+<script nonce="{{ csp_nonce() }}">
+    (() => {
+        const register = () => {
+        Alpine.data('authRolePermissions', () => ({
+            pageName: '{{ __('synauth::roles.permissions.title', ['name' => $role->name]) }}',
+            isHome: false,
+            permissions: @js((object) $permissions),
+            moduleAcl: @js($moduleAcl),
+
+            // JSON is not reachable from CSP-mode attribute expressions.
+            savePermissions() {
+                this.$wire.save(JSON.parse(JSON.stringify(this.permissions)));
+            },
+
+            togglePermission(module, feature, subFeature, action) {
+                const key = subFeature ?
+                    `${module}.${feature}.${subFeature}` :
+                    `${module}.${feature}`;
+
+                if (!this.permissions[key]) {
+                    this.permissions[key] = {
+                        create: false,
+                        read: false,
+                        update: false,
+                        delete: false
+                    };
+                }
+
+                this.permissions[key][action] = !this.permissions[key][action];
+            },
+
+            isChecked(module, feature, subFeature, action) {
+                const key = subFeature ?
+                    `${module}.${feature}.${subFeature}` :
+                    `${module}.${feature}`;
+                return this.permissions[key]?.[action] ?? false;
+            },
+
+            toggleAllInModule(module) {
+                const moduleFeatures = this.getModuleFeatures(module);
+                const allChecked = this.isModuleAllChecked(module);
+
+                moduleFeatures.forEach(({
+                    key
+                }) => {
+                    if (!this.permissions[key]) {
+                        this.permissions[key] = {
+                            create: false,
+                            read: false,
+                            update: false,
+                            delete: false
+                        };
+                    }
+
+                    ['create', 'read', 'update', 'delete'].forEach(action => {
+                        this.permissions[key][action] = !allChecked;
+                    });
+                });
+            },
+
+            isModuleAllChecked(module) {
+                const moduleFeatures = this.getModuleFeatures(module);
+                if (moduleFeatures.length === 0) return false;
+
+                return moduleFeatures.every(({
+                    key
+                }) => {
+                    const perms = this.permissions[key];
+                    return perms && (perms.create || perms.read || perms.update || perms.delete);
+                });
+            },
+
+            getModuleFeatures(module) {
+                const features = [];
+                const moduleDef = this.moduleAcl[module];
+                if (!moduleDef) return features;
+
+                Object.keys(moduleDef).forEach(featureSlug => {
+                    features.push({
+                        key: `${module}.${featureSlug}`
+                    });
+                    const featureData = moduleDef[featureSlug];
+                    if (featureData.sub) {
+                        Object.keys(featureData.sub).forEach(subSlug => {
+                            features.push({
+                                key: `${module}.${featureSlug}.${subSlug}`
+                            });
+                        });
+                    }
+                });
+                return features;
+            },
+        }));
+        };
+    document.addEventListener('alpine:init', register);
+    if (window.Alpine) {
+        register();
+    }
+    })();
+</script>

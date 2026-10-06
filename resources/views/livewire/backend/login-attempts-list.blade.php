@@ -13,7 +13,7 @@
         >
             <div class="flex items-center justify-between w-full">
                 <h3 class="card-title">
-                    <span class="fa-solid fa-filter mr-2"></span>
+                    <span class="ph ph-funnel mr-2"></span>
                     {{ __('synauth::login_attempts.filters.title') }}
                 </h3>
                 <button
@@ -21,7 +21,7 @@
                     type="button"
                 >
                     <span
-                        class="fa-solid fa-chevron-down transition-transform duration-200"
+                        class="ph ph-caret-down transition-transform duration-200"
                         :class="{ 'rotate-180': filtersExpanded }"
                     ></span>
                 </button>
@@ -36,25 +36,24 @@
                     <!-- Search -->
                     <div class="form-box">
                         <label for="search">{{ __('synauth::login_attempts.filters.search') }}</label>
-                        <div class="input-group">
-                            <input
-                                class="form-input"
-                                id="search"
-                                name="search"
-                                type="text"
-                                placeholder="{{ __('synauth::login_attempts.filters.search_placeholder') }}"
-                                wire:model.live.debounce.300ms="search"
-                            >
+                        <x-synapse-search-box
+                            id="search"
+                            name="search"
+                            :placeholder="__('synauth::login_attempts.filters.search_placeholder')"
+                            wire:model.live.debounce.300ms="search"
+                        >
                             @if ($search)
-                                <button
-                                    class="input-group-item right"
-                                    type="button"
-                                    wire:click="$set('search', '')"
-                                >
-                                    <span class="fa-solid fa-times text-gray-400"></span>
-                                </button>
+                                <x-slot:trailing>
+                                    <button
+                                        type="button"
+                                        class="btn"
+                                        wire:click="$set('search', '')"
+                                    >
+                                        <span class="ph ph-x text-gray-400"></span>
+                                    </button>
+                                </x-slot:trailing>
                             @endif
-                        </div>
+                        </x-synapse-search-box>
                     </div>
 
                     <!-- User Filter (Select2) -->
@@ -69,14 +68,15 @@
 
                     <!-- Reason Filter -->
                     <div class="form-box">
-                        <label for="filterReason">{{ __('synauth::login_attempts.filters.reason') }}</label>
-                        <x-synapse-select
-                            id="filterReason"
-                            name="filterReason"
-                            wire:model.live="filterReason"
-                            :options="['' => __('synauth::login_attempts.filters.all_reasons')] +
-                                collect($this->reasonOptions)->pluck('label', 'value')->toArray()"
-                        ></x-synapse-select>
+                        <label>{{ __('synauth::login_attempts.filters.reason') }}</label>
+                        <x-synapse-adv-select
+                            wire-model="filterReason"
+                            :live="true"
+                            :options="array_merge(
+                                [['value' => '', 'label' => __('synauth::login_attempts.filters.all_reasons')]],
+                                $this->reasonOptions,
+                            )"
+                        />
                     </div>
 
                     <!-- Date From (Flatpickr) -->
@@ -109,7 +109,7 @@
                         type="button"
                         wire:click="clearFilters"
                     >
-                        <span class="fa-solid fa-filter-circle-xmark mr-1"></span>
+                        <span class="ph ph-funnel-x mr-1"></span>
                         {{ __('synauth::login_attempts.filters.clear') }}
                     </button>
 
@@ -140,7 +140,7 @@
                                     {{ __('synauth::login_attempts.table.user') }}
                                     @if ($sortField === 'email')
                                         <span
-                                            class="fa-solid fa-sort-{{ $sortDirection === 'asc' ? 'up' : 'down' }} text-xs"
+                                            class="ph ph-caret-{{ $sortDirection === 'asc' ? 'up' : 'down' }} text-xs"
                                         ></span>
                                     @endif
                                 </p>
@@ -162,7 +162,7 @@
                                     {{ __('synauth::login_attempts.table.attempted_at') }}
                                     @if ($sortField === 'attempted_at')
                                         <span
-                                            class="fa-solid fa-sort-{{ $sortDirection === 'asc' ? 'up' : 'down' }} text-xs"
+                                            class="ph ph-caret-{{ $sortDirection === 'asc' ? 'up' : 'down' }} text-xs"
                                         ></span>
                                     @endif
                                 </p>
@@ -195,14 +195,19 @@
                                     </p>
                                 </td>
                                 <td>
-                                    @php $reason = $this->reasonBadge($attempt->failure_reason); @endphp
-                                    <span
-                                        class="inline-flex rounded-full px-3 py-1 text-xs font-medium
-                                        bg-{{ $reason['color'] }}-100 text-{{ $reason['color'] }}-700
-                                        dark:bg-{{ $reason['color'] }}-900/30 dark:text-{{ $reason['color'] }}-300"
-                                    >
+                                    @php
+                                        $reason = $this->reasonBadge($attempt->failure_reason);
+                                        $reasonBadgeColor = match ($reason['color']) {
+                                            'red' => 'danger',
+                                            'yellow' => 'warning',
+                                            'green' => 'success',
+                                            'blue' => 'info',
+                                            default => 'gray',
+                                        };
+                                    @endphp
+                                    <x-synapse-badge :color="$reasonBadgeColor">
                                         {{ $reason['label'] }}
-                                    </span>
+                                    </x-synapse-badge>
                                 </td>
                                 <td>
                                     <p class="text-sm">{{ $attempt->attempted_at->format('Y-m-d') }}</p>
@@ -217,10 +222,10 @@
                                     colspan="5"
                                 >
                                     @if ($search || $filterUser || $filterReason)
-                                        <span class="fa-solid fa-filter-circle-xmark text-4xl mb-3 block"></span>
+                                        <span class="ph ph-funnel-x text-4xl mb-3 block"></span>
                                         {{ __('synauth::login_attempts.no_results') }}
                                     @else
-                                        <span class="fa-solid fa-triangle-exclamation text-4xl mb-3 block"></span>
+                                        <span class="ph ph-warning text-4xl mb-3 block"></span>
                                         {{ __('synauth::login_attempts.no_attempts') }}
                                     @endif
                                 </td>
@@ -232,28 +237,7 @@
 
             <!-- Pagination with Per Page Selector -->
             @if ($this->attempts->hasPages() || $this->attempts->total() > 10)
-                <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <!-- Per Page Selector -->
-                    <div class="flex items-center gap-2">
-                        <select
-                            class="shadow-theme-sm rounded-sm p-1"
-                            id="perPage"
-                            name="perPage"
-                            wire:model.live="perPage"
-                        >
-                            <option value="10">10</option>
-                            <option value="25">25</option>
-                            <option value="50">50</option>
-                            <option value="100">100</option>
-                            <option value="200">200</option>
-                        </select>
-                    </div>
-
-                    <!-- Pagination Links -->
-                    <div class="flex-1 grow pagination-container">
-                        {{ $this->attempts->links() }}
-                    </div>
-                </div>
+                <x-synapse-per-page-selector :paginator="$this->attempts" />
             @endif
         </div>
     </div>

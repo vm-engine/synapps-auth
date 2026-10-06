@@ -7,6 +7,7 @@ namespace VmEngine\SynAuth\Http\Middleware\Api;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
 use VmEngine\SynAuth\Models\ApiToken;
 
 class CheckTokenExpiry
@@ -14,7 +15,7 @@ class CheckTokenExpiry
     /**
      * Handle an incoming request.
      */
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next): Response
     {
         $user = Auth::guard('sanctum')->user();
 

@@ -71,7 +71,9 @@ trait RegistersCspDomains
             return;
         }
 
-        File::put($appsConfigFile, json_encode($appsConfig, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        $contents = json_encode($appsConfig, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        $contents = $contents === false ? '' : $contents;
+        File::put($appsConfigFile, $contents);
         $this->components->info('Added reCAPTCHA/avatar domains to apps.json CSP allowlist.');
     }
 }

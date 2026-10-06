@@ -128,6 +128,19 @@ return [
         'request_new_link' => 'Request New Link',
     ],
 
+    'password_change' => [
+        'title' => 'Set a New Password',
+        'subtitle' => 'Your account is using a temporary password. Please set a new password to continue.',
+        'subtitle_expired' => 'Your password has expired. Please set a new password to continue.',
+        'new_password' => 'New Password',
+        'confirm_password' => 'Confirm Password',
+        'submit' => 'Save Password',
+        'saving' => 'Saving...',
+        'logout' => 'Log out',
+        'same_as_current' => 'The new password must be different from your current password.',
+        'success' => 'Your password has been changed.',
+    ],
+
     'email' => [
         'verify_subject' => 'Verify Your Email Address',
         'verify_greeting' => 'Hello :name!',
@@ -162,6 +175,7 @@ return [
         'account_blocked_short' => 'Your account has been temporarily blocked.',
         'account_inactive' => 'Your account is currently inactive. Please contact support for assistance.',
         'account_no_longer_active' => 'Your account is no longer active.',
+        'password_change_required' => 'You must log in via the web and set a new password before using the API.',
         'email_not_verified' => 'Please verify your email address before logging in.',
         'user_not_found' => 'User not found.',
         'no_pending_challenge' => 'No active verification session found. Please log in again.',

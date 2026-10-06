@@ -19,6 +19,7 @@ use VmEngine\SynAuth\Database\Factories\RolePermissionFactory;
  * @property string $module_slug
  * @property string $feature_slug
  * @property string|null $sub_feature_slug
+ * @property array<string, mixed>|null $condition
  * @property bool $can_create
  * @property bool $can_read
  * @property bool $can_update
@@ -26,11 +27,12 @@ use VmEngine\SynAuth\Database\Factories\RolePermissionFactory;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  *
- * @mixin Builder
+ * @mixin Builder<RolePermission>
  */
 #[UseFactory(RolePermissionFactory::class)]
 class RolePermission extends Model
 {
+    /** @use HasFactory<RolePermissionFactory> */
     use HasFactory;
 
     /**
@@ -43,13 +45,14 @@ class RolePermission extends Model
     /**
      * The attributes that are mass assignable.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [
         'role_id',
         'module_slug',
         'feature_slug',
         'sub_feature_slug',
+        'condition',
         'can_create',
         'can_read',
         'can_update',
@@ -65,6 +68,7 @@ class RolePermission extends Model
     {
         return [
             'role_id' => 'integer',
+            'condition' => 'array',
             'can_create' => 'boolean',
             'can_read' => 'boolean',
             'can_update' => 'boolean',
@@ -74,6 +78,8 @@ class RolePermission extends Model
 
     /**
      * Get the role that owns this permission.
+     *
+     * @return BelongsTo<Role, $this>
      */
     public function role(): BelongsTo
     {
@@ -96,6 +102,8 @@ class RolePermission extends Model
 
     /**
      * Get available actions for this permission.
+     *
+     * @return list<string>
      */
     public function getAvailableActions(): array
     {
@@ -136,36 +144,44 @@ class RolePermission extends Model
 
     /**
      * Scope query to specific role.
+     *
+     * @param  Builder<RolePermission>  $query
      */
     #[Scope]
-    public function forRole($query, int $roleId)
+    public function forRole(Builder $query, int $roleId): void
     {
         $query->where('role_id', $roleId);
     }
 
     /**
      * Scope query to module.
+     *
+     * @param  Builder<RolePermission>  $query
      */
     #[Scope]
-    public function forModule($query, string $module)
+    public function forModule(Builder $query, string $module): void
     {
         $query->where('module_slug', $module);
     }
 
     /**
      * Scope query to feature.
+     *
+     * @param  Builder<RolePermission>  $query
      */
     #[Scope]
-    public function forFeature($query, string $feature)
+    public function forFeature(Builder $query, string $feature): void
     {
         $query->where('feature_slug', $feature);
     }
 
     /**
      * Scope query to specific action.
+     *
+     * @param  Builder<RolePermission>  $query
      */
     #[Scope]
-    public function withAction($query, string $action)
+    public function withAction(Builder $query, string $action): void
     {
         $query->where('can_'.$action, true);
     }

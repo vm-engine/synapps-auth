@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Exception;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -16,33 +19,42 @@ use VmEngine\Synapse\Traits\RemembersQueryParams;
 use VmEngine\Synapse\Traits\WithSortablePagination;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Services\ImpersonationService;
+use VmEngine\SynAuth\Services\UserPermissionService;
 use VmEngine\SynAuth\Services\UserService;
+use VmEngine\SynAuth\Traits\WithOtpProtection;
 
 class UserList extends Component
 {
     use RemembersQueryParams;
+    use WithOtpProtection;
     use WithPagination;
     use WithSortablePagination;
 
     #[Url()]
-    public $search = '';
+    public string $search = '';
 
     #[Url()]
-    public $filterRole = null;
+    public ?string $filterRole = null;
 
     #[Url()]
-    public $filterStatus = null;
+    public ?string $filterStatus = null;
 
     #[Url()]
-    public $filterEmailVerified = null;
+    public ?string $filterEmailVerified = null;
 
     #[Url()]
-    public $filterBlocked = null;
+    public ?string $filterBlocked = null;
 
     #[Url()]
-    public $filter2FA = null;
+    public ?string $filter2FA = null;
+
+    #[Url()]
+    public bool $showTrashed = false;
 
     public ?string $userToDelete = null;
+
+    public ?int $userIdPendingPermanentDelete = null;
 
     public ?int $userToBan = null;
 
@@ -58,11 +70,17 @@ class UserList extends Component
 
     private bool $actorHighestRoleResolved = false;
 
+    /**
+     * @return array<int, string>
+     */
     protected function rememberedParams(): array
     {
-        return ['search', 'filterRole', 'filterStatus', 'filterEmailVerified', 'filterBlocked', 'filter2FA', 'sortField', 'sortDirection'];
+        return ['search', 'filterRole', 'filterStatus', 'filterEmailVerified', 'filterBlocked', 'filter2FA', 'showTrashed', 'sortField', 'sortDirection'];
     }
 
+    /**
+     * @return array<int, string>
+     */
     protected function allowedSortFields(): array
     {
         return ['created_at', 'name', 'email', 'username'];
@@ -348,6 +366,40 @@ class UserList extends Component
         }
     }
 
+    /**
+     * Dev only: switch the session to the given user.
+     */
+    public function impersonate(int $userId, ImpersonationService $impersonation): void
+    {
+        /** @var User $actor */
+        $actor = Auth::user();
+        $target = User::find($userId);
+
+        if ($target === null || ! $impersonation->canImpersonate($actor, $target)) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::impersonation.messages.not_allowed'),
+            ]);
+
+            return;
+        }
+
+        $impersonation->start($actor, $target);
+
+        $this->redirect('/');
+    }
+
+    public function canImpersonate(User $target): bool
+    {
+        /** @var User $actor */
+        $actor = Auth::user();
+        // Called once per row: load the actor's roles once so isDev() doesn't query each time.
+        $actor->loadMissing('roles');
+
+        return app(ImpersonationService::class)->canImpersonate($actor, $target);
+    }
+
     public function confirmDelete(string $token): void
     {
         $this->userToDelete = $token;
@@ -433,10 +485,156 @@ class UserList extends Component
         }
     }
 
+    public function restoreUser(int $userId, UserService $userService): void
+    {
+        try {
+            $user = User::withTrashed()->findOrFail($userId);
+            $actor = Auth::user();
+
+            $success = $userService->restore($user, $actor);
+
+            if ($success) {
+                unset($this->users);
+
+                $this->dispatch('notify', [
+                    'variant' => 'success',
+                    'title' => 'Success',
+                    'message' => __('synauth::users.messages.user_restored'),
+                ]);
+            } else {
+                $this->dispatch('notify', [
+                    'variant' => 'danger',
+                    'title' => 'Error',
+                    'message' => __('synauth::users.messages.restore_failed'),
+                ]);
+            }
+        } catch (ModelNotFoundException) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::users.messages.user_not_found'),
+            ]);
+        }
+    }
+
+    /**
+     * Start the permanent-delete flow: verify the actor is a dev, remember which
+     * user is targeted, then require the actor to verify their own OTP before
+     * executePermanentDelete() actually runs.
+     */
+    public function confirmPermanentDelete(int $userId): void
+    {
+        $actor = Auth::user();
+
+        if (! $actor->isDev()) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::users.messages.cannot_modify_user'),
+            ]);
+
+            return;
+        }
+
+        $this->userIdPendingPermanentDelete = $userId;
+        $this->requireOtp('permanent-delete-user');
+    }
+
+    #[On('otp-verified')]
+    public function handleOtpVerified(string $token, string $purpose, UserService $userService): void
+    {
+        if ($purpose !== 'permanent-delete-user') {
+            return;
+        }
+
+        if (! $this->validateOtpToken($token)) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::otp_protect.invalid_code'),
+            ]);
+
+            return;
+        }
+
+        $this->executePermanentDelete($userService);
+    }
+
+    private function executePermanentDelete(UserService $userService): void
+    {
+        $userId = $this->userIdPendingPermanentDelete;
+        $this->userIdPendingPermanentDelete = null;
+
+        if ($userId === null) {
+            return;
+        }
+
+        try {
+            $user = User::withTrashed()->findOrFail($userId);
+            $actor = Auth::user();
+
+            if (! $actor->isDev()) {
+                $this->dispatch('notify', [
+                    'variant' => 'danger',
+                    'title' => 'Error',
+                    'message' => __('synauth::users.messages.cannot_modify_user'),
+                ]);
+
+                return;
+            }
+
+            $result = $userService->permanentlyDelete($user, $actor);
+
+            if ($result['success']) {
+                unset($this->users);
+
+                $this->dispatch('notify', [
+                    'variant' => 'success',
+                    'title' => 'Success',
+                    'message' => __('synauth::users.messages.user_permanently_deleted'),
+                ]);
+            } else {
+                $message = $result['blocking'] !== []
+                    ? __('synauth::users.messages.permanent_delete_blocked', ['tables' => implode(', ', $result['blocking'])])
+                    : __('synauth::users.messages.permanent_delete_failed');
+
+                $this->dispatch('notify', [
+                    'variant' => 'danger',
+                    'title' => 'Error',
+                    'message' => $message,
+                ]);
+            }
+        } catch (ModelNotFoundException) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::users.messages.user_not_found'),
+            ]);
+        }
+    }
+
+    /**
+     * Whether the authenticated actor may manage this user's direct permissions.
+     */
+    public function canEditUserPermissions(User $targetUser): bool
+    {
+        /** @var User $actor */
+        $actor = Auth::user();
+
+        return app(UserPermissionService::class)->canEditPermissions($actor, $targetUser);
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, User>
+     */
     #[Computed()]
-    public function users()
+    public function users(): LengthAwarePaginator
     {
         $query = User::query()->with(['roles'])->where('is_api_user', false);
+
+        if ($this->showTrashed) {
+            $query->onlyTrashed();
+        }
 
         // Apply search filter
         if (! empty($this->search) && strlen($this->search) >= 2) {
@@ -495,47 +693,48 @@ class UserList extends Component
         }
 
         // Apply sorting
-        $query->orderBy($this->validatedSortField(), $this->validatedSortDirection());
+        $sortDirection = $this->validatedSortDirection() === 'asc' ? 'asc' : 'desc';
+        $query->orderBy($this->validatedSortField(), $sortDirection);
 
         return $query->paginate($this->perPage)->onEachSide(1);
     }
 
-    public function render(UserService $userService)
+    public function render(UserService $userService): View
     {
         $actor = Auth::user();
         $roles = $userService->getFilterableRoles($actor);
 
         $statusOptions = [
-            'all' => __('synauth::users.filters.all'),
-            (string) User::STATUS_ACTIVE => __('synauth::users.filters.active'),
-            (string) User::STATUS_INACTIVE => __('synauth::users.filters.inactive'),
-            (string) User::STATUS_BANNED => __('synauth::users.filters.banned'),
+            ['value' => 'all', 'label' => __('synauth::users.filters.all')],
+            ['value' => (string) User::STATUS_ACTIVE, 'label' => __('synauth::users.filters.active')],
+            ['value' => (string) User::STATUS_INACTIVE, 'label' => __('synauth::users.filters.inactive')],
+            ['value' => (string) User::STATUS_BANNED, 'label' => __('synauth::users.filters.banned')],
         ];
 
         $verifiedOptions = [
-            'all' => __('synauth::users.filters.all'),
-            'verified' => __('synauth::users.filters.verified'),
-            'unverified' => __('synauth::users.filters.unverified'),
+            ['value' => 'all', 'label' => __('synauth::users.filters.all')],
+            ['value' => 'verified', 'label' => __('synauth::users.filters.verified')],
+            ['value' => 'unverified', 'label' => __('synauth::users.filters.unverified')],
         ];
 
         $blockedOptions = [
-            'all' => __('synauth::users.filters.all'),
-            'blocked' => __('synauth::users.filters.blocked'),
-            'not_blocked' => __('synauth::users.filters.not_blocked'),
+            ['value' => 'all', 'label' => __('synauth::users.filters.all')],
+            ['value' => 'blocked', 'label' => __('synauth::users.filters.blocked')],
+            ['value' => 'not_blocked', 'label' => __('synauth::users.filters.not_blocked')],
         ];
 
         $twoFAOptions = [
-            'all' => __('synauth::users.filters.all'),
-            'enabled' => __('synauth::users.filters.2fa_enabled'),
-            'disabled' => __('synauth::users.filters.2fa_disabled'),
+            ['value' => 'all', 'label' => __('synauth::users.filters.all')],
+            ['value' => 'enabled', 'label' => __('synauth::users.filters.2fa_enabled')],
+            ['value' => 'disabled', 'label' => __('synauth::users.filters.2fa_disabled')],
         ];
 
         $breadcrumbs = Breadcrumbs::make(
             label: __('auth::menu.be.auth'),
-            icon: 'fa-solid fa-users-gear',
+            icon: 'ph ph-user-gear',
         )->add(
             label: __('auth::menu.be.users'),
-            icon: 'fa-solid fa-users',
+            icon: 'ph ph-users',
         );
 
         synav()->setActiveMenu('auth.users');

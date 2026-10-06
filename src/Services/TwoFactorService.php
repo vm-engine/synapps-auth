@@ -28,6 +28,8 @@ class TwoFactorService
 
     /**
      * Enable two-factor authentication for user.
+     *
+     * @return array<string, mixed>
      */
     public function enable(User $user): array
     {
@@ -86,6 +88,8 @@ class TwoFactorService
 
     /**
      * Verify OTP and complete 2FA enablement.
+     *
+     * @return array<string, mixed>
      */
     public function verifyAndEnable(User $user, string $code): array
     {
@@ -141,6 +145,8 @@ class TwoFactorService
 
     /**
      * Disable two-factor authentication for user.
+     *
+     * @return array<string, mixed>
      */
     public function disable(User $user, string $password): array
     {
@@ -221,6 +227,8 @@ class TwoFactorService
     /**
      * Generate and send OTP to user's email.
      * This is a generic method for password changes, 2FA operations, etc.
+     *
+     * @return array<string, mixed>
      */
     public function generateAndSendOTP(string $email): array
     {
@@ -245,9 +253,9 @@ class TwoFactorService
             'two_factor_verified_at' => now()->addMinutes($otpExpiry),
         ]);
 
-        // Send OTP via email
+        // Send OTP via email — never a login here (password change, 2FA toggle, OTP-gated actions)
         try {
-            $user->notify(new SendOtpCode($otpCode, $otpExpiry));
+            $user->notify(new SendOtpCode($otpCode, $otpExpiry, forLogin: false));
         } catch (\Throwable) {
             return [
                 'success' => false,
@@ -333,6 +341,8 @@ class TwoFactorService
 
     /**
      * Generate TOTP secret and QR code for user.
+     *
+     * @return array<string, mixed>
      */
     public function generateTotpSecret(User $user): array
     {
@@ -387,6 +397,8 @@ class TwoFactorService
 
     /**
      * Verify TOTP code and activate TOTP for user.
+     *
+     * @return array<string, mixed>
      */
     public function verifyAndActivateTotp(User $user, string $code): array
     {
@@ -554,6 +566,8 @@ class TwoFactorService
 
     /**
      * Disable TOTP authentication.
+     *
+     * @return array<string, mixed>
      */
     public function disableTotp(User $user, string $verificationCode): array
     {
@@ -603,6 +617,8 @@ class TwoFactorService
 
     /**
      * Regenerate backup codes.
+     *
+     * @return array<string, mixed>
      */
     public function regenerateBackupCodes(User $user, string $verificationCode): array
     {
@@ -652,6 +668,8 @@ class TwoFactorService
 
     /**
      * Generate backup codes.
+     *
+     * @return list<string>
      */
     protected function generateBackupCodes(): array
     {

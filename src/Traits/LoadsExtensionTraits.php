@@ -30,7 +30,10 @@ trait LoadsExtensionTraits
 
             // If the trait has a boot method, call it
             if (method_exists(static::class, $bootMethod)) {
-                forward_static_call([static::class, $bootMethod]);
+                /** @var callable(): mixed $bootCallback */
+                $bootCallback = [static::class, $bootMethod];
+
+                forward_static_call($bootCallback);
             }
 
             // Also check for initialize method
@@ -46,6 +49,8 @@ trait LoadsExtensionTraits
 
     /**
      * Get all traits used by this class, including extension traits.
+     *
+     * @return array<int|string, string>
      */
     public static function getAllTraits(): array
     {

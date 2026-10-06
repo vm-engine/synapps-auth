@@ -18,35 +18,35 @@ class ExtensionManager
     /**
      * Registered custom fields
      *
-     * @var array<string, array>
+     * @var array<string, array<string, mixed>>
      */
     protected array $fields = [];
 
     /**
      * Form rendering hooks
      *
-     * @var array<string, array<Closure>>
+     * @var array<string, list<Closure>>
      */
     protected array $formHooks = [];
 
     /**
      * Validation rules per form class
      *
-     * @var array<string, array>
+     * @var array<string, array<string, mixed>>
      */
     protected array $validationRules = [];
 
     /**
      * Validation messages per form class
      *
-     * @var array<string, array>
+     * @var array<string, array<string, string>>
      */
     protected array $validationMessages = [];
 
     /**
      * Registered model traits
      *
-     * @var array<string>
+     * @var list<string>
      */
     protected array $modelTraits = [];
 
@@ -61,7 +61,7 @@ class ExtensionManager
      * Register a custom field
      *
      * @param  string  $name  Field name
-     * @param  array  $config  Field configuration
+     * @param  array<string, mixed>  $config  Field configuration
      */
     public function registerField(string $name, array $config): void
     {
@@ -95,8 +95,8 @@ class ExtensionManager
      * Register validation rules for a form
      *
      * @param  string  $formClass  Livewire form class name
-     * @param  array  $rules  Validation rules
-     * @param  array  $messages  Optional custom validation messages
+     * @param  array<string, mixed>  $rules  Validation rules
+     * @param  array<string, string>  $messages  Optional custom validation messages
      */
     public function registerValidation(string $formClass, array $rules, array $messages = []): void
     {
@@ -147,6 +147,8 @@ class ExtensionManager
 
     /**
      * Get all registered fields
+     *
+     * @return Collection<string, mixed>
      */
     public function getFields(): Collection
     {
@@ -155,41 +157,57 @@ class ExtensionManager
 
     /**
      * Get fillable field names
+     *
+     * @return list<string>
      */
     public function getFillableFields(): array
     {
-        return $this->getFields()
+        /** @var list<string> */
+        $fields = $this->getFields()
             ->filter(fn ($config) => $config['fillable'] === true)
             ->keys()
             ->toArray();
+
+        return $fields;
     }
 
     /**
      * Get field casts configuration
+     *
+     * @return array<string, string>
      */
     public function getFieldCasts(): array
     {
-        return $this->getFields()
+        /** @var array<string, string> */
+        $casts = $this->getFields()
             ->filter(fn ($config) => $config['cast'] !== null)
             ->mapWithKeys(fn ($config, $field) => [$field => $config['cast']])
             ->toArray();
+
+        return $casts;
     }
 
     /**
      * Get hidden field names
+     *
+     * @return list<string>
      */
     public function getHiddenFields(): array
     {
-        return $this->getFields()
+        /** @var list<string> */
+        $fields = $this->getFields()
             ->filter(fn ($config) => $config['hidden'] === true)
             ->keys()
             ->toArray();
+
+        return $fields;
     }
 
     /**
      * Get form hooks for a specific form class
      *
      * @param  string  $formClass  Livewire form class name
+     * @return list<Closure>
      */
     public function getFormHooks(string $formClass): array
     {
@@ -200,6 +218,7 @@ class ExtensionManager
      * Get validation rules for a specific form class
      *
      * @param  string  $formClass  Livewire form class name
+     * @return array<string, mixed>
      */
     public function getValidationRules(string $formClass): array
     {
@@ -210,6 +229,7 @@ class ExtensionManager
      * Get validation messages for a specific form class
      *
      * @param  string  $formClass  Livewire form class name
+     * @return array<string, string>
      */
     public function getValidationMessages(string $formClass): array
     {
@@ -218,6 +238,8 @@ class ExtensionManager
 
     /**
      * Get all registered model traits
+     *
+     * @return list<string>
      */
     public function getModelTraits(): array
     {
