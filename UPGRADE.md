@@ -53,6 +53,19 @@ In practice (see below), some MINOR/PATCH releases have shipped changes that are
 
 ## Breaking Changes By Version
 
+### Upgrading to v3.0.0
+
+**Synapse v3.0 dependency bump** — requires `vm-engine/synapse: ^3.0`. Upgrade Synapse first; see [packages/synapse/UPGRADE.md](../synapse/UPGRADE.md).
+
+**Published / overridden views** — if you've published this package's views (`resources/views/vendor/synapps-auth/`) or copied its markup, update them:
+
+- `<x-synapse-select>` / `<x-synapse-multiselect>` no longer exist in Synapse 3.0 — use `<x-synapse-adv-select wire-model="…" :options="[['value' => …, 'label' => …]]" />`.
+- Icons moved from FontAwesome (`fa-solid fa-*`) to Phosphor (`ph ph-*`); keep FontAwesome installed if your overrides still use it.
+
+**List page sizes** — user, blocked-login, login-attempt and activity-log lists use `<x-synapse-per-page-selector>` (10/15/25/50); other page sizes are no longer offered in the selector.
+
+**OTP purpose session key** — `OtpProtectionService` purpose verification now uses `otp_verified_at.purpose.*`; users mid-session during the upgrade are simply re-prompted once.
+
 ### Upgrading to v2.0.0
 
 **Livewire component tag prefix changed** — component tags using the old `synauth::` namespace notation must be updated. Livewire v4's Finder uses `::` as a namespace separator with resolution logic that bypasses this package's explicit component registration, so the prefix was changed to a flat `synauth-` dash form instead:

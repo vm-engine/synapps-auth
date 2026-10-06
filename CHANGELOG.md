@@ -5,7 +5,11 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [3.0.0] - Unreleased
+## [3.0.0] - 2026-10-06
+
+Includes everything through [2.3.29], merged from the 2.x line (2.x continues on the `v2` branch).
+
+**Breaking:** requires `vm-engine/synapse` ^3.0 (`adv-select`, Phosphor icons); published/overridden views must move from `<x-synapse-select>` to `<x-synapse-adv-select>` and from FontAwesome to Phosphor classes; list page sizes now follow `<x-synapse-per-page-selector>`. See [UPGRADE.md](UPGRADE.md#upgrading-to-v300).
 
 ### Added
 - **Temporary password (force change on next login).** New `users.password_change_required` flag, set via a "Require password change on next login" checkbox on the user form (unchecked by default). A `RequirePasswordChange` middleware (pushed onto the `web` group and registered as Livewire persistent middleware) redirects flagged users to a new `auth.password.change` page (`ForcePasswordChange`) until they set a new password — only that page and logout stay reachable. The new password must pass `StrongPasswordRule` and differ from the temporary one; no OTP is asked since the user just authenticated, and the page refuses (403) users who aren't flagged so it can't be used to skip the profile OTP. API login returns 403 `password_change_required` (recorded as `LoginFailureReason::PasswordChangeRequired`), and token refresh is refused, until the password is changed via the web. The forced change logs its own `password.temporary_changed` activity action; forgot-password reset and profile password change also clear the flag. After-login redirect logic moved from `Login` into the reusable `ResolvesAfterLoginRedirect` trait.

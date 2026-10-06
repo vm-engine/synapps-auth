@@ -877,9 +877,9 @@ SynAuthExtension::registerFormHook(UserForm::class, function($form) {
     {{-- Department --}}
     <div class="form-box">
         <label for="department_id">Department</label>
-        <x-synapse-select
-            wire:model="department_id"
-            :options="$departments->pluck('name', 'id')"
+        <x-synapse-adv-select
+            wire-model="department_id"
+            :options="$departments->map(fn ($d) => ['value' => $d->id, 'label' => $d->name])->all()"
         />
         @error('department_id')
             <p class="form-error-message">{{ $message }}</p>
@@ -1238,10 +1238,9 @@ class HRServiceProvider extends ServiceProvider
         type="tel"
     />
 
-    <x-synapse-select
-        wire:model="department_id"
-        label="Department"
-        :options="$departments->pluck('name', 'id')"
+    <x-synapse-adv-select
+        wire-model="department_id"
+        :options="$departments->map(fn ($d) => ['value' => $d->id, 'label' => $d->name])->all()"
     />
 
     <x-synapse-textarea
