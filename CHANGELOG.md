@@ -5,6 +5,12 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.1] - Unreleased
+
+### Fixed
+- The OTP verify modal (`<livewire:synauth-otp-verify-action />`) threw a CSP Alpine parser error (`$nextTick(() => $el.focus())` in `x-effect`) on every page that embeds it; the code field now uses `autofocus`, focused by `<x-synapse-modal>` (requires vm-engine/synapse 3.2.1 for the autofocus — without it the field is simply not auto-focused).
+- Extension fields (`SynAuthExtension::registerField()`) could not be edited on the Livewire 4 user form: values lived in a protected array (dropped between requests, unbindable), extension rules validated a property that does not exist, and `UserService` never saved them. `extensionData` is now public — **form hooks bind `wire:model="extensionData.<field>"`** — extension rules/messages are re-keyed to `extensionData.<field>` (UserForm, Register, EditProfile), an emptied field is stored as `null`, and `UserService::create()/update()` persist registered fields.
+
 ## [3.0.0] - 2026-10-06
 
 Includes everything through [2.3.29], merged from the 2.x line (2.x continues on the `v2` branch).

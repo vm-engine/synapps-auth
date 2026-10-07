@@ -46,7 +46,7 @@
                                 id="otp-verify-{{ $modalName }}"
                                 type="text"
                                 wire:model="otpCode"
-                                x-effect="show && $nextTick(() => $el.focus())"
+                                autofocus
                                 @if ($showBackupCodeInput)
                             placeholder="{{ __('synauth::otp_protect.backup_code_placeholder') }}"
                         @else
@@ -89,7 +89,7 @@
                     id="otp-verify-{{ $modalName }}"
                     type="text"
                     wire:model="otpCode"
-                    x-effect="show && $nextTick(() => $el.focus())"
+                    autofocus
                     @if ($showBackupCodeInput)
                 placeholder="{{ __('synauth::otp_protect.backup_code_placeholder') }}"
             @else

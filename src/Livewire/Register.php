@@ -8,7 +8,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
-use VmEngine\SynAuth\Facades\SynAuthExtension;
 use VmEngine\SynAuth\Rules\RecaptchaRule;
 use VmEngine\SynAuth\Rules\StrongPasswordRule;
 use VmEngine\SynAuth\Rules\UsernameRule;
@@ -80,8 +79,7 @@ class Register extends Component
         }
 
         // Merge extension validation rules
-        $extensionRules = SynAuthExtension::getValidationRules(static::class);
-        $rules = array_merge($rules, $extensionRules);
+        $rules = array_merge($rules, $this->extensionRules());
 
         // Add reCAPTCHA validation if enabled
         $isRecaptchaEnabled = $recaptchaService->isEnabledForPage('register');
@@ -93,7 +91,7 @@ class Register extends Component
         }
 
         // Get extension validation messages
-        $messages = SynAuthExtension::getValidationMessages(static::class);
+        $messages = $this->extensionMessages();
 
         try {
             $this->validate($rules, $messages);

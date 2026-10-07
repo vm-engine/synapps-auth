@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
-use VmEngine\SynAuth\Facades\SynAuthExtension;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Rules\UsernameRule;
 use VmEngine\SynAuth\Services\UserService;
@@ -84,11 +83,10 @@ class EditProfile extends Component
         }
 
         // Merge extension validation rules
-        $extensionRules = SynAuthExtension::getValidationRules(static::class);
-        $rules = array_merge($rules, $extensionRules);
+        $rules = array_merge($rules, $this->extensionRules());
 
         // Get extension validation messages
-        $messages = SynAuthExtension::getValidationMessages(static::class);
+        $messages = $this->extensionMessages();
 
         $this->validate($rules, $messages);
 

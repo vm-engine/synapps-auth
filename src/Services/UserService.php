@@ -23,6 +23,7 @@ use VmEngine\SynAuth\Events\UserDeleted;
 use VmEngine\SynAuth\Events\UserDeleting;
 use VmEngine\SynAuth\Events\UserUpdated;
 use VmEngine\SynAuth\Events\UserUpdating;
+use VmEngine\SynAuth\Facades\SynAuthExtension;
 use VmEngine\SynAuth\Models\ApiToken;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
@@ -61,6 +62,7 @@ class UserService
             'password_change_required' => $data['password_change_required'] ?? false,
             'password_expiry_enabled' => $data['password_expiry_enabled'] ?? false,
             'password_expiry_days' => $data['password_expiry_days'] ?? null,
+            ...$this->extensionAttributes($data),
         ]);
 
         // Sync roles
@@ -148,6 +150,7 @@ class UserService
             $user->email_verified_at = $data['email_verified'] ? now() : null;
         }
 
+        $user->fill($this->extensionAttributes($data));
         $user->save();
 
         // Sync roles
@@ -1253,5 +1256,16 @@ class UserService
 
         return $query->get()
             ->map(fn (Role $r) => (object) ['id' => $r->id, 'name' => $r->name, 'level' => $r->level]);
+    }
+
+    /**
+     * Registered extension fields present in $data (SynAuthExtension::registerField()).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function extensionAttributes(array $data): array
+    {
+        return array_intersect_key($data, SynAuthExtension::getFields()->all());
     }
 }

@@ -9,7 +9,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
-use VmEngine\SynAuth\Facades\SynAuthExtension;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Rules\StrongPasswordRule;
@@ -86,8 +85,7 @@ class UserForm extends Component
         }
 
         // Merge extension validation rules
-        $extensionRules = SynAuthExtension::getValidationRules(static::class);
-        $rules = array_merge($rules, $extensionRules);
+        $rules = array_merge($rules, $this->extensionRules());
 
         // Password is required for new users, optional for editing
         $rules['roles'] = [
@@ -142,9 +140,7 @@ class UserForm extends Component
         ];
 
         // Merge extension validation messages
-        $extensionMessages = SynAuthExtension::getValidationMessages(static::class);
-
-        return array_merge($messages, $extensionMessages);
+        return array_merge($messages, $this->extensionMessages());
     }
 
     public function mount(UserService $userService, ?int $userId = null): void

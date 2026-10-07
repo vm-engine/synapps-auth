@@ -16,11 +16,44 @@ use VmEngine\SynAuth\Facades\SynAuthExtension;
 trait HasExtensibleProperties
 {
     /**
-     * Storage for extension field data
+     * Extension field values. Public so Livewire binds and keeps them between
+     * requests — form hooks bind `wire:model="extensionData.<field>"`.
      *
      * @var array<string, mixed>
      */
-    protected array $extensionData = [];
+    public array $extensionData = [];
+
+    /**
+     * Extension validation rules for this component, keyed under extensionData.
+     *
+     * @return array<string, mixed>
+     */
+    protected function extensionRules(): array
+    {
+        $rules = [];
+
+        foreach (SynAuthExtension::getValidationRules(static::class) as $field => $rule) {
+            $rules['extensionData.'.$field] = $rule;
+        }
+
+        return $rules;
+    }
+
+    /**
+     * Extension validation messages, re-keyed like extensionRules().
+     *
+     * @return array<string, string>
+     */
+    protected function extensionMessages(): array
+    {
+        $messages = [];
+
+        foreach (SynAuthExtension::getValidationMessages(static::class) as $key => $message) {
+            $messages['extensionData.'.$key] = $message;
+        }
+
+        return $messages;
+    }
 
     /**
      * Get a dynamic property value.
@@ -88,6 +121,7 @@ trait HasExtensibleProperties
     {
         return collect($this->extensionData)
             ->filter(fn ($value, $key) => SynAuthExtension::hasField($key))
+            ->map(fn ($value) => $value === '' ? null : $value)
             ->toArray();
     }
 

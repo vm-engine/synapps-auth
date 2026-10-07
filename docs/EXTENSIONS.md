@@ -814,6 +814,8 @@ SynAuthExtension::registerValidation(UserForm::class, [
 
 The callback receives the Livewire component instance and should return HTML.
 
+Extension values live in the component's public `extensionData` array: bind fields as `wire:model="extensionData.<field>"`, and validation errors are keyed `extensionData.<field>`.
+
 **Examples:**
 
 ```php
@@ -823,7 +825,7 @@ use VmEngine\SynAuth\Livewire\Backend\UserForm;
 SynAuthExtension::registerFormHook(UserForm::class, function($form) {
     return '<div class="form-box">
         <label>Phone</label>
-        <input wire:model="phone" class="form-input" />
+        <input wire:model="extensionData.phone" class="form-input" />
     </div>';
 });
 
@@ -865,11 +867,11 @@ SynAuthExtension::registerFormHook(UserForm::class, function($form) {
         <label for="phone">Phone Number</label>
         <input
             type="tel"
-            class="form-input @error('phone') has-error @enderror"
-            wire:model="phone"
+            class="form-input @error('extensionData.phone') has-error @enderror"
+            wire:model="extensionData.phone"
             placeholder="Enter phone number"
         >
-        @error('phone')
+        @error('extensionData.phone')
             <p class="form-error-message">{{ $message }}</p>
         @enderror
     </div>
@@ -1233,7 +1235,7 @@ class HRServiceProvider extends ServiceProvider
     <h3 class="text-lg font-semibold">HR Information</h3>
 
     <x-synapse-input
-        wire:model="phone"
+        wire:model="extensionData.phone"
         label="Phone Number"
         type="tel"
     />
@@ -1244,7 +1246,7 @@ class HRServiceProvider extends ServiceProvider
     />
 
     <x-synapse-textarea
-        wire:model="bio"
+        wire:model="extensionData.bio"
         label="Bio"
     />
 </div>
