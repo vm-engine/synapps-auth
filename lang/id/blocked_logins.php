@@ -63,6 +63,14 @@ return [
     'no_blocked_users' => 'Tidak Ada Pengguna Terblokir atau Login Gagal',
     'no_blocked_users_description' => 'Semua pengguna dalam kondisi baik. Tidak ada akun yang diblokir atau percobaan login yang gagal.',
 
+    // Blocked IP Addresses
+    'ips' => [
+        'title' => 'Alamat IP Diblokir',
+        'subtitle' => 'Alamat IP yang diblokir sementara setelah terlalu banyak login gagal dari akun mana pun',
+        'ip_address' => 'Alamat IP',
+    ],
+    'no_blocked_ips' => 'Tidak ada alamat IP yang sedang diblokir.',
+
     // Messages
     'messages' => [
         'dev_only' => 'Akses ditolak. Fitur ini hanya tersedia untuk pengembang.',
@@ -71,5 +79,7 @@ return [
         'no_failed_attempts' => 'Pengguna ini tidak memiliki percobaan login yang gagal.',
         'user_unblocked' => 'Pengguna :name telah berhasil dibuka blokirnya.',
         'attempts_reset' => 'Percobaan login gagal untuk :name telah berhasil direset.',
+        'ip_unblocked' => 'IP :ip berhasil dibuka blokirnya.',
+        'ip_not_blocked' => 'Alamat IP ini tidak sedang diblokir.',
     ],
 ];

@@ -60,6 +60,9 @@ it('completes the full install flow and registers the reCAPTCHA/avatar CSP domai
         ->expectsChoice('Login credential type', 'email', ['email', 'username', 'both'])
         ->expectsQuestion('Max login attempts before blocking', '5')
         ->expectsQuestion('Block duration in minutes', '30')
+        ->expectsConfirmation('Enable IP blocking after repeated failed logins?', 'yes')
+        ->expectsQuestion('Max failed logins per IP before blocking', '20')
+        ->expectsQuestion('IP block duration in minutes', '30')
         ->expectsConfirmation('Require OTP for dev role users?', 'yes')
         ->expectsQuestion('OTP expiry time in minutes', '10')
         ->expectsQuestion('Login failure reason enum class (FQCN)', 'VmEngine\SynAuth\Enums\LoginFailureReason')
@@ -84,7 +87,10 @@ it('completes the full install flow and registers the reCAPTCHA/avatar CSP domai
     expect(File::exists($this->authConfigFile))->toBeTrue();
 
     $authConfig = json_decode(File::get($this->authConfigFile), true);
-    expect($authConfig['password']['expiry'])->toBe(['enabled' => true, 'days' => 60]);
+    expect($authConfig['password']['expiry'])->toBe(['enabled' => true, 'days' => 60])
+        ->and($authConfig['security']['ip_block_enabled'])->toBeTrue()
+        ->and($authConfig['security']['max_ip_login_attempts'])->toBe(20)
+        ->and($authConfig['security']['ip_block_duration_minutes'])->toBe(30);
 
     // The RegistersCspDomains trait added the reCAPTCHA/avatar domains.
     $appsConfig = json_decode(File::get($this->appsConfigFile), true);

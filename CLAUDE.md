@@ -189,6 +189,7 @@ Database Layer (Migrations, Seeders, Factories)
 6. `login_attempts` - Login security tracking (IP, user agent, success/fail)
 7. `user_activities` - Audit log; `metadata` is encrypted text, nullable `impersonator_id` FK (`nullOnDelete`)
 8. `password_reset_tokens` - Password reset tokens
+9. `blocked_ips` - Per-IP failed-login counter + `blocked_until` (IP block across accounts, `security.ip_block_*` config)
 
 ### Permission System
 

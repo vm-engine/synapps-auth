@@ -38,6 +38,7 @@ return [
         'invalid_2fa_code' => 'Kode dua faktor tidak valid',
         'account_blocked_after_max_attempts' => 'Diblokir setelah terlalu banyak percobaan gagal',
         'password_change_required' => 'Wajib ganti kata sandi',
+        'ip_blocked' => 'Alamat IP diblokir sementara',
     ],
 
     'no_results' => 'Tidak ada percobaan login gagal yang cocok dengan filter Anda.',

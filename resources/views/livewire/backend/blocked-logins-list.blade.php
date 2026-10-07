@@ -259,6 +259,100 @@
             <!-- Pagination -->
             <x-synapse-per-page-selector :paginator="$this->users" />
         </div>
+
+        <!-- Blocked IP Addresses -->
+        <div class="syn-panel">
+            <div class="syn-panel-title-wrap">
+                <div>
+                    <h3 class="syn-panel-title">{{ __('synauth::blocked_logins.ips.title') }}</h3>
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                        {{ __('synauth::blocked_logins.ips.subtitle') }}
+                    </p>
+                </div>
+            </div>
+
+            <div class="syn-panel-body">
+                <div class="max-w-full overflow-x-auto">
+                    <table
+                        class="datatable min-w-full"
+                        width="100%"
+                        cellspacing="0"
+                    >
+                        <thead>
+                            <tr>
+                                <th>
+                                    <p>{{ __('synauth::blocked_logins.ips.ip_address') }}</p>
+                                </th>
+                                <th>
+                                    <p>{{ __('synauth::blocked_logins.table.failed_attempts') }}</p>
+                                </th>
+                                <th>
+                                    <p>{{ __('synauth::blocked_logins.table.blocked_until') }}</p>
+                                </th>
+                                <th>
+                                    <p>{{ __('synauth::blocked_logins.table.last_failed_login') }}</p>
+                                </th>
+                                <th>
+                                    <p>{{ __('synauth::blocked_logins.table.actions') }}</p>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($this->blockedIps as $blockedIp)
+                                <tr wire:key="blocked-ip-{{ $blockedIp->id }}">
+                                    <td>
+                                        <p class="font-mono">{{ $blockedIp->ip_address }}</p>
+                                    </td>
+                                    <td>
+                                        <x-synapse-badge
+                                            color="danger"
+                                            size="sm"
+                                        >
+                                            {{ $blockedIp->failed_attempts }}
+                                        </x-synapse-badge>
+                                    </td>
+                                    <td>
+                                        <div class="text-sm">
+                                            <p class="font-medium text-red-600 dark:text-red-400">
+                                                {{ $blockedIp->blocked_until->format('Y-m-d H:i') }}
+                                            </p>
+                                            <p class="text-xs text-gray-500 dark:text-gray-400">
+                                                ({{ $blockedIp->blocked_until->diffForHumans() }})
+                                            </p>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <p class="text-sm">
+                                            {{ $blockedIp->last_failed_at?->format('Y-m-d H:i') ?? '-' }}</p>
+                                    </td>
+                                    <td>
+                                        <button
+                                            class="btn-icon success has-tooltip group"
+                                            type="button"
+                                            wire:click="unblockIp({{ $blockedIp->id }})"
+                                            wire:loading.attr="disabled"
+                                        >
+                                            <span class="ph ph-lock-open"></span>
+                                            <span
+                                                class="tooltip">{{ __('synauth::blocked_logins.actions.unblock') }}</span>
+                                        </button>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td
+                                        class="py-8 text-center text-gray-500 dark:text-gray-400"
+                                        colspan="5"
+                                    >
+                                        {{ __('synauth::blocked_logins.no_blocked_ips') }}
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Filter Drawer -->

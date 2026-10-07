@@ -95,6 +95,8 @@ return [
             'api_user.created' => 'Pengguna API Dibuat',
             'api_user.updated' => 'Pengguna API Diperbarui',
             'api_user.deleted' => 'Pengguna API Dihapus',
+            'ip.blocked' => 'IP Diblokir',
+            'ip.unblocked' => 'Blokir IP Dibuka',
         ],
         'modules' => [
             'auth' => 'Autentikasi',
@@ -107,6 +109,7 @@ return [
             'auth.profile' => 'Profil',
             'authentication' => 'Autentikasi',
             'otp_protection' => 'Proteksi OTP',
+            'blocked_logins' => 'Login Diblokir',
         ],
     ],
 

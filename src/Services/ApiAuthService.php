@@ -29,6 +29,10 @@ class ApiAuthService
      */
     public function login(string $credential, string $password, array $deviceInfo): array
     {
+        if ($blocked = $this->authService->ipBlockedResponse($credential)) {
+            return $blocked;
+        }
+
         // Find user by credential (email or username)
         $user = $this->findUserByCredential($credential);
 
@@ -161,6 +165,10 @@ class ApiAuthService
                 'message' => __('auth::auth.messages.2fa_session_expired'),
                 'error' => '2fa_code_expired',
             ];
+        }
+
+        if ($blocked = $this->authService->ipBlockedResponse($session->user->email, $session->user_id)) {
+            return $blocked;
         }
 
         // Verify OTP code (timing-safe comparison)

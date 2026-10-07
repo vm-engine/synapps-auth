@@ -173,6 +173,7 @@ return [
         'account_banned_reason' => 'Your account has been banned. Reason: :reason. Please contact support for assistance.',
         'account_blocked' => 'Your account has been temporarily blocked due to too many failed login attempts. Please try again later.',
         'account_blocked_short' => 'Your account has been temporarily blocked.',
+        'ip_blocked' => 'Too many failed login attempts from your network. Please try again later.',
         'account_inactive' => 'Your account is currently inactive. Please contact support for assistance.',
         'account_no_longer_active' => 'Your account is no longer active.',
         'password_change_required' => 'You must log in via the web and set a new password before using the API.',

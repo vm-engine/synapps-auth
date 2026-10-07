@@ -63,6 +63,14 @@ return [
     'no_blocked_users' => 'No Blocked or Failed Login Users',
     'no_blocked_users_description' => 'All users are in good standing. No blocked accounts or failed login attempts.',
 
+    // Blocked IP Addresses
+    'ips' => [
+        'title' => 'Blocked IP Addresses',
+        'subtitle' => 'IP addresses temporarily blocked after too many failed logins across any accounts',
+        'ip_address' => 'IP Address',
+    ],
+    'no_blocked_ips' => 'No IP addresses are currently blocked.',
+
     // Messages
     'messages' => [
         'dev_only' => 'Access denied. This feature is available to developers only.',
@@ -71,5 +79,7 @@ return [
         'no_failed_attempts' => 'This user has no failed login attempts.',
         'user_unblocked' => 'User :name has been unblocked successfully.',
         'attempts_reset' => 'Failed login attempts for :name have been reset successfully.',
+        'ip_unblocked' => 'IP :ip has been unblocked successfully.',
+        'ip_not_blocked' => 'This IP address is not currently blocked.',
     ],
 ];

@@ -272,6 +272,27 @@ class SynAuthConfig extends Command
             validate: fn ($value) => is_numeric($value) && $value > 0 ? null : 'Must be a positive number',
         );
 
+        $config['security']['ip_block_enabled'] = confirm(
+            label: 'Enable IP blocking after repeated failed logins?',
+            default: $config['security']['ip_block_enabled'] ?? true,
+            hint: 'Blocks an IP that fails too often across any accounts'
+        );
+
+        if ($config['security']['ip_block_enabled']) {
+            $config['security']['max_ip_login_attempts'] = (int) text(
+                label: 'Max failed logins per IP before blocking',
+                default: (string) ($config['security']['max_ip_login_attempts'] ?? 20),
+                validate: fn ($value) => is_numeric($value) && $value > 0 ? null : 'Must be a positive number',
+                hint: 'Keep higher than the per-user limit — offices often share one IP',
+            );
+
+            $config['security']['ip_block_duration_minutes'] = (int) text(
+                label: 'IP block duration in minutes',
+                default: (string) ($config['security']['ip_block_duration_minutes'] ?? 30),
+                validate: fn ($value) => is_numeric($value) && $value > 0 ? null : 'Must be a positive number',
+            );
+        }
+
         $config['security']['require_2fa_for_dev'] = confirm(
             label: 'Require 2FA for dev role users?',
             default: $config['security']['require_2fa_for_dev'] ?? true,
@@ -481,6 +502,9 @@ class SynAuthConfig extends Command
             'security' => [
                 'max_login_attempts' => 5,
                 'block_duration_minutes' => 30,
+                'ip_block_enabled' => true,
+                'max_ip_login_attempts' => 20,
+                'ip_block_duration_minutes' => 30,
                 'require_2fa_for_dev' => true,
                 'otp_expiry_minutes' => 10,
             ],

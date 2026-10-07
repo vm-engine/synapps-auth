@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [3.0.1] - Unreleased
 
+### Added
+- **IP blocking after repeated failed logins.** An IP is blocked after `security.max_ip_login_attempts` (default 20) failed logins across any accounts, within a window of `security.ip_block_duration_minutes` (default 30), which is also how long the block lasts. It covers web login, API login and both 2FA paths, and is toggled by `security.ip_block_enabled` (default on). Correct-password failures (`password_change_required`, `account_inactive`) don't count. New prompts in `synauth:install` / `synauth:config`.
+- New `blocked_ips` table — **run `php artisan migrate`**.
+- New `ip_blocked` login failure reason; API login answers `403` with `error: ip_blocked`.
+- Blocked Logins page shows a **Blocked IP Addresses** panel with an Unblock action (`ip.unblocked` activity).
+- Behind a proxy/load balancer, configure TrustProxies so `request()->ip()` is the real client IP.
+
 ### Fixed
 - The OTP verify modal (`<livewire:synauth-otp-verify-action />`) threw a CSP Alpine parser error (`$nextTick(() => $el.focus())` in `x-effect`) on every page that embeds it; the code field now uses `autofocus`, focused by `<x-synapse-modal>` (requires vm-engine/synapse 3.2.1 for the autofocus — without it the field is simply not auto-focused).
 - Extension fields (`SynAuthExtension::registerField()`) could not be edited on the Livewire 4 user form: values lived in a protected array (dropped between requests, unbindable), extension rules validated a property that does not exist, and `UserService` never saved them. `extensionData` is now public — **form hooks bind `wire:model="extensionData.<field>"`** — extension rules/messages are re-keyed to `extensionData.<field>` (UserForm, Register, EditProfile), an emptied field is stored as `null`, and `UserService::create()/update()` persist registered fields.

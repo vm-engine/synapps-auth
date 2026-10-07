@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Livewire\Backend\BlockedLoginsList;
+use VmEngine\SynAuth\Models\BlockedIp;
 use VmEngine\SynAuth\Models\User;
 
 uses(RefreshDatabase::class);
@@ -48,4 +49,31 @@ it('still applies the blocked_until special-case ordering after validation', fun
     $ids = $component->users->pluck('id')->all();
 
     expect($ids)->toContain($blockedUser->id);
+});
+
+it('lists only currently blocked ips', function () {
+    $this->actingAs(User::factory()->create());
+
+    BlockedIp::create(['ip_address' => '10.0.0.1', 'failed_attempts' => 20, 'last_failed_at' => now(), 'blocked_until' => now()->addMinutes(10)]);
+    BlockedIp::create(['ip_address' => '10.0.0.2', 'failed_attempts' => 20, 'last_failed_at' => now()->subHour(), 'blocked_until' => now()->subMinutes(5)]);
+    BlockedIp::create(['ip_address' => '10.0.0.3', 'failed_attempts' => 2, 'last_failed_at' => now()]);
+
+    $ips = Livewire::test(BlockedLoginsList::class)->instance()->blockedIps->pluck('ip_address')->all();
+
+    expect($ips)->toBe(['10.0.0.1']);
+});
+
+it('unblocks an ip and logs the activity', function () {
+    $admin = User::factory()->create();
+    $this->actingAs($admin);
+
+    $blocked = BlockedIp::create(['ip_address' => '10.0.0.1', 'failed_attempts' => 20, 'last_failed_at' => now(), 'blocked_until' => now()->addMinutes(10)]);
+
+    Livewire::test(BlockedLoginsList::class)
+        ->call('unblockIp', $blocked->id)
+        ->assertDispatched('notify')
+        ->assertSee(__('synauth::blocked_logins.no_blocked_ips'));
+
+    expect(BlockedIp::count())->toBe(0)
+        ->and($admin->activities()->where('action', 'ip.unblocked')->exists())->toBeTrue();
 });

@@ -268,6 +268,30 @@ class SynAuthInstall extends Command
             validate: fn ($value) => is_numeric($value) && $value > 0 ? null : 'Must be a positive number',
         );
 
+        $ipBlockEnabled = confirm(
+            label: 'Enable IP blocking after repeated failed logins?',
+            default: true,
+            hint: 'Blocks an IP that fails too often across any accounts'
+        );
+
+        $maxIpAttempts = 20;
+        $ipBlockDuration = 30;
+
+        if ($ipBlockEnabled) {
+            $maxIpAttempts = (int) text(
+                label: 'Max failed logins per IP before blocking',
+                default: '20',
+                validate: fn ($value) => is_numeric($value) && $value > 0 ? null : 'Must be a positive number',
+                hint: 'Keep higher than the per-user limit — offices often share one IP',
+            );
+
+            $ipBlockDuration = (int) text(
+                label: 'IP block duration in minutes',
+                default: '30',
+                validate: fn ($value) => is_numeric($value) && $value > 0 ? null : 'Must be a positive number',
+            );
+        }
+
         $devOtp = confirm(
             label: 'Require OTP for dev role users?',
             default: true,
@@ -514,6 +538,9 @@ class SynAuthInstall extends Command
             'security' => [
                 'max_login_attempts' => $loginAttempts,
                 'block_duration_minutes' => $blockDuration,
+                'ip_block_enabled' => $ipBlockEnabled,
+                'max_ip_login_attempts' => $maxIpAttempts,
+                'ip_block_duration_minutes' => $ipBlockDuration,
                 'require_2fa_for_dev' => $devOtp,
             ],
             'login_failure_reason_enum' => $loginFailureReasonEnum,

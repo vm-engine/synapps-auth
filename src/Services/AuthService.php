@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Support\Traits\Macroable;
+use VmEngine\SynAuth\Models\BlockedIp;
 use VmEngine\SynAuth\Models\LoginAttempt;
 use VmEngine\SynAuth\Models\PasswordResetToken;
 use VmEngine\SynAuth\Models\Role;
@@ -21,12 +22,24 @@ class AuthService
     use Macroable;
 
     /**
+     * Failure reasons that never count toward the IP block: the password was correct,
+     * or the attempt was already rejected by the IP block itself.
+     *
+     * @var list<string>
+     */
+    protected const IP_BLOCK_IGNORED_REASONS = ['ip_blocked', 'password_change_required', 'account_inactive'];
+
+    /**
      * Attempt to authenticate a user.
      *
      * @return array<string, mixed>
      */
     public function login(string $credential, string $password, bool $remember = false): array
     {
+        if ($blocked = $this->ipBlockedResponse($credential)) {
+            return $blocked;
+        }
+
         $user = $this->findUserByCredential($credential);
 
         // Check if user exists
@@ -229,6 +242,10 @@ class AuthService
                 'message' => __('auth::auth.messages.user_not_found'),
                 'error' => 'user_not_found',
             ];
+        }
+
+        if ($blocked = $this->ipBlockedResponse($user->email, $user->id)) {
+            return $blocked;
         }
 
         // Re-check account status — an admin may have banned/blocked/deactivated the user
@@ -785,6 +802,39 @@ class AuthService
             'failure_reason' => $reason,
             'attempted_at' => now(),
         ]);
+
+        $triggeredIpBlock = ! in_array($reason, self::IP_BLOCK_IGNORED_REASONS, true)
+            && BlockedIp::registerFailure(request()->ip());
+
+        // user_activities.user_id is required, so a block triggered by an unknown credential is only visible in Blocked Logins
+        if ($triggeredIpBlock && $userId !== null) {
+            $this->logActivity($userId, 'ip.blocked', 'IP '.request()->ip().' blocked after too many failed login attempts');
+        }
+    }
+
+    /**
+     * Failure response when the current request IP is blocked, otherwise null.
+     *
+     * Records the rejected attempt (reason ip_blocked) without extending the block.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function ipBlockedResponse(string $credential, ?int $userId = null): ?array
+    {
+        $block = BlockedIp::activeFor(request()->ip());
+
+        if ($block === null) {
+            return null;
+        }
+
+        $this->recordFailedAttempt($credential, 'ip_blocked', $userId);
+
+        return [
+            'success' => false,
+            'message' => __('auth::auth.messages.ip_blocked'),
+            'error' => 'ip_blocked',
+            'blocked_until' => $block->blocked_until,
+        ];
     }
 
     /**

@@ -16,6 +16,7 @@ enum LoginFailureReason: string implements LoginFailureReasonEnum
     case Invalid2faCode = 'invalid_2fa_code';
     case AccountBlockedAfterMaxAttempts = 'account_blocked_after_max_attempts';
     case PasswordChangeRequired = 'password_change_required';
+    case IpBlocked = 'ip_blocked';
 
     public function label(): string
     {
@@ -27,7 +28,7 @@ enum LoginFailureReason: string implements LoginFailureReasonEnum
         return match ($this) {
             self::UserNotFound, self::AccountInactive => 'gray',
             self::InvalidPassword, self::Invalid2faCode, self::PasswordChangeRequired => 'yellow',
-            self::AccountBanned, self::AccountBlocked, self::AccountBlockedAfterMaxAttempts => 'red',
+            self::AccountBanned, self::AccountBlocked, self::AccountBlockedAfterMaxAttempts, self::IpBlocked => 'red',
         };
     }
 }

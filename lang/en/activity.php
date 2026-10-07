@@ -95,6 +95,8 @@ return [
             'api_user.created' => 'API User Created',
             'api_user.updated' => 'API User Updated',
             'api_user.deleted' => 'API User Deleted',
+            'ip.blocked' => 'IP Blocked',
+            'ip.unblocked' => 'IP Unblocked',
         ],
         'modules' => [
             'auth' => 'Authentication',
@@ -107,6 +109,7 @@ return [
             'auth.profile' => 'Profile',
             'authentication' => 'Authentication',
             'otp_protection' => 'OTP Protection',
+            'blocked_logins' => 'Blocked Logins',
         ],
     ],
 

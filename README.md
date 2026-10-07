@@ -348,6 +348,9 @@ The installation command automatically creates `synapps/config/auth.json` with y
     "security": {
         "max_login_attempts": 5,
         "block_duration_minutes": 30,
+        "ip_block_enabled": true,
+        "max_ip_login_attempts": 20,
+        "ip_block_duration_minutes": 30,
         "require_2fa_for_dev": true,
         "otp_expiry_minutes": 10
     },
@@ -386,6 +389,12 @@ $blockDuration = config('synapps.auth.security.block_duration_minutes');
 // Check if default auth is overridden
 $useDefaultAuth = config('synapps.auth.override_default_auth');
 ```
+
+### IP Blocking
+
+Besides the per-user block, an IP address is blocked for `ip_block_duration_minutes` after `max_ip_login_attempts` failed logins **across any accounts** (web, API and 2FA), so an attacker can't just move on to another username. Failures where the password was correct (`password_change_required`, `account_inactive`) don't count. The counter restarts when the last failure is older than the block duration, so occasional typos from a shared office IP never add up. Rejected attempts are logged with the `ip_blocked` failure reason (API login returns `403`, `error: ip_blocked`). Admins can see and unblock IPs on the **Blocked Logins** page. Configure it with `synauth:install` / `synauth:config`.
+
+Behind a proxy or load balancer, configure Laravel's TrustProxies, otherwise every request has the proxy's IP and one bad actor blocks everybody.
 
 ### Editing Configuration
 

@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Livewire\Backend;
 
 use Exception;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
@@ -16,6 +17,7 @@ use Livewire\WithPagination;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
 use VmEngine\Synapse\Traits\RemembersQueryParams;
 use VmEngine\Synapse\Traits\WithSortablePagination;
+use VmEngine\SynAuth\Models\BlockedIp;
 use VmEngine\SynAuth\Models\User;
 
 class BlockedLoginsList extends Component
@@ -214,6 +216,55 @@ class BlockedLoginsList extends Component
         }
 
         return $query->paginate($this->perPage)->onEachSide(1);
+    }
+
+    /**
+     * IPs currently blocked for repeated failed logins.
+     *
+     * @return Collection<int, BlockedIp>
+     */
+    #[Computed()]
+    public function blockedIps(): Collection
+    {
+        return BlockedIp::query()
+            ->where('blocked_until', '>', now())
+            ->orderByDesc('blocked_until')
+            ->get();
+    }
+
+    public function unblockIp(int $blockedIpId): void
+    {
+        $blockedIp = BlockedIp::find($blockedIpId);
+
+        if ($blockedIp === null) {
+            $this->dispatch('notify', [
+                'variant' => 'warning',
+                'title' => 'Warning',
+                'message' => __('synauth::blocked_logins.messages.ip_not_blocked'),
+            ]);
+
+            return;
+        }
+
+        $blockedIp->delete();
+        unset($this->blockedIps);
+
+        $this->dispatch('notify', [
+            'variant' => 'success',
+            'title' => 'Success',
+            'message' => __('synauth::blocked_logins.messages.ip_unblocked', ['ip' => $blockedIp->ip_address]),
+        ]);
+
+        /** @var User $currentUser */
+        $currentUser = Auth::user();
+        $currentUser->activities()->create([
+            'action' => 'ip.unblocked',
+            'module' => 'auth',
+            'feature' => 'blocked_logins',
+            'description' => "Manually unblocked IP: {$blockedIp->ip_address}",
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+        ]);
     }
 
     public function render(): View
