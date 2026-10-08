@@ -15,7 +15,7 @@ use VmEngine\SynAuth\Database\Factories\UserActivityFactory;
 
 /**
  * @property int $id
- * @property int $user_id
+ * @property int|null $user_id
  * @property int|null $impersonator_id
  * @property string $action
  * @property string|null $module

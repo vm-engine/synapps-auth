@@ -91,3 +91,13 @@ test('module and feature fall back to auth/authentication when unset', function 
 test('log() throws when action was never set', function () {
     (new ActivityLogBuilder)->module('user')->feature('profile')->log();
 })->throws(RuntimeException::class, 'ActivityLogBuilder: action() must be set before log().');
+
+test('log() writes a system entry with a null user when nobody is logged in', function () {
+    (new ActivityLogBuilder)->module('system')->feature('cli')->action('sync')->log();
+
+    $activity = UserActivity::where('action', 'sync')->first();
+
+    expect($activity)->not->toBeNull();
+    expect($activity->user_id)->toBeNull();
+    expect($activity->description)->toBe('System performed sync on system.cli');
+});
