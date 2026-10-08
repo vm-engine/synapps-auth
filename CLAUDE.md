@@ -610,7 +610,7 @@ Backend URL prefix is configurable in `synapps/config/auth.json`:
   - `lang/en/users.php` - Translations
 
 ### 7. Administrative Tools
-- **Blocked Logins Management** (ACL-gated via `auth.blocked_logins`, since v2.3.11 — previously dev-only)
+- **Blocked Logins Management** (ACL-gated: `auth.blocked_logins.read` opens the page, `auth.blocked_logins.update` is required for unblock/reset actions — enforced in `BlockedLoginsList::authorizeUpdate()`, buttons hidden via `@canAccess`)
   - List all users temporarily blocked from failed login attempts
   - View block details: reason, duration, expires at
   - Filter by search (name, email, IP address)

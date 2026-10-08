@@ -207,6 +207,7 @@
                                     </td>
                                     <td>
                                         <div class="flex gap-1 text-center">
+                                            @canAccess('auth.blocked_logins.update')
                                             @if ($user->isBlocked())
                                                 <button
                                                     class="btn-icon success has-tooltip group"
@@ -230,6 +231,7 @@
                                                         class="tooltip">{{ __('synauth::blocked_logins.actions.reset_attempts') }}</span>
                                                 </button>
                                             @endif
+                                            @endCanAccess
                                         </div>
                                     </td>
                                 </tr>
@@ -326,6 +328,7 @@
                                             {{ $blockedIp->last_failed_at?->format('Y-m-d H:i') ?? '-' }}</p>
                                     </td>
                                     <td>
+                                        @canAccess('auth.blocked_logins.update')
                                         <button
                                             class="btn-icon success has-tooltip group"
                                             type="button"
@@ -336,6 +339,7 @@
                                             <span
                                                 class="tooltip">{{ __('synauth::blocked_logins.actions.unblock') }}</span>
                                         </button>
+                                        @endCanAccess
                                     </td>
                                 </tr>
                             @empty

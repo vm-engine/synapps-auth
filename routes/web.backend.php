@@ -73,10 +73,10 @@ Route::group([], function () {
         ->name('login_attempts.index')
         ->middleware('can-access:auth.login_attempts.read');
 
-    // Blocked Logins Management (Dev only)
+    // Blocked Logins Management
     Route::livewire('/blocked-logins', BlockedLoginsList::class)
         ->name('blocked_logins.index')
-        ->middleware('can-access:auth.activity_log.read');
+        ->middleware('can-access:auth.blocked_logins.read');
 
     // Settings
     Route::livewire('/settings', Settings::class)->name('settings.index')

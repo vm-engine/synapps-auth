@@ -53,6 +53,10 @@ In practice (see below), some MINOR/PATCH releases have shipped changes that are
 
 ## Breaking Changes By Version
 
+### v3.1.2 — Blocked Logins page uses its own permission
+
+The Blocked Logins page (`backend.auth.blocked_logins.index`) was gated by `auth.activity_log.read` and its Unblock / Reset actions had no permission check. It now requires `auth.blocked_logins.read` to open, and `auth.blocked_logins.update` to unblock a user, reset failed attempts or unblock an IP (the buttons are hidden without it). The seeded `admin` role already has `auth.blocked_logins` (read + update) from `RolePermissionsTableSeeder`, and the dev role bypasses ACL, so neither is affected. **Custom roles that reached the page only through `auth.activity_log.read` lose access** — grant them `auth.blocked_logins` (read, plus update for the actions) after upgrading.
+
 ### Upgrading to v3.0.0
 
 **Synapse v3.0 dependency bump** — requires `vm-engine/synapse: ^3.0`. Upgrade Synapse first; see [packages/synapse/UPGRADE.md](../synapse/UPGRADE.md).

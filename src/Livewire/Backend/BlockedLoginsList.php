@@ -69,6 +69,8 @@ class BlockedLoginsList extends Component
 
     public function unblockUser(int $userId): void
     {
+        $this->authorizeUpdate();
+
         try {
             /** @var User $user */
             $user = User::findOrFail($userId);
@@ -119,6 +121,8 @@ class BlockedLoginsList extends Component
 
     public function resetFailedAttempts(int $userId): void
     {
+        $this->authorizeUpdate();
+
         try {
             /** @var User $user */
             $user = User::findOrFail($userId);
@@ -234,6 +238,8 @@ class BlockedLoginsList extends Component
 
     public function unblockIp(int $blockedIpId): void
     {
+        $this->authorizeUpdate();
+
         $blockedIp = BlockedIp::find($blockedIpId);
 
         if ($blockedIp === null) {
@@ -265,6 +271,15 @@ class BlockedLoginsList extends Component
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
         ]);
+    }
+
+    /**
+     * Unblock/reset actions change login security state, so they need the
+     * update action on top of the read permission the page route requires.
+     */
+    private function authorizeUpdate(): void
+    {
+        abort_unless(Auth::user()?->can('auth.blocked_logins.update'), 403);
     }
 
     public function render(): View

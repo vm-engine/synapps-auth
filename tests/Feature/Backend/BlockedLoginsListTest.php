@@ -4,12 +4,62 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Livewire\Backend\BlockedLoginsList;
 use VmEngine\SynAuth\Models\BlockedIp;
+use VmEngine\SynAuth\Models\Role;
+use VmEngine\SynAuth\Models\RolePermission;
 use VmEngine\SynAuth\Models\User;
 
 uses(RefreshDatabase::class);
+
+function blockedLoginsUser(string $permissionState = 'readUpdate'): User
+{
+    $role = Role::factory()
+        ->has(RolePermission::factory()->forModule('auth', 'blocked_logins')->{$permissionState}())
+        ->level(5)
+        ->create();
+
+    $user = User::factory()->create();
+    $user->roles()->attach($role);
+
+    return $user;
+}
+
+function blockedIpRow(): BlockedIp
+{
+    return BlockedIp::create(['ip_address' => '10.0.0.1', 'failed_attempts' => 20, 'last_failed_at' => now(), 'blocked_until' => now()->addMinutes(10)]);
+}
+
+it('gates the page route with the blocked_logins read permission', function () {
+    $middleware = Route::getRoutes()->getByName('backend.auth.blocked_logins.index')->gatherMiddleware();
+
+    expect($middleware)->toContain('can-access:auth.blocked_logins.read')
+        ->not->toContain('can-access:auth.activity_log.read');
+});
+
+it('forbids unblocking an ip without the blocked_logins update permission', function () {
+    $this->actingAs(blockedLoginsUser('readOnly'));
+    $blocked = blockedIpRow();
+
+    Livewire::test(BlockedLoginsList::class)
+        ->call('unblockIp', $blocked->id)
+        ->assertForbidden();
+
+    expect(BlockedIp::count())->toBe(1);
+});
+
+it('forbids unblocking a user or resetting attempts without the blocked_logins update permission', function () {
+    $this->actingAs(blockedLoginsUser('readOnly'));
+    $blockedUser = User::factory()->create(['blocked_until' => now()->addHour(), 'failed_login_attempts' => 5]);
+
+    Livewire::test(BlockedLoginsList::class)->call('unblockUser', $blockedUser->id)->assertForbidden();
+    Livewire::test(BlockedLoginsList::class)->call('resetFailedAttempts', $blockedUser->id)->assertForbidden();
+
+    expect($blockedUser->fresh()->failed_login_attempts)->toBe(5)
+        ->and($blockedUser->fresh()->isBlocked())->toBeTrue();
+});
 
 it('falls back to a safe sort field instead of using an unrecognized sortField value', function () {
     $user = User::factory()->create();
@@ -64,10 +114,10 @@ it('lists only currently blocked ips', function () {
 });
 
 it('unblocks an ip and logs the activity', function () {
-    $admin = User::factory()->create();
+    $admin = blockedLoginsUser();
     $this->actingAs($admin);
 
-    $blocked = BlockedIp::create(['ip_address' => '10.0.0.1', 'failed_attempts' => 20, 'last_failed_at' => now(), 'blocked_until' => now()->addMinutes(10)]);
+    $blocked = blockedIpRow();
 
     Livewire::test(BlockedLoginsList::class)
         ->call('unblockIp', $blocked->id)
@@ -76,4 +126,20 @@ it('unblocks an ip and logs the activity', function () {
 
     expect(BlockedIp::count())->toBe(0)
         ->and($admin->activities()->where('action', 'ip.unblocked')->exists())->toBeTrue();
+});
+
+it('hides the unblock and reset actions from read-only users', function () {
+    User::factory()->create(['blocked_until' => now()->addHour(), 'failed_login_attempts' => 5]);
+    User::factory()->create(['failed_login_attempts' => 2]);
+    blockedIpRow();
+
+    Livewire::actingAs(blockedLoginsUser('readOnly'))->test(BlockedLoginsList::class)
+        ->assertDontSeeHtml('wire:click="unblockUser(')
+        ->assertDontSeeHtml('wire:click="resetFailedAttempts(')
+        ->assertDontSeeHtml('wire:click="unblockIp(');
+
+    Livewire::actingAs(blockedLoginsUser())->test(BlockedLoginsList::class)
+        ->assertSeeHtml('wire:click="unblockUser(')
+        ->assertSeeHtml('wire:click="resetFailedAttempts(')
+        ->assertSeeHtml('wire:click="unblockIp(');
 });
