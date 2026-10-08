@@ -5,6 +5,11 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.2] - 2026-10-08
+
+### Fixed
+- **Blocked Logins permission.** The page was gated by `auth.activity_log.read` instead of its own ACL entry, and the Unblock / Reset attempts / Unblock IP actions had no permission check at all. The page now requires `auth.blocked_logins.read`; the actions require `auth.blocked_logins.update` (403 otherwise) and their buttons are hidden without it. The seeded `admin` role already has it; **custom roles that relied on `auth.activity_log.read` must be granted `auth.blocked_logins`** — see UPGRADE.md.
+
 ## [3.1.1] - 2026-10-08
 
 ### Fixed
