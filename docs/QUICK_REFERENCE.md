@@ -54,7 +54,7 @@ if (has_role('admin')) {
 
 // In Blade
 @hasRole('admin')
-    <a href="/admin">Admin Panel</a>
+    <a href="{{ route('backend.auth.users.index') }}">Admin Panel</a>
 @endHasRole
 ```
 
@@ -353,7 +353,7 @@ is_dev(); // bool
 
 {{-- Role check --}}
 @hasRole('admin')
-    <a href="/admin">Admin</a>
+    <a href="{{ route('backend.auth.users.index') }}">Admin</a>
 @endHasRole
 
 {{-- Dev check --}}
@@ -417,6 +417,7 @@ ApiToken::find($id)->forceFill(['signing_secret' => null])->save();
 
 ```php
 // Route-level: gate a whole route behind an OTP challenge page
+// Example host-app route: '/admin/...' is your own URL, unrelated to the auth backend prefix (routes.backend_prefix)
 Route::middleware(['auth', 'otp-protect:30,app'])
     ->get('/admin/billing', [BillingController::class, 'show']);
 
@@ -588,6 +589,7 @@ class PostController extends Controller
 ### Admin-Only Routes
 
 ```php
+// Example host-app route: '/admin/...' is your own URL, unrelated to the auth backend prefix (routes.backend_prefix)
 Route::middleware(['auth'])->group(function () {
     Route::get('/admin', function () {
         if (!has_role('admin') && !is_dev()) {

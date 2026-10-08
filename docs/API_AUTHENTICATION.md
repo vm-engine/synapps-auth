@@ -494,7 +494,7 @@ Every `POST /api/v1/auth/login` request **must** include the `X-App-Token` heade
 a valid client token. Without it the endpoint returns `401 client_token_required`.
 
 Client tokens are issued per API User account from the admin panel
-(`/admin/api-users/{id}/edit` → **Client Tokens** section).
+(`{backend_prefix}/auth/api-users/{userId}/edit`, default `/apps/auth/api-users/{userId}/edit` → **Client Tokens** section).
 They act as an application-level credential that identifies the calling server.
 
 IP validation for this header uses the owning API User's **permanent token** `allowed_ips`

@@ -16,16 +16,17 @@ Before installing the Synapse Authentication Module, ensure you have:
 
 ### System Requirements
 
-- **PHP**: 8.2 or higher
-- **Laravel**: 12.x
+- **PHP**: 8.5 or higher
+- **Laravel**: 13.x
 - **Database**: MySQL 5.7+, PostgreSQL 10+, or SQLite 3.8+
 - **Composer**: 2.x
 
 ### Required Packages
 
-- `laravel/framework`: ^12.0
+- `laravel/framework`: ^13.0
 - `livewire/livewire`: ^4.0 (transitive via `vm-engine/synapse`)
-- `vm-engine/synapse`: ^2.4.5
+- `laravel/sanctum`: ^4.0
+- `vm-engine/synapse`: ^3.0
 
 ### Recommended Packages
 
@@ -65,7 +66,7 @@ The package will be installed to `vendor/vm-engine/synapps-auth`.
 Pin to a stable tagged version instead (recommended for production):
 
 ```bash
-composer require vm-engine/synapps-auth:^2.3
+composer require vm-engine/synapps-auth:^3.1
 ```
 
 ## Configuration
@@ -175,34 +176,50 @@ SESSION_LIFETIME=120
 
 ### Step 3: Configuration File
 
-The installation command automatically creates `synapps/config/auth.json` with your settings:
+The installation command automatically creates `synapps/config/auth.json` with your settings (re-run the wizard any time with `php artisan synauth:config`). Abridged:
 
 ```json
 {
     "override_default_auth": true,
+    "login_credential": "email",
     "features": {
         "registration": true,
-        "email_verification": true,
+        "email_verification": false,
         "two_factor": true,
+        "email_otp": true,
+        "totp": true,
         "remember_me": true,
         "password_reset": true
     },
     "security": {
         "max_login_attempts": 5,
         "block_duration_minutes": 30,
+        "ip_block_enabled": true,
+        "max_ip_login_attempts": 20,
+        "ip_block_duration_minutes": 30,
         "require_2fa_for_dev": true,
         "otp_expiry_minutes": 10
+    },
+    "password": {
+        "expiry": { "enabled": false, "days": 90 }
     },
     "session": {
         "lifetime": 120,
         "expire_on_close": false
     },
     "routes": {
-        "prefix": "",
+        "override_prefix": "",
+        "backend_prefix": "/apps",
+        "backend_name_prefix": "backend",
+        "after_login": "home.dashboard",
+        "after_login_frontend": "home.landing",
+        "after_logout": "home.landing",
         "middleware": ["web"]
     }
 }
 ```
+
+Unset keys fall back to the package defaults in `config/synapps-auth.php` (`two_factor.*`, `otp_protection.*`, `api.*`, …).
 
 **Configuration is accessed via:** `config('synapps.auth.{key}')`
 
@@ -256,7 +273,7 @@ This creates the following tables:
 If you plan to customize frontend assets:
 
 ```bash
-php artisan synapse:patch-resources
+php artisan synapps:patch
 ```
 
 ## Post-Installation

@@ -24,11 +24,11 @@ This applies to ALL repositories in this project (main repo, packages, synapps, 
 
 ## Project Overview
 
-This is the **synapps-auth** package - a comprehensive Laravel 12 authentication module built for the Synapse modular architecture. It provides authentication, authorization, two-factor authentication (2FA), access control lists (ACL), and role-based permission management.
+This is the **synapps-auth** package - a comprehensive Laravel 13 authentication module built for the Synapse modular architecture. It provides authentication, authorization, two-factor authentication (2FA), access control lists (ACL), and role-based permission management.
 
 **Package Name:** `vm-engine/synapps-auth`
 **Type:** Laravel Package for Synapse modular system
-**Requirements:** PHP 8.2+, Laravel 12.x, `laravel/sanctum` ^4.0, `vm-engine/synapse` ^3.0 (Livewire comes transitively via synapse, currently ^4.0)
+**Requirements:** PHP 8.5+, Laravel 13.x, `laravel/sanctum` ^4.0, `vm-engine/synapse` ^3.0 (Livewire comes transitively via synapse, currently ^4.0)
 
 > The 3.0.0 views use synapse 3.0-only pieces (`<x-synapse-adv-select>`, `<x-synapse-per-page-selector>`, the CSP-safe Alpine build, Phosphor icons). (The old ^2.4.5 floor came from the reCAPTCHA widget's `csp_nonce()` use, see v2.3.16.)
 
@@ -338,39 +338,58 @@ Roles have numeric levels (0-10+):
 
 **File:** `synapps/config/auth.json`
 
-Created by installer command, merged into `config('synapps.auth')`:
+Created by `synauth:install` (re-run interactively with `synauth:config`), merged over the package defaults in `config/synapps-auth.php` into `config('synapps.auth')`. Abridged default:
 
 ```json
 {
     "override_default_auth": true,
+    "login_credential": "email",
     "features": {
         "registration": true,
         "email_verification": false,
-        "auto_login_after_registration": true,
         "two_factor": true,
+        "email_otp": true,
+        "totp": true,
         "remember_me": true,
         "password_reset": true
+    },
+    "two_factor": {
+        "email_otp": { "enabled": true },
+        "totp": { "enabled": true, "issuer": "My App", "window": 1, "backup_codes_count": 8, "backup_code_length": 8 },
+        "session_refresh": { "enabled": false, "challenge_layout": "app", "dev": { "enabled": true, "interval_hours": 24 }, "users": { "enabled": true, "interval_hours": 24 } },
+        "api": { "enabled": true, "require_for_dev": true }
     },
     "security": {
         "max_login_attempts": 5,
         "block_duration_minutes": 30,
+        "ip_block_enabled": true,
+        "max_ip_login_attempts": 20,
+        "ip_block_duration_minutes": 30,
         "require_2fa_for_dev": true,
         "otp_expiry_minutes": 10
     },
-    "two_factor": {
-        "api": {
-            "enabled": true,
-            "require_for_dev": true
-        }
+    "password": {
+        "check_fields": ["name", "email", "username"],
+        "expiry": { "enabled": false, "days": 90 }
     },
     "session": {
         "lifetime": 120,
         "expire_on_close": false
     },
     "routes": {
-        "prefix": "",
-        "backend_prefix": "admin",
+        "override_prefix": "",
+        "backend_prefix": "/apps",
+        "backend_name_prefix": "backend",
+        "after_login": "home.dashboard",
+        "after_login_frontend": "home.landing",
+        "after_logout": "home.landing",
         "middleware": ["web"]
+    },
+    "otp_protection": {
+        "default_remember_minutes": 15,
+        "token_ttl": 120,
+        "email_fallback": true,
+        "challenge_layout": "guest"
     }
 }
 ```
@@ -399,8 +418,8 @@ Backend routes are for authenticated admin/backend functionality.
 
 **Features:**
 - **Auto-auth middleware**: All routes automatically have `auth` middleware applied
-- **Backend prefix**: URLs prefixed with `config('synapps.auth.routes.backend_prefix')` (default: `admin`)
-- **Name prefix**: Route names automatically prefixed with `backend.`
+- **Backend prefix**: URLs prefixed with `config('synapps.auth.routes.backend_prefix')` (default: `/apps`, set by `synauth:install` / `synauth:config`)
+- **Name prefix**: Route names prefixed with `{backend_name_prefix}.{module id}.` (default `backend.`)
 - **Module prefix**: Still respects module's `url_prefix` from `module.json`
 
 **Example:**
@@ -411,9 +430,9 @@ Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
 ```
 
 **Result:**
-- URL: `/admin/users` (if module prefix is empty, or `/admin/{module-prefix}/users`)
-- Route name: `backend.users.index`
-- Middleware: Automatically includes `auth` middleware
+- URL: `{backend_prefix}/{module-prefix}/users` — e.g. `/apps/blog/users` with the default prefix (`/apps/users` if the module prefix is empty)
+- Route name: `backend.{module-id}.users.index`
+- Middleware: `web`, `auth`, `2fa-refresh`, `backend-access`
 
 #### 2. Override Routes (`routes/web.override.php`)
 
@@ -465,14 +484,14 @@ Route::get('/posts', [PostController::class, 'index'])->name('posts.index');
 
 The auth module uses all three routing files:
 
-**`routes/web.backend.php`** - Admin/backend routes:
-- User management (`/admin/users`)
-- Role management (`/admin/roles`)
-- Permission management (`/admin/permissions`)
-- API user management (`/admin/api-users`)
-- Activity logs (`/admin/activity`)
-- Blocked logins (`/admin/blocked-logins`)
-- Auth configuration (`/admin/auth/config`)
+**`routes/web.backend.php`** - Admin/backend routes, served under `{backend_prefix}/auth/` (shown with the default `/apps` prefix; names are `backend.auth.*`):
+- User management (`/apps/auth/users`, `/apps/auth/users/{userId}/permissions`)
+- Role management (`/apps/auth/roles`, `/apps/auth/roles/{role}/permissions`)
+- API user management (`/apps/auth/api-users`)
+- Activity log (`/apps/auth/activity-log`)
+- Login attempts (`/apps/auth/login-attempts`)
+- Blocked logins (`/apps/auth/blocked-logins`)
+- Settings (`/apps/auth/settings`)
 
 **`routes/web.override.php`** - Public authentication routes (no URL prefix):
 - Login page (`/login` → `auth.login`)
@@ -492,8 +511,9 @@ Backend URL prefix is configurable in `synapps/config/auth.json`:
 ```json
 {
     "routes": {
-        "prefix": "",
-        "backend_prefix": "admin",  // Change to "dashboard", "cp", etc.
+        "override_prefix": "",
+        "backend_prefix": "/apps",        // e.g. "/admin", "/dashboard", "/cp"
+        "backend_name_prefix": "backend",
         "middleware": ["web"]
     }
 }
@@ -597,7 +617,7 @@ Backend URL prefix is configurable in `synapps/config/auth.json`:
   - Unblock users manually
   - View user details (roles, email verification, 2FA status)
   - Activity logging for unblock actions
-  - Route: `/admin/blocked-logins`
+  - Route: `{backend_prefix}/auth/blocked-logins` (`backend.auth.blocked_logins.index`)
   - Implementation:
     - `src/Livewire/Backend/BlockedLoginsList.php`
     - `resources/views/livewire/backend/blocked-logins-list.blade.php`
@@ -607,11 +627,18 @@ Backend URL prefix is configurable in `synapps/config/auth.json`:
   - Search across descriptions
   - Pagination and sorting
   - User-friendly activity descriptions
-  - Route: `/admin/activity-log`
+  - Route: `{backend_prefix}/auth/activity-log` (`backend.auth.activity_log.index`)
   - Implementation:
     - `src/Livewire/Backend/ActivityLogViewer.php`
     - `resources/views/livewire/backend/activity-log-viewer.blade.php`
-- **Auth configuration interface** (planned for future)
+- **Auth Settings** (reCAPTCHA configuration)
+  - Enable/disable reCAPTCHA, choose `v2` / `v3`, site key, secret key, v3 score threshold, and which pages are protected (`login`, `register`)
+  - Stored in DbConfig (`auth.recaptcha.*`, secret key encrypted; never loaded back into the form) via `RecaptchaService`
+  - All other auth options live in `synapps/config/auth.json` and are changed with `synauth:config`, not this page
+  - Route: `{backend_prefix}/auth/settings` (`backend.auth.settings.index`), gated by `can-access:auth.settings.update`
+  - Implementation:
+    - `src/Livewire/Backend/Settings.php`
+    - `src/Services/RecaptchaService.php`
 - **Role Management** with permissions editor
   - Create, edit, delete roles
   - Manage role hierarchy (level-based)
@@ -625,7 +652,7 @@ Backend URL prefix is configurable in `synapps/config/auth.json`:
   - No login flow required - tokens used directly via `Authorization: Bearer {token}`
   - API users created with random password, auto-verified email, 2FA disabled
   - Separate admin interface from regular users
-  - **Routes:** `/admin/api-users`, `/admin/api-users/create`, `/admin/api-users/{userId}/edit`
+  - **Routes:** `{backend_prefix}/auth/api-users`, `.../api-users/create`, `.../api-users/{userId}/edit` (`backend.auth.api_users.*`)
   - **ACL:** `auth.api_users` with full CRUD
   - **Implementation files:**
     - `src/Livewire/Backend/ApiUserList.php` - List with filters
@@ -839,6 +866,7 @@ Route::middleware(['can-access:blog.posts.update|blog.posts.delete'])
     ->get('/posts/{id}/edit', [PostController::class, 'edit']);
 
 // Check role
+// Example host-app route: '/admin/...' is your own URL, unrelated to the auth backend prefix (routes.backend_prefix)
 Route::middleware(['has-role:admin'])
     ->get('/admin/settings', [SettingsController::class, 'index']);
 

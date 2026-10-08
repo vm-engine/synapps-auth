@@ -158,32 +158,34 @@ Backend routes are for authenticated admin/backend functionality.
 **Characteristics:**
 
 -   **Auto-auth middleware**: All routes automatically have `auth` middleware applied
--   **Backend prefix**: URLs prefixed with `config('synapps.auth.routes.backend_prefix')` (default: `admin`)
--   **Name prefix**: Route names automatically prefixed with `backend.`
+-   **Backend prefix**: URLs prefixed with `config('synapps.auth.routes.backend_prefix')` (default: `/apps`, set by `synauth:install` / `synauth:config`)
+-   **Name prefix**: Route names prefixed with `{backend_name_prefix}.{module id}.` (default `backend.`)
 
 **Example routes:**
 
 ```php
 // routes/web.backend.php
 Route::get('/users', [UserController::class, 'index'])->name('users.index');
-// → URL: /admin/users
-// → Name: backend.users.index
-// → Middleware: auth
+// → URL: /apps/{module-prefix}/users (default backend prefix)
+// → Name: backend.{module-id}.users.index
+// → Middleware: web, auth, 2fa-refresh, backend-access
 
 Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
-// → URL: /admin/roles
-// → Name: backend.roles.index
+// → URL: /apps/{module-prefix}/roles
+// → Name: backend.{module-id}.roles.index
 ```
 
 **Admin routes in auth module:**
 
--   `/admin/users` - User management
--   `/admin/roles` - Role management
--   `/admin/permissions` - Permission management
--   `/admin/api-users` - API user management
--   `/admin/activity` - Activity logs
--   `/admin/blocked-logins` - Blocked logins management
--   `/admin/auth/config` - Auth configuration (dev only)
+Served under `{backend_prefix}/auth/` (default `/apps/auth/`):
+
+-   `/apps/auth/users` - User management (incl. `/users/{userId}/permissions`)
+-   `/apps/auth/roles` - Role management (incl. `/roles/{role}/permissions`)
+-   `/apps/auth/api-users` - API user management
+-   `/apps/auth/activity-log` - Activity log
+-   `/apps/auth/login-attempts` - Login attempts
+-   `/apps/auth/blocked-logins` - Blocked logins / blocked IPs
+-   `/apps/auth/settings` - Auth settings
 
 #### 2. Override Routes (`routes/web.override.php`)
 
@@ -247,8 +249,9 @@ Configure backend URL prefix in `synapps/config/auth.json`:
 ```json
 {
     "routes": {
-        "prefix": "",
-        "backend_prefix": "admin", // Change to "dashboard", "cp", "backend", etc.
+        "override_prefix": "",
+        "backend_prefix": "/apps", // e.g. "/admin", "/dashboard", "/cp"
+        "backend_name_prefix": "backend",
         "middleware": ["web"]
     }
 }
@@ -260,11 +263,11 @@ Configure backend URL prefix in `synapps/config/auth.json`:
 
 ```php
 // Using route helper
-route('backend.users.index');  // → /admin/users
-route('backend.roles.edit', $role);  // → /admin/roles/{id}/edit
+route('backend.auth.users.index');  // → /apps/auth/users (default backend prefix)
+route('backend.auth.roles.edit', $role);  // → /apps/auth/roles/{role}/edit
 
 // In Blade
-<a href="{{ route('backend.users.index') }}">Users</a>
+<a href="{{ route('backend.auth.users.index') }}">Users</a>
 ```
 
 **Override routes:**
@@ -400,6 +403,7 @@ class CheckRole
 })
 
 // Use in routes
+// Example host-app route: '/admin/...' is your own URL, unrelated to the auth backend prefix (routes.backend_prefix)
 Route::middleware(['auth', 'role:admin'])
     ->get('/admin', [AdminController::class, 'index']);
 ```
@@ -648,7 +652,7 @@ if ($user->hasAllRoles(['user', 'verified'])) {
 
 ```blade
 @hasRole('admin')
-    <a href="/admin" class="nav-link">Admin Panel</a>
+    <a href="{{ route('backend.auth.users.index') }}" class="nav-link">Admin Panel</a>
 @endHasRole
 
 @isDev
@@ -682,9 +686,12 @@ The synapps-auth module provides a comprehensive user management system with adv
 
 **Backend Routes:**
 
--   `/admin/users` - List all users (with filters)
--   `/admin/users/create` - Create new user
--   `/admin/users/{id}/edit` - Edit existing user
+Under `{backend_prefix}/auth/` (default `/apps/auth/`):
+
+-   `/apps/auth/users` - List all users (with filters)
+-   `/apps/auth/users/create` - Create new user
+-   `/apps/auth/users/{userId}/edit` - Edit existing user
+-   `/apps/auth/users/{userId}/permissions` - Direct user permissions
 
 **Route Names:**
 
@@ -763,7 +770,7 @@ $userService->toggleStatus($user, $actor);
 
 **Via UI:**
 
--   Navigate to `/admin/users/create`
+-   Navigate to `/apps/auth/users/create` (`backend.auth.users.create`)
 -   Fill in required fields:
     -   Name (required)
     -   Email (required, unique)
@@ -814,7 +821,7 @@ $user->roles()->attach([1, 2]);
 
 **Via UI:**
 
--   Navigate to `/admin/users/{id}/edit`
+-   Navigate to `/apps/auth/users/{userId}/edit` (`backend.auth.users.edit`)
 -   Update any fields
 -   Password is optional (leave blank to keep current)
 
@@ -1001,7 +1008,7 @@ $users = User::query()
 
 ### Blocked Logins Management
 
-**Route:** `/admin/blocked-logins` (Dev-only access)
+**Route:** `{backend_prefix}/auth/blocked-logins`, default `/apps/auth/blocked-logins` (`backend.auth.blocked_logins.index`, permission-gated)
 
 View and manage users who are temporarily blocked due to failed login attempts.
 
@@ -1060,9 +1067,11 @@ API users are dedicated accounts for server-to-server (host-to-host) authenticat
 
 **Backend Routes:**
 
--   `/admin/api-users` - List all API users
--   `/admin/api-users/create` - Create new API user
--   `/admin/api-users/{id}/edit` - Edit existing API user (with token management)
+Under `{backend_prefix}/auth/` (default `/apps/auth/`):
+
+-   `/apps/auth/api-users` - List all API users
+-   `/apps/auth/api-users/create` - Create new API user
+-   `/apps/auth/api-users/{userId}/edit` - Edit existing API user (with token management)
 
 ### Creating API Users
 
@@ -1363,6 +1372,8 @@ Both paths share the same `OtpProtectionService`, so the OTP method resolution (
 Gate a full route or route group behind an OTP challenge page:
 
 ```php
+// Example host-app route: '/admin/...' is your own URL, unrelated to the auth backend prefix (routes.backend_prefix)
+
 // Ask every time, default layout
 Route::middleware(['auth', 'otp-protect'])
     ->get('/admin/sensitive', [Controller::class, 'sensitive']);
@@ -1541,7 +1552,7 @@ $activities = UserActivity::with('user')->latest()->paginate(20);
 
 **Via UI:**
 
--   Navigate to `/admin/activity-log` (requires dev role)
+-   Navigate to `/apps/auth/activity-log` (`backend.auth.activity_log.index`, requires `auth.activity_log.read`)
 -   Filter by user, module, action, date range and source (all / normal / impersonated)
 -   Rows written during impersonation show a "via <dev>" badge; CSV export has an "Impersonated By" column
 -   Export logs if needed

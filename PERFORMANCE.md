@@ -142,7 +142,7 @@ To verify performance optimizations:
 DB::enableQueryLog();
 
 # Run the page/action
-visit('/admin/users');
+visit(route('backend.auth.users.index'));
 
 # Check query count
 dd(count(DB::getQueryLog()));

@@ -1,10 +1,10 @@
 # Synapse Authentication Module
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Laravel](https://img.shields.io/badge/laravel-12.x-red.svg)
+![Laravel](https://img.shields.io/badge/laravel-13.x-red.svg)
 ![Livewire](https://img.shields.io/badge/livewire-4.x-purple.svg)
 
-Advanced authentication package for Laravel 12 applications built on the Synapse modular architecture. Provides comprehensive authentication, authorization, 2FA, ACL, and role-based permission management.
+Advanced authentication package for Laravel 13 applications built on the Synapse modular architecture. Provides comprehensive authentication, authorization, 2FA, ACL, and role-based permission management.
 
 ## Features
 
@@ -118,8 +118,8 @@ Advanced authentication package for Laravel 12 applications built on the Synapse
 
 ## Requirements
 
-- PHP 8.2 or higher
-- Laravel 12.x
+- PHP 8.5 or higher
+- Laravel 13.x
 - Livewire 4.x (transitive via `vm-engine/synapse`)
 - vm-engine/synapse ^3.0 (the views use `<x-synapse-adv-select>`, `<x-synapse-per-page-selector>` and the CSP-safe Alpine build)
 
@@ -300,7 +300,7 @@ if (is_dev()) {
 
 {{-- Check role --}}
 @hasRole('admin')
-    <a href="/admin" class="btn btn-secondary">Admin Panel</a>
+    <a href="{{ route('backend.auth.users.index') }}" class="btn btn-secondary">Admin Panel</a>
 @endHasRole
 
 {{-- Check dev role --}}
@@ -363,10 +363,12 @@ The installation command automatically creates `synapps/config/auth.json` with y
         "expire_on_close": false
     },
     "routes": {
-        "prefix": "",
-        "backend_prefix": "apps",
-        "after_login": "backend.home.dashboard",
-        "after_logout": "home.guest",
+        "override_prefix": "",
+        "backend_prefix": "/apps",
+        "backend_name_prefix": "backend",
+        "after_login": "home.dashboard",
+        "after_login_frontend": "home.landing",
+        "after_logout": "home.landing",
         "middleware": ["web"]
     }
 }
@@ -461,7 +463,7 @@ $user->roles()->attach($role->id);
 
 ### Direct User Permissions
 
-Grant or deny a permission to one user, independent of their roles (admin UI: **Users → Permissions**, `/admin/users/{userId}/permissions`):
+Grant or deny a permission to one user, independent of their roles (admin UI: **Users → Permissions**, `{backend_prefix}/auth/users/{userId}/permissions`, default `/apps/auth/users/{userId}/permissions`):
 
 ```php
 use VmEngine\SynAuth\Enums\PermissionType;
@@ -602,49 +604,45 @@ Available alert types: `success`, `warning`, `danger`, `info`
 
 ## Available Routes
 
-After installation, these routes are available:
+After installation, these routes are available. Backend routes live under `{backend_prefix}/auth/` — shown here with the default `/apps` prefix, configurable via `synauth:install` / `synauth:config` (`routes.backend_prefix` in `auth.json`). Prefer route names (`route('backend.auth.users.index')` / `backend_route()`) over hardcoded paths. Form submissions are handled by the Livewire page components, so most pages have no separate POST route.
 
 ```
-GET  /login                  - Login page
-POST /login                  - Process login
-GET  /register               - Registration page
-POST /register               - Process registration
-GET  /forgot-password        - Forgot password page
-POST /forgot-password        - Send reset link
-GET  /reset-password/{token} - Reset password page
-POST /reset-password         - Process password reset
-GET  /verify-email           - Email verification page
-POST /verify-email/resend    - Resend verification email
-GET  /two-factor-challenge   - 2FA OTP input page
-POST /two-factor-challenge   - Verify OTP
-POST /logout                 - Logout
+# Public / guest (no URL prefix)
+GET  /login                               auth.login
+GET  /register                            auth.register
+GET  /password/reset                      auth.password.request
+GET  /password/reset/{token}              auth.password.reset
+GET  /email/verify                        auth.verification.notice
+GET  /email/verify/{id}/{hash}            auth.verification.verify
+GET  /otp-challenge                       auth.otp-challenge
+POST /logout                              auth.logout.frontend
 
-# Protected routes (require auth)
-GET  /users                  - User list
-GET  /users/create           - Create user
-POST /users                  - Store user
-GET  /users/{id}/edit        - Edit user
-PUT  /users/{id}             - Update user
-DELETE /users/{id}           - Delete user
+# Authenticated user
+GET  /profile                             auth.profile.edit
+GET  /profile/security                    auth.profile.security
+GET  /profile/activity                    auth.profile.activity
+GET  /profile/email/verify/{id}/{token}   auth.profile.email.verify
+GET  /password/change                     auth.password.change
+GET  /auth/settings/two-factor            auth.settings.two-factor
+POST /impersonate/stop                    auth.impersonate.stop
 
-GET  /roles                  - Role list
-GET  /roles/create           - Create role
-POST /roles                  - Store role
-GET  /roles/{id}/edit        - Edit role
-PUT  /roles/{id}             - Update role
-DELETE /roles/{id}           - Delete role
-
-# API User routes (require auth.api_users permission)
-GET  /admin/api-users            - API user list
-GET  /admin/api-users/create     - Create API user
-GET  /admin/api-users/{id}/edit  - Edit API user
-
-# Admin routes (require dev role)
-GET  /admin/blocked-logins   - Blocked logins list
-POST /admin/unblock/{email}  - Unblock user
-GET  /admin/auth-config      - Auth configuration
-PUT  /admin/auth-config      - Update configuration
-GET  /admin/activity-log     - User activity log
+# Backend (permission-gated per feature)
+GET  /apps/auth/users                     backend.auth.users.index
+GET  /apps/auth/users/create              backend.auth.users.create
+GET  /apps/auth/users/{userId}/edit       backend.auth.users.edit
+GET  /apps/auth/users/{userId}/permissions backend.auth.users.permissions
+GET  /apps/auth/roles                     backend.auth.roles.index
+GET  /apps/auth/roles/create              backend.auth.roles.create
+GET  /apps/auth/roles/{role}/edit         backend.auth.roles.edit
+GET  /apps/auth/roles/{role}/permissions  backend.auth.roles.permissions
+GET  /apps/auth/api-users                 backend.auth.api_users.index
+GET  /apps/auth/api-users/create          backend.auth.api_users.create
+GET  /apps/auth/api-users/{userId}/edit   backend.auth.api_users.edit
+GET  /apps/auth/activity-log              backend.auth.activity_log.index
+GET  /apps/auth/login-attempts            backend.auth.login_attempts.index
+GET  /apps/auth/blocked-logins            backend.auth.blocked_logins.index
+GET  /apps/auth/settings                  backend.auth.settings.index
+POST /apps/auth/logout                    backend.auth.logout
 ```
 
 ## API Reference

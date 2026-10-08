@@ -989,6 +989,7 @@ Checks user has specific role. Registered as `has-role` middleware.
 
 ```php
 // Single role
+// Example host-app route: '/admin/...' is your own URL, unrelated to the auth backend prefix (routes.backend_prefix)
 Route::middleware(['has-role:admin'])
     ->get('/admin/settings', [SettingsController::class, 'index']);
 
@@ -1069,7 +1070,7 @@ Check role in views.
 
 ```blade
 @hasRole('admin')
-    <a href="/admin">Admin Panel</a>
+    <a href="{{ route('backend.auth.users.index') }}">Admin Panel</a>
 @endHasRole
 ```
 

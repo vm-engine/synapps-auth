@@ -41,7 +41,7 @@ Check if the authenticated user has permission to access a specific feature with
 
 <!-- Check any feature in auth module -->
 @canAccess('auth.any')
-    <a href="/admin/auth">Auth Settings</a>
+    <a href="{{ route('backend.auth.settings.index') }}">Auth Settings</a>
 @endcanAccess
 ```
 

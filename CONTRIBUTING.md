@@ -41,10 +41,10 @@ We pledge to make participation in our project a harassment-free experience for 
 
 Before contributing, ensure you have:
 
-- PHP 8.2 or higher
+- PHP 8.5 or higher
 - Composer 2.x
-- Laravel 12 knowledge
-- Livewire 3 experience
+- Laravel 13 knowledge
+- Livewire 4 experience
 - Git installed and configured
 - A GitHub account
 
@@ -483,7 +483,7 @@ What actually happened
 If applicable, add screenshots
 
 **Environment:**
-- PHP version: [e.g. 8.2]
+- PHP version: [e.g. 8.5]
 - Laravel version: [e.g. 12.0]
 - Package version: [e.g. 1.0.0]
 - Database: [e.g. MySQL 8.0]
