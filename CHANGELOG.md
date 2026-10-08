@@ -5,6 +5,18 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.1] - 2026-10-08
+
+### Fixed
+- `log_activity()` (and `ActivityLogBuilder::log()`) threw a foreign-key violation when called without a logged-in user (tinker, console commands, queued jobs): the missing user was cast to `user_id = 0`. Such entries are now stored as system entries with a `null` user ("System performed …"). `user_activities.user_id` is now nullable — **run `php artisan migrate`**.
+
+### Documentation
+- Requirements updated to PHP 8.5 / Laravel 13 / `vm-engine/synapse` ^3.0 (`README.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `docs/INSTALLATION.md`); install line now `^3.1`.
+- Replaced hardcoded `/admin/...` backend paths with the configurable `{backend_prefix}/auth/...` (default `/apps/auth/...`) and correct `backend.auth.*` route names; rebuilt the README "Available Routes" list from the real routes.
+- `auth.json` examples now match what `synauth:install` / `synauth:config` write (`routes.override_prefix`, `backend_prefix: "/apps"`, `backend_name_prefix`, IP blocking, `two_factor.*`, `otp_protection.*`).
+- Host-app example routes using `/admin/...` are marked as unrelated to the backend prefix.
+- Documented the Auth Settings page (reCAPTCHA configuration, `backend.auth.settings.index`); `synapse:patch-resources` → `synapps:patch`.
+
 ## [3.1.0] - 2026-10-07
 
 ### Added
