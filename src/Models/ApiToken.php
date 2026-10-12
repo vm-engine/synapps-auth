@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 use VmEngine\SynAuth\Database\Factories\ApiTokenFactory;
+use VmEngine\SynAuth\Traits\TenantAware;
 
 /**
  * @property int $id
@@ -31,6 +32,8 @@ class ApiToken extends PersonalAccessToken
 {
     /** @use HasFactory<ApiTokenFactory> */
     use HasFactory;
+
+    use TenantAware;
 
     /**
      * Token type constants.

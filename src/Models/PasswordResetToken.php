@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use VmEngine\SynAuth\Traits\TenantAware;
 
 /**
  * @property Carbon $created_at
@@ -19,6 +20,8 @@ class PasswordResetToken extends Model
 {
     /** @use HasFactory<Factory<PasswordResetToken>> */
     use HasFactory;
+
+    use TenantAware;
 
     /**
      * The table associated with the model.

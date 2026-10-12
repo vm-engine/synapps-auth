@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Optional multi-tenancy: every auth model uses a `TenantAware` trait that picks up `vm-engine/synapps-tenancy`'s behaviour when that package is installed and is empty otherwise. No tenancy logic lives in this package.
+- `TenantRoleSeeder` (dev + admin roles), declared under the new `tenancy.seeders` key in `module.json` so `synapps-tenancy` seeds it into every tenant database. `RolesTableSeeder` now calls it for those two roles and still adds `user` and `guest` for the central database.
 - `synauth:config --dev` writes only the answers changed during the run to `synapps/config/auth.dev.json` (merged into what is already there) and leaves `auth.json` untouched. Prompts default to the effective config (`auth.json` + `auth.dev.json`).
 
 ### Changed

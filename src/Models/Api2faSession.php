@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use VmEngine\SynAuth\Database\Factories\Api2faSessionFactory;
+use VmEngine\SynAuth\Traits\TenantAware;
 
 /**
  * @property int $user_id
@@ -27,6 +28,8 @@ class Api2faSession extends Model
 {
     /** @use HasFactory<Api2faSessionFactory> */
     use HasFactory;
+
+    use TenantAware;
 
     /**
      * The table associated with the model.

@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use VmEngine\SynAuth\Traits\TenantAware;
 
 /**
  * Per-IP failed login counter and temporary block, independent of user accounts.
@@ -18,6 +19,8 @@ use Illuminate\Support\Carbon;
  */
 class BlockedIp extends Model
 {
+    use TenantAware;
+
     /**
      * @var list<string>
      */

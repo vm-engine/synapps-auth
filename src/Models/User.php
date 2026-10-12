@@ -27,6 +27,7 @@ use VmEngine\SynAuth\Services\PermissionResolver;
 use VmEngine\SynAuth\Services\PermissionResult;
 use VmEngine\SynAuth\Traits\HasExtensibleFields;
 use VmEngine\SynAuth\Traits\LoadsExtensionTraits;
+use VmEngine\SynAuth\Traits\TenantAware;
 
 /**
  * @property int $id
@@ -75,13 +76,14 @@ class User extends Authenticatable implements MustVerifyEmail
 {
     use HasApiTokens;
     use HasExtensibleFields;
-
     /** @use HasFactory<UserFactory> */
     use HasFactory;
 
     use LoadsExtensionTraits;
+
     use Notifiable;
     use SoftDeletes;
+    use TenantAware;
     use WithDeleteToken;
 
     /**

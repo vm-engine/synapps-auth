@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use VmEngine\SynAuth\Database\Factories\UserPermissionFactory;
 use VmEngine\SynAuth\Enums\PermissionType;
+use VmEngine\SynAuth\Traits\TenantAware;
 
 /**
  * @property int $id
@@ -38,6 +39,8 @@ class UserPermission extends Model
 {
     /** @use HasFactory<UserPermissionFactory> */
     use HasFactory;
+
+    use TenantAware;
 
     /**
      * The table associated with the model.

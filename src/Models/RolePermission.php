@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use VmEngine\SynAuth\Database\Factories\RolePermissionFactory;
+use VmEngine\SynAuth\Traits\TenantAware;
 
 /**
  * @property int $id
@@ -34,6 +35,8 @@ class RolePermission extends Model
 {
     /** @use HasFactory<RolePermissionFactory> */
     use HasFactory;
+
+    use TenantAware;
 
     /**
      * The table associated with the model.

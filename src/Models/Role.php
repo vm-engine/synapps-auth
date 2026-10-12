@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use VmEngine\Synapse\Traits\WithDeleteToken;
 use VmEngine\SynAuth\Database\Factories\RoleFactory;
+use VmEngine\SynAuth\Traits\TenantAware;
 
 /**
  * @property int $id
@@ -35,6 +36,8 @@ class Role extends Model
 {
     /** @use HasFactory<RoleFactory> */
     use HasFactory;
+
+    use TenantAware;
 
     use WithDeleteToken;
 

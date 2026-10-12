@@ -15,6 +15,11 @@
     "url_prefix": "auth",
     "load_priority": 0,
     "is_package": true,
+    "tenancy": {
+        "seeders": [
+            "VmEngine\\SynAuth\\Database\\Seeders\\TenantRoleSeeder"
+        ]
+    },
     "dependencies": {
         "npm": {
             "main": {},
@@ -24,7 +29,7 @@
             "main": {
                 "laravel/sanctum": "^4.0",
                 "pragmarx/google2fa": "^8.0",
-                "bacon/bacon-qr-code": "^2.0"
+                "bacon/bacon-qr-code": "^3.0"
             },
             "dev": {}
         }

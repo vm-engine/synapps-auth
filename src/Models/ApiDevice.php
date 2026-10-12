@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use VmEngine\SynAuth\Database\Factories\ApiDeviceFactory;
+use VmEngine\SynAuth\Traits\TenantAware;
 
 /**
  * @property int $id
@@ -33,6 +34,8 @@ class ApiDevice extends Model
 {
     /** @use HasFactory<ApiDeviceFactory> */
     use HasFactory;
+
+    use TenantAware;
 
     /**
      * The table associated with the model.

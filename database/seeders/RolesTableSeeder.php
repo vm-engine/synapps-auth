@@ -14,31 +14,8 @@ class RolesTableSeeder extends Seeder
      */
     public function run(): void
     {
-        // Create dev role (level 0 - superuser)
-        Role::firstOrCreate(
-            ['slug' => 'dev'],
-            [
-                'name' => 'Developer',
-                'level' => 0,
-                'based_on_id' => null,
-                'description' => 'Developer/Superuser role with full access to all features',
-                'can_access_frontend' => true,
-                'can_access_backend' => true,
-            ]
-        );
-
-        // Create admin role (level 5)
-        Role::firstOrCreate(
-            ['slug' => 'admin'],
-            [
-                'name' => 'Administrator',
-                'level' => 5,
-                'based_on_id' => null,
-                'description' => 'Administrator role with elevated privileges',
-                'can_access_frontend' => true,
-                'can_access_backend' => true,
-            ]
-        );
+        // dev + admin: the same base roles every tenant database starts with.
+        $this->call(TenantRoleSeeder::class);
 
         // Create user role (level 10)
         Role::firstOrCreate(

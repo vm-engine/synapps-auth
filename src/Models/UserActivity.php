@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use VmEngine\SynAuth\Database\Factories\UserActivityFactory;
+use VmEngine\SynAuth\Traits\TenantAware;
 
 /**
  * @property int $id
@@ -31,6 +32,8 @@ class UserActivity extends Model
 {
     /** @use HasFactory<UserActivityFactory> */
     use HasFactory;
+
+    use TenantAware;
 
     /**
      * Create a new factory instance for the model.
