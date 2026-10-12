@@ -121,7 +121,7 @@ Advanced authentication package for Laravel 13 applications built on the Synapse
 - PHP 8.5 or higher
 - Laravel 13.x
 - Livewire 4.x (transitive via `vm-engine/synapse`)
-- vm-engine/synapse ^3.0 (the views use `<x-synapse-adv-select>`, `<x-synapse-per-page-selector>` and the CSP-safe Alpine build)
+- vm-engine/synapse ^3.4 (the views use `<x-synapse-adv-select>`, `<x-synapse-per-page-selector>` and the CSP-safe Alpine build; `synauth:config --dev` uses `Services\ConfigDiff`)
 
 ## Installation
 
@@ -413,7 +413,12 @@ php artisan synauth:config
 
 # Apply all defaults without prompts
 php artisan synauth:config --no-prompts
+
+# Per-developer override: write only the answers you changed to auth.dev.json
+php artisan synauth:config --dev
 ```
+
+With `--dev`, `auth.json` is left untouched: prompts default to the effective config (`auth.json` + `auth.dev.json`) and only the values you change are merged into `synapps/config/auth.dev.json`.
 
 The command covers all configuration sections: feature toggles, 2FA options (Email OTP, TOTP, issuer name, backup codes), login credential mode, username settings, security settings, session settings, and route prefixes.
 

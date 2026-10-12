@@ -5,6 +5,14 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `synauth:config --dev` writes only the answers changed during the run to `synapps/config/auth.dev.json` (merged into what is already there) and leaves `auth.json` untouched. Prompts default to the effective config (`auth.json` + `auth.dev.json`).
+
+### Changed
+- Requires `vm-engine/synapse` `^3.4` (was `^3.0`) — `synauth:config` uses `Services\ConfigDiff`, added in synapse 3.4.0.
+
 ## [3.1.2] - 2026-10-08
 
 ### Fixed

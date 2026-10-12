@@ -28,7 +28,7 @@ This is the **synapps-auth** package - a comprehensive Laravel 13 authentication
 
 **Package Name:** `vm-engine/synapps-auth`
 **Type:** Laravel Package for Synapse modular system
-**Requirements:** PHP 8.5+, Laravel 13.x, `laravel/sanctum` ^4.0, `vm-engine/synapse` ^3.0 (Livewire comes transitively via synapse, currently ^4.0)
+**Requirements:** PHP 8.5+, Laravel 13.x, `laravel/sanctum` ^4.0, `vm-engine/synapse` ^3.4 (Livewire comes transitively via synapse, currently ^4.0)
 
 > The 3.0.0 views use synapse 3.0-only pieces (`<x-synapse-adv-select>`, `<x-synapse-per-page-selector>`, the CSP-safe Alpine build, Phosphor icons). (The old ^2.4.5 floor came from the reCAPTCHA widget's `csp_nonce()` use, see v2.3.16.)
 

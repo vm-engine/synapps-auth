@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
+use VmEngine\Synapse\Services\ConfigDiff;
 use VmEngine\SynAuth\Console\Commands\Concerns\RegistersCspDomains;
 use VmEngine\SynAuth\Contracts\LoginFailureReasonEnum;
 use VmEngine\SynAuth\Enums\LoginFailureReason;
@@ -23,7 +24,9 @@ class SynAuthConfig extends Command
      *
      * @var string
      */
-    protected $signature = 'synauth:config {--no-prompts : Update missing/changed configuration keys using default values}';
+    protected $signature = 'synauth:config
+        {--no-prompts : Update missing/changed configuration keys using default values}
+        {--dev : Write only the changed values to auth.dev.json instead of auth.json}';
 
     /**
      * The console command description.
@@ -62,10 +65,16 @@ class SynAuthConfig extends Command
         // Merge current config with defaults (current config takes precedence)
         $config = array_replace_recursive($defaults, $currentConfig);
 
+        // --dev: prompt against the effective (base + dev) config and only persist what changes.
+        if ($this->option('dev')) {
+            $config = ConfigDiff::merge($config, $this->devConfig());
+        }
+        $initialConfig = $config;
+
         // If --no-prompts flag is set, just merge and save
         if ($this->option('no-prompts')) {
             $this->components->info('Updating configuration with defaults (no prompts)...');
-            $this->saveConfig($config);
+            $this->saveConfig($config, $initialConfig);
             $this->components->success('✓ Configuration updated successfully!');
 
             $this->call('synapps:config');
@@ -434,7 +443,7 @@ class SynAuthConfig extends Command
         $config['otp_protection']['challenge_layout'] = $challengeLayout;
 
         // Save config
-        $this->saveConfig($config);
+        $this->saveConfig($config, $initialConfig);
 
         $this->newLine();
         $this->components->success('✓ Configuration updated successfully!');
@@ -541,18 +550,40 @@ class SynAuthConfig extends Command
     }
 
     /**
-     * Save configuration to file.
+     * Save configuration to file. With --dev only the values that differ from
+     * $initialConfig are merged into auth.dev.json; auth.json is left untouched.
      *
-     * @param  array<string, mixed>  $config
+     * @param  array<mixed>  $config
+     * @param  array<mixed>  $initialConfig
      */
-    protected function saveConfig(array $config): void
+    protected function saveConfig(array $config, array $initialConfig): void
     {
-        $configFile = synapps_path('config/auth.json');
-        $contents = json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-        $contents = $contents === false ? '' : $contents;
-        File::put($configFile, $contents);
-        $this->components->info('Configuration saved to: '.$configFile);
+        if ($this->option('dev')) {
+            $changed = ConfigDiff::writeDev($this->devConfigFile(), $config, $initialConfig);
+            $this->components->info($changed === []
+                ? 'No changes — auth.dev.json left untouched.'
+                : 'Changed values saved to: '.$this->devConfigFile());
+        } else {
+            $configFile = synapps_path('config/auth.json');
+            $contents = json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+            $contents = $contents === false ? '' : $contents;
+            File::put($configFile, $contents);
+            $this->components->info('Configuration saved to: '.$configFile);
+        }
 
         $this->ensureCspDomains();
+    }
+
+    protected function devConfigFile(): string
+    {
+        return synapps_path('config/auth.dev.json');
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    protected function devConfig(): array
+    {
+        return File::exists($this->devConfigFile()) ? read_json_file($this->devConfigFile()) : [];
     }
 }

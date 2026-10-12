@@ -26,7 +26,7 @@ Before installing the Synapse Authentication Module, ensure you have:
 - `laravel/framework`: ^13.0
 - `livewire/livewire`: ^4.0 (transitive via `vm-engine/synapse`)
 - `laravel/sanctum`: ^4.0
-- `vm-engine/synapse`: ^3.0
+- `vm-engine/synapse`: ^3.4
 
 ### Recommended Packages
 
