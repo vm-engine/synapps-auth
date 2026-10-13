@@ -56,6 +56,7 @@ it('saves an extension field on create', function () {
         ->test(UserForm::class)
         ->set('name', 'Ext User')
         ->set('email', 'ext@example.com')
+        ->set('username', 'extuser')
         ->set('password', 'Str0ng!Passw0rd#2026')
         ->set('password_confirmation', 'Str0ng!Passw0rd#2026')
         ->set('roles', [$this->role->id])
