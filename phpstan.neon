@@ -6,6 +6,9 @@ parameters:
     paths:
         - src
     tmpDir: build/phpstan
+    # Optional vm-engine/synapps-tenancy trait (used behind trait_exists()).
+    scanFiles:
+        - phpstan-stubs/TenantAware.php
 
     ignoreErrors:
         # Optional app-level view overrides: Larastan resolves view()->exists()

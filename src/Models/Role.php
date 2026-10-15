@@ -38,7 +38,6 @@ class Role extends Model
     use HasFactory;
 
     use TenantAware;
-
     use WithDeleteToken;
 
     /**

@@ -76,11 +76,11 @@ class User extends Authenticatable implements MustVerifyEmail
 {
     use HasApiTokens;
     use HasExtensibleFields;
+
     /** @use HasFactory<UserFactory> */
     use HasFactory;
 
     use LoadsExtensionTraits;
-
     use Notifiable;
     use SoftDeletes;
     use TenantAware;
