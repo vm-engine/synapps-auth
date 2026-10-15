@@ -109,6 +109,39 @@
             }
         }
     },
+    "searchables": {
+        "create_user": {
+            "name": "__auth::search.create_user",
+            "description": "__auth::search.create_user_desc",
+            "route": "auth.users.create",
+            "icon": "ph ph-user-plus",
+            "acl": "auth.users.create",
+            "keywords": "__auth::search.create_user_keywords"
+        },
+        "create_api_user": {
+            "name": "__auth::search.create_api_user",
+            "description": "__auth::search.create_api_user_desc",
+            "route": "auth.api_users.create",
+            "icon": "ph ph-robot",
+            "acl": "auth.api_users.create",
+            "keywords": "__auth::search.create_api_user_keywords"
+        },
+        "create_role": {
+            "name": "__auth::search.create_role",
+            "description": "__auth::search.create_role_desc",
+            "route": "auth.roles.create",
+            "icon": "ph ph-users-three",
+            "acl": "auth.roles.create",
+            "keywords": "__auth::search.create_role_keywords"
+        },
+        "edit_profile": {
+            "name": "__auth::search.edit_profile",
+            "description": "__auth::search.edit_profile_desc",
+            "route": "auth.profile.edit",
+            "icon": "ph ph-user-circle",
+            "keywords": "__auth::search.edit_profile_keywords"
+        }
+    },
     "acl_icon": "ph ph-user-check",
     "acl": {
         "users": {
