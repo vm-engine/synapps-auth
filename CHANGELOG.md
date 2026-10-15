@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.2] - 2026-10-15
+
+### Changed
+- `RolePermissionsTableSeeder` is now also a tenant seeder (`tenancy.seeders`), so a tenant's `admin` role starts with the module permissions instead of none.
+
+### Fixed
+- `composer.json` branch alias: `dev-master` is now `3.2.x-dev` (was `3.0.x-dev`), so a dev checkout satisfies `^3.1` / `^3.2` constraints of dependent packages (e.g. `vm-engine/synmod-accounting`) without a version pin in the host.
+- Tests no longer depend on the host's `password.stronger_validation` setting: the profile password-change and user-form extension tests used passwords containing common words (`NewPassword123!`, `Str0ng!Passw0rd#2026`), which a host with the stricter check rejects before the code under test runs.
+
 ## [3.2.1] - 2026-10-15
 
 ### Fixed
