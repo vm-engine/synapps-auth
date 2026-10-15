@@ -337,14 +337,14 @@ test('user can change password with valid OTP', function () {
 
     // Verify with OTP
     Livewire::test(Security::class)
-        ->set('newPassword', 'NewPassword123!')
-        ->set('newPassword_confirmation', 'NewPassword123!')
+        ->set('newPassword', 'Kestrel#Orbit92')
+        ->set('newPassword_confirmation', 'Kestrel#Orbit92')
         ->set('passwordOtp', $otp)
         ->call('updatePassword')
         ->assertHasNoErrors();
 
     $this->user->refresh();
-    expect(Hash::check('NewPassword123!', $this->user->password))->toBeTrue();
+    expect(Hash::check('Kestrel#Orbit92', $this->user->password))->toBeTrue();
 });
 
 test('password change fails with invalid OTP', function () {
@@ -354,8 +354,8 @@ test('password change fails with invalid OTP', function () {
 
     // Try to verify with wrong OTP
     Livewire::test(Security::class)
-        ->set('newPassword', 'NewPassword123!')
-        ->set('newPassword_confirmation', 'NewPassword123!')
+        ->set('newPassword', 'Kestrel#Orbit92')
+        ->set('newPassword_confirmation', 'Kestrel#Orbit92')
         ->set('passwordOtp', '999999')
         ->call('updatePassword')
         ->assertHasErrors(['passwordOtp']);
@@ -372,8 +372,8 @@ test('password change fails with expired OTP', function () {
     ]);
 
     Livewire::test(Security::class)
-        ->set('newPassword', 'NewPassword123!')
-        ->set('newPassword_confirmation', 'NewPassword123!')
+        ->set('newPassword', 'Kestrel#Orbit92')
+        ->set('newPassword_confirmation', 'Kestrel#Orbit92')
         ->set('passwordOtp', '123456')
         ->call('updatePassword')
         ->assertHasErrors(['passwordOtp']);
@@ -404,7 +404,7 @@ test('password change validates password confirmation matches', function () {
     $otp = Notification::sent($this->user, SendOtpCode::class)->first()->code;
 
     Livewire::test(Security::class)
-        ->set('newPassword', 'NewPassword123!')
+        ->set('newPassword', 'Kestrel#Orbit92')
         ->set('newPassword_confirmation', 'DifferentPassword123!')
         ->set('passwordOtp', $otp)
         ->call('updatePassword')
@@ -511,8 +511,8 @@ test('password change logs activity', function () {
     $otp = Notification::sent($this->user, SendOtpCode::class)->first()->code;
 
     Livewire::test(Security::class)
-        ->set('newPassword', 'NewPassword123!')
-        ->set('newPassword_confirmation', 'NewPassword123!')
+        ->set('newPassword', 'Kestrel#Orbit92')
+        ->set('newPassword_confirmation', 'Kestrel#Orbit92')
         ->set('passwordOtp', $otp)
         ->call('updatePassword');
 
@@ -671,8 +671,8 @@ test('profile password change clears the password change required flag', functio
     $otp = Notification::sent($this->user, SendOtpCode::class)->first()->code;
 
     Livewire::test(Security::class)
-        ->set('newPassword', 'NewPassword123!')
-        ->set('newPassword_confirmation', 'NewPassword123!')
+        ->set('newPassword', 'Kestrel#Orbit92')
+        ->set('newPassword_confirmation', 'Kestrel#Orbit92')
         ->set('passwordOtp', $otp)
         ->call('updatePassword')
         ->assertHasNoErrors();

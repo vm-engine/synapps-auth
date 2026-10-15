@@ -17,7 +17,8 @@
     "is_package": true,
     "tenancy": {
         "seeders": [
-            "VmEngine\\SynAuth\\Database\\Seeders\\TenantRoleSeeder"
+            "VmEngine\\SynAuth\\Database\\Seeders\\TenantRoleSeeder",
+            "VmEngine\\SynAuth\\Database\\Seeders\\RolePermissionsTableSeeder"
         ]
     },
     "dependencies": {
