@@ -69,7 +69,9 @@ it('adds the reCAPTCHA and avatar domains to apps.json csp block without touchin
 
     expect($config['csp']['script_src'])->toContain('https://example-cdn.test')
         ->and($config['csp']['script_src'])->toContain('https://www.google.com')
+        ->and($config['csp']['script_src'])->toContain('https://www.gstatic.com')
         ->and($config['csp']['frame_src'])->toContain('https://www.google.com')
+        ->and($config['csp']['frame_src'])->toContain('https://recaptcha.google.com')
         ->and($config['csp']['img_src'])->toContain('https://ui-avatars.com');
 });
 

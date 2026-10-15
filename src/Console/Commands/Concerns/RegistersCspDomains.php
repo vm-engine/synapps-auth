@@ -7,7 +7,7 @@ namespace VmEngine\SynAuth\Console\Commands\Concerns;
 use Illuminate\Support\Facades\File;
 
 /**
- * Idempotently registers this package's external CDN hosts (reCAPTCHA,
+ * Idempotently registers a package's external CDN hosts (here: reCAPTCHA,
  * the default avatar generator) into the app-level `csp` block of
  * `synapps/config/apps.json`, consumed by `vm-engine/synapse`'s
  * `SecureHeaders` middleware.
@@ -21,16 +21,18 @@ use Illuminate\Support\Facades\File;
 trait RegistersCspDomains
 {
     /**
-     * Directive => domains required by this package's features.
+     * Directive => domains required by this package's features. Other
+     * packages reusing this trait override it with their own hosts.
      *
      * @return array<string, array<int, string>>
      */
     protected function requiredCspDomains(): array
     {
         return [
-            // reCAPTCHA widget script + verification iframe.
-            'script_src' => ['https://www.google.com'],
-            'frame_src' => ['https://www.google.com'],
+            // reCAPTCHA: api.js loader (google.com) + its code (gstatic.com),
+            // and the challenge iframe (google.com / recaptcha.google.com).
+            'script_src' => ['https://www.google.com', 'https://www.gstatic.com'],
+            'frame_src' => ['https://www.google.com', 'https://recaptcha.google.com'],
             // Default avatar generator (User::defaultAvatarUrl()).
             'img_src' => ['https://ui-avatars.com'],
         ];
@@ -74,6 +76,6 @@ trait RegistersCspDomains
         $contents = json_encode($appsConfig, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         $contents = $contents === false ? '' : $contents;
         File::put($appsConfigFile, $contents);
-        $this->components->info('Added reCAPTCHA/avatar domains to apps.json CSP allowlist.');
+        $this->components->info('Added required domains to the apps.json CSP allowlist.');
     }
 }
