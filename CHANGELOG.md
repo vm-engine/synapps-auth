@@ -7,13 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-10-15
+
 ### Added
+- Global search entries in `module.json` `searchables`: New user, New API user, New role (each gated by its `.create` permission) and My profile (any backend user), with English and Indonesian labels in `lang/{en,id}/search.php`. Run `synapps:config` then `synapps:searchable-setup` to import them.
 - Optional multi-tenancy: every auth model uses a `TenantAware` trait that picks up `vm-engine/synapps-tenancy`'s behaviour when that package is installed and is empty otherwise. No tenancy logic lives in this package.
 - `TenantRoleSeeder` (dev + admin roles), declared under the new `tenancy.seeders` key in `module.json` so `synapps-tenancy` seeds it into every tenant database. `RolesTableSeeder` now calls it for those two roles and still adds `user` and `guest` for the central database.
 - `synauth:config --dev` writes only the answers changed during the run to `synapps/config/auth.dev.json` (merged into what is already there) and leaves `auth.json` untouched. Prompts default to the effective config (`auth.json` + `auth.dev.json`).
 
 ### Changed
 - Requires `vm-engine/synapse` `^3.4` (was `^3.0`) — `synauth:config` uses `Services\ConfigDiff`, added in synapse 3.4.0.
+- `RegistersCspDomains` (run by `synauth:install` / `synauth:config`) also adds `https://www.gstatic.com` to `script_src` and `https://recaptcha.google.com` to `frame_src` — reCAPTCHA's `api.js` loads its code from gstatic, so the widget was blocked without it. The trait's message is now package-neutral so other packages can reuse it with their own `requiredCspDomains()`.
+- PHPStan: a stub for the optional `VmEngine\Tenancy\Traits\TenantAware` (`phpstan-stubs/`) so the package gate passes where synapps-tenancy isn't installed.
 
 ## [3.1.2] - 2026-10-08
 
