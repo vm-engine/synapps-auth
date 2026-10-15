@@ -105,3 +105,12 @@ test('rotateSigningSecret replaces the existing secret with a new one', function
 
     expect($this->apiToken->fresh()->signing_secret)->toBe($newSecret);
 });
+
+test('generated token and signing secret modals use the CSP-safe copy button', function () {
+    Livewire::test(ApiUserForm::class, ['userId' => $this->apiUser->id])
+        ->set('generatedToken', 'plain-token-value')
+        ->set('generatedSigningSecret', 'plain-signing-secret')
+        ->assertSeeHtml('x-data="synapseCopyButton(&quot;plain-token-value&quot;')
+        ->assertSeeHtml('x-data="synapseCopyButton(&quot;plain-signing-secret&quot;')
+        ->assertDontSeeHtml('navigator.clipboard');
+});

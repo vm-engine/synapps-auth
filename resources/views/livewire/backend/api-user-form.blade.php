@@ -521,46 +521,14 @@
             </div>
 
             @if ($generatedToken)
-                <div
-                    class="mb-4"
-                    x-data="{ copied: false }"
-                >
+                <div class="mb-4">
                     <div class="syn-secret-reveal">
-                        <input
-                            class="sr-only"
-                            id="generated-token-value"
-                            type="text"
-                            value="{{ $generatedToken }}"
-                            readonly
-                        >
                         <code class="break-all text-sm text-gray-800 dark:text-gray-200">{{ $generatedToken }}</code>
-                        <button
-                            class="syn-secret-reveal-copy btn-icon primary"
-                            type="button"
-                            @click="
-                                const tokenInput = document.getElementById('generated-token-value');
-                                if (navigator.clipboard && navigator.clipboard.writeText) {
-                                    navigator.clipboard.writeText(tokenInput.value).then(() => { copied = true; setTimeout(() => copied = false, 2000); });
-                                } else {
-                                    tokenInput.classList.remove('sr-only');
-                                    tokenInput.select();
-                                    document.execCommand('copy');
-                                    tokenInput.classList.add('sr-only');
-                                    copied = true;
-                                    setTimeout(() => copied = false, 2000);
-                                }
-                            "
-                        >
-                            <span
-                                x-show="!copied"
-                                class="ph ph-copy"
-                            ></span>
-                            <span
-                                x-show="copied"
-                                x-cloak
-                                class="ph ph-check text-success"
-                            ></span>
-                        </button>
+                        <x-synapse-copy-button
+                            class="syn-secret-reveal-copy"
+                            :text="$generatedToken"
+                            :label="__('synauth::api_users.token_modal.copy')"
+                        />
                     </div>
                 </div>
             @endif
@@ -603,47 +571,15 @@
             </div>
 
             @if ($generatedSigningSecret)
-                <div
-                    class="mb-4"
-                    x-data="{ copied: false }"
-                >
+                <div class="mb-4">
                     <div class="syn-secret-reveal">
-                        <input
-                            class="sr-only"
-                            id="generated-signing-secret-value"
-                            type="text"
-                            value="{{ $generatedSigningSecret }}"
-                            readonly
-                        >
                         <code
                             class="break-all text-sm text-gray-800 dark:text-gray-200">{{ $generatedSigningSecret }}</code>
-                        <button
-                            class="syn-secret-reveal-copy btn-icon primary"
-                            type="button"
-                            @click="
-                                const input = document.getElementById('generated-signing-secret-value');
-                                if (navigator.clipboard && navigator.clipboard.writeText) {
-                                    navigator.clipboard.writeText(input.value).then(() => { copied = true; setTimeout(() => copied = false, 2000); });
-                                } else {
-                                    input.classList.remove('sr-only');
-                                    input.select();
-                                    document.execCommand('copy');
-                                    input.classList.add('sr-only');
-                                    copied = true;
-                                    setTimeout(() => copied = false, 2000);
-                                }
-                            "
-                        >
-                            <span
-                                x-show="!copied"
-                                class="ph ph-copy"
-                            ></span>
-                            <span
-                                x-show="copied"
-                                x-cloak
-                                class="ph ph-check text-success"
-                            ></span>
-                        </button>
+                        <x-synapse-copy-button
+                            class="syn-secret-reveal-copy"
+                            :text="$generatedSigningSecret"
+                            :label="__('synauth::api_users.signing_secret.copy')"
+                        />
                     </div>
                 </div>
             @endif
