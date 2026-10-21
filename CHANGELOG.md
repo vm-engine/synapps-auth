@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Removed the unused `GET …/activity-log/search-users` route: it pointed straight at the Livewire method `ActivityLogViewer::searchUser()`, which received a `UserService` as its `string $search` argument (HTTP 500). The activity-log and login-attempts user filters call `searchUser` as a Livewire method and are unaffected.
+
 ## [3.2.3] - 2026-10-21
 
 ### Security

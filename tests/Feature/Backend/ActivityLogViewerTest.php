@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Livewire\Backend\ActivityLogViewer;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\RolePermission;
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Services\UserService;
 
 uses(RefreshDatabase::class);
 
@@ -95,4 +97,27 @@ it('exports the impersonator in the CSV', function () {
             return str_contains($csv, __('synauth::activity.table.impersonated_by'))
                 && str_contains($csv, 'Dev Person');
         });
+});
+
+it('searches users for the user filter through the Livewire method, not a separate HTTP route', function () {
+    $role = Role::factory()
+        ->has(RolePermission::factory()->forModule('auth', 'activity_log')->readOnly())
+        ->level(5)
+        ->create(['slug' => 'admin']);
+    $user = User::factory()->create(['name' => 'Searchable Person']);
+    $user->roles()->attach($role);
+    $user->activities()->create(['action' => 'login', 'module' => 'auth', 'description' => 'Test activity']);
+    $this->actingAs($user);
+
+    // The adv-select calls searchUser() as a Livewire method (search-method="searchUser").
+    $options = Livewire::test(ActivityLogViewer::class)->instance()->searchUser('Searchable', app(UserService::class));
+
+    expect($options->pluck('value')->all())->toBe([$user->id]);
+
+    // The old GET route sent a UserService as $search (TypeError, HTTP 500) and nothing used it.
+    // Matched by name suffix: the backend route-name prefix is configurable, never hardcode it.
+    $searchRoute = collect(Route::getRoutes()->getRoutes())
+        ->first(fn ($route) => str_ends_with((string) $route->getName(), 'auth.activity_log.search_users'));
+
+    expect($searchRoute)->toBeNull();
 });

@@ -64,9 +64,6 @@ Route::group([], function () {
     // Activity Log
     Route::livewire('/activity-log', ActivityLogViewer::class)->name('activity_log.index')
         ->middleware('can-access:auth.activity_log.read');
-    Route::get('/activity-log/search-users', [ActivityLogViewer::class, 'searchUser'])
-        ->name('activity_log.search_users')
-        ->middleware('can-access:auth.activity_log.read');
 
     // Login Attempts (View Only)
     Route::livewire('/login-attempts', LoginAttemptsList::class)
