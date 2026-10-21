@@ -321,7 +321,7 @@
                                                     <button
                                                         class="btn-icon danger has-tooltip group"
                                                         type="button"
-                                                        wire:click="confirmPermanentDelete({{ $user->id }})"
+                                                        wire:click="confirmPermanentDelete('{{ $user->delete_token }}')"
                                                     >
                                                         <span class="ph ph-trash-simple"></span>
                                                         <span

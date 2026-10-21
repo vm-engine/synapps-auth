@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -54,6 +55,7 @@ class UserList extends Component
 
     public ?string $userToDelete = null;
 
+    #[Locked]
     public ?int $userIdPendingPermanentDelete = null;
 
     public ?int $userToBan = null;
@@ -522,7 +524,7 @@ class UserList extends Component
      * user is targeted, then require the actor to verify their own OTP before
      * executePermanentDelete() actually runs.
      */
-    public function confirmPermanentDelete(int $userId): void
+    public function confirmPermanentDelete(string $token): void
     {
         $actor = Auth::user();
 
@@ -536,7 +538,19 @@ class UserList extends Component
             return;
         }
 
-        $this->userIdPendingPermanentDelete = $userId;
+        $userId = User::validateDeleteToken($token);
+
+        if ($userId === false) {
+            $this->dispatch('notify', [
+                'variant' => 'danger',
+                'title' => 'Error',
+                'message' => __('synauth::users.messages.invalid_delete_token'),
+            ]);
+
+            return;
+        }
+
+        $this->userIdPendingPermanentDelete = (int) $userId;
         $this->requireOtp('permanent-delete-user');
     }
 

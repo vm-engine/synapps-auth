@@ -579,10 +579,31 @@ test('dev user can permanently delete a trashed user with no dependents after OT
 
     Livewire::test(UserList::class)
         ->set('showTrashed', true)
-        ->call('confirmPermanentDelete', $this->testUser->id)
+        ->call('confirmPermanentDelete', $this->testUser->delete_token)
         ->call('handleOtpVerified', $token, 'permanent-delete-user');
 
     expect(User::withTrashed()->find($this->testUser->id))->toBeNull();
+});
+
+test('permanent delete takes a delete token, never a raw user id', function () {
+    $this->actingAs($this->devUser);
+
+    Livewire::test(UserList::class)
+        ->call('confirmDelete', $this->testUser->delete_token)
+        ->call('deleteUser');
+    $this->testUser->roles()->detach();
+
+    $token = app(OtpProtectionService::class)->generateActionToken($this->devUser, 'permanent-delete-user');
+
+    Livewire::test(UserList::class)
+        ->set('showTrashed', true)
+        ->assertDontSeeHtml('confirmPermanentDelete('.$this->testUser->id.')')
+        ->call('confirmPermanentDelete', (string) $this->testUser->id)
+        ->assertDispatched('notify')
+        ->assertSet('userIdPendingPermanentDelete', null)
+        ->call('handleOtpVerified', $token, 'permanent-delete-user');
+
+    expect(User::withTrashed()->find($this->testUser->id))->not->toBeNull();
 });
 
 test('non-dev user cannot permanently delete a trashed user', function () {
@@ -595,7 +616,7 @@ test('non-dev user cannot permanently delete a trashed user', function () {
 
     Livewire::test(UserList::class)
         ->set('showTrashed', true)
-        ->call('confirmPermanentDelete', $trashedId);
+        ->call('confirmPermanentDelete', $this->testUser->delete_token);
 
     expect(User::withTrashed()->find($trashedId))->not->toBeNull();
 });
@@ -613,7 +634,7 @@ test('permanently deleting a trashed user with dependents is blocked', function 
 
     Livewire::test(UserList::class)
         ->set('showTrashed', true)
-        ->call('confirmPermanentDelete', $this->testUser->id)
+        ->call('confirmPermanentDelete', $this->testUser->delete_token)
         ->call('handleOtpVerified', $token, 'permanent-delete-user');
 
     expect(User::withTrashed()->find($this->testUser->id))->not->toBeNull();
@@ -629,7 +650,7 @@ test('permanent delete does not happen without OTP verification', function () {
 
     Livewire::test(UserList::class)
         ->set('showTrashed', true)
-        ->call('confirmPermanentDelete', $this->testUser->id);
+        ->call('confirmPermanentDelete', $this->testUser->delete_token);
 
     expect(User::withTrashed()->find($this->testUser->id))->not->toBeNull();
 });
@@ -644,7 +665,7 @@ test('permanent delete is blocked by an invalid OTP token', function () {
 
     Livewire::test(UserList::class)
         ->set('showTrashed', true)
-        ->call('confirmPermanentDelete', $this->testUser->id)
+        ->call('confirmPermanentDelete', $this->testUser->delete_token)
         ->call('handleOtpVerified', 'not-a-real-token', 'permanent-delete-user');
 
     expect(User::withTrashed()->find($this->testUser->id))->not->toBeNull();
