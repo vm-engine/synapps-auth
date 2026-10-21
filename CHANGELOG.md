@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.3] - 2026-10-21
+
 ### Security
 - Permanently deleting a trashed user no longer sends the raw user id: `UserList::confirmPermanentDelete()` takes the user's delete token (a raw id is refused) and the pending id is `#[Locked]`, so it cannot be set from the browser before the OTP step.
 
