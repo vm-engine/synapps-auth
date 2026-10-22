@@ -20,6 +20,7 @@ return [
     'acl_rules' => 'Manajemen Aturan ACL',
     'login_attempts' => 'Percobaan Login (Hanya Lihat)',
     'activity_log' => 'Log Aktivitas (Hanya Lihat)',
+    'blocked_logins' => 'Login Terblokir',
     'profile' => 'Profil Pengguna',
     'settings' => 'Pengaturan Autentikasi',
 ];

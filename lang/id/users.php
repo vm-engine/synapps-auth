@@ -63,6 +63,9 @@ return [
     'ban' => 'Ban Pengguna',
     'unban' => 'Hapus Ban Pengguna',
     'delete' => 'Hapus',
+    'restore' => 'Pulihkan',
+    'permanent_delete' => 'Hapus Permanen',
+    'show_trashed' => 'Tampilkan yang Dihapus',
     'toggle_status' => 'Ubah Aktif/Tidak Aktif',
 
     // Formulir
@@ -156,6 +159,11 @@ return [
         'cannot_toggle_banned' => 'Tidak dapat mengubah status pengguna yang dibanned. Silakan hapus ban terlebih dahulu.',
         'permission_denied' => 'Izin ditolak.',
         'invalid_delete_token' => 'Token hapus tidak valid. Silakan muat ulang halaman.',
+        'user_restored' => 'Pengguna berhasil dipulihkan.',
+        'restore_failed' => 'Gagal memulihkan pengguna.',
+        'user_permanently_deleted' => 'Pengguna berhasil dihapus permanen.',
+        'permanent_delete_failed' => 'Gagal menghapus pengguna secara permanen.',
+        'permanent_delete_blocked' => 'Pengguna ini tidak dapat dihapus permanen — data masih ada di: :tables.',
     ],
 
     // Validasi

@@ -20,6 +20,7 @@ return [
     'acl_rules' => 'ACL Rules Management',
     'login_attempts' => 'Login Attempts (View Only)',
     'activity_log' => 'Activity Log (View Only)',
+    'blocked_logins' => 'Blocked Logins',
     'profile' => 'User Profile',
     'settings' => 'Authentication Settings',
 ];

@@ -1,6 +1,6 @@
 <div
     class="relative overflow-y-auto"
-    x-data="{ pageName: 'Edit Role', isHome: false }"
+    x-data="{ pageName: @js(__('synauth::roles.edit_title')), isHome: false }"
 >
     @include('synapps::components.layouts.partials.breadcrumbs')
 

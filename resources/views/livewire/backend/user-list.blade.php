@@ -1,4 +1,4 @@
-<div x-data="{ pageName: 'User Management', isHome: false, drawerOpen: false }">
+<div x-data="{ pageName: @js(__('synauth::users.title')), isHome: false, drawerOpen: false }">
     @include('synapps::components.layouts.partials.breadcrumbs')
 
     <!-- Confirmation Dialog -->

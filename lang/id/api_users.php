@@ -76,6 +76,27 @@ return [
         'ips_updated' => 'Daftar putih IP token diperbarui.',
     ],
 
+    // Manajemen signing secret
+    'signing_secret' => [
+        'column_label' => 'Signing Secret',
+        'generate' => 'Buat',
+        'rotate' => 'Ganti',
+        'clear' => 'Hapus',
+        'configured' => 'Sudah diatur',
+        'not_configured' => 'Belum diatur',
+        'generated_title' => 'Signing Secret Dibuat',
+        'generated_warning' => 'Signing secret hanya ditampilkan kali ini. Salin sekarang dan simpan dengan aman — secret tidak dapat dipulihkan nanti.',
+        'copy' => 'Salin Secret',
+        'dismiss' => 'Saya sudah menyalin secret',
+        'confirm_rotate_title' => 'Ganti Signing Secret',
+        'confirm_rotate_message' => 'Mengganti akan langsung membatalkan signing secret saat ini. Klien yang masih memakai secret lama akan gagal verifikasi tanda tangan sampai beralih ke secret baru. Lanjutkan?',
+        'confirm_clear_title' => 'Hapus Signing Secret',
+        'confirm_clear_message' => 'Menghapus akan melepas signing secret dari token ini. Setiap request bertanda tangan yang memakai token ini akan ditolak dengan galat "signing_not_configured" sampai secret baru dibuat. Lanjutkan?',
+        'secret_generated' => 'Signing secret berhasil dibuat.',
+        'secret_rotated' => 'Signing secret berhasil diganti.',
+        'secret_cleared' => 'Signing secret berhasil dihapus.',
+    ],
+
     // Manajemen client token
     'client_token' => [
         'section_title' => 'Client Token (Kredensial Login)',

@@ -237,7 +237,7 @@
     (() => {
         const register = () => {
             Alpine.data('authRoleCreatePage', () => ({
-                pageName: 'Create Role',
+                pageName: @js(__('synauth::roles.create_title')),
                 isHome: false,
                 autoSlug: true,
                 generateSlug(name) {

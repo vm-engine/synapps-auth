@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Indonesian translations were missing for the API-user signing secret, the "Access Denied" permission notice, and restoring / permanently deleting users (27 keys); they showed as raw keys on an `id` app.
+- `roles.messages.no_permission_delete` (role list) and `acl.blocked_logins` (`module.json`) were used but defined in no language; both are now in `en` and `id`.
+- The user, API user, role, role create/edit and blocked-logins pages had English page titles hardcoded in `x-data`; they now use the existing translated titles.
+
 ## [3.2.4] - 2026-10-21
 
 ### Fixed

@@ -111,6 +111,7 @@ return [
         'no_permission_manage' => 'Anda tidak memiliki izin untuk mengelola peran.',
         'no_permission_create' => 'Anda tidak memiliki izin untuk membuat peran.',
         'no_permission_edit' => 'Anda tidak memiliki izin untuk mengedit peran ini.',
+        'no_permission_delete' => 'Anda tidak memiliki izin untuk menghapus peran ini.',
         'no_permission_permissions' => 'Anda tidak memiliki izin untuk mengelola izin peran ini.',
         'invalid_delete_token' => 'Token hapus tidak valid. Silakan muat ulang halaman.',
     ],

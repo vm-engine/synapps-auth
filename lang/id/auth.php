@@ -14,6 +14,8 @@ return [
     */
 
     'backend_access_denied' => 'Anda tidak memiliki izin untuk mengakses area admin.',
+    'permission_denied_title' => 'Akses Ditolak',
+    'permission_denied' => 'Anda tidak memiliki izin untuk mengakses bagian ini.',
 
     'login' => [
         'title' => 'Masuk',

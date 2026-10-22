@@ -1,4 +1,4 @@
-<div x-data="{ pageName: 'Role Management', isHome: false }">
+<div x-data="{ pageName: @js(__('synauth::roles.title')), isHome: false }">
     @include('synapps::components.layouts.partials.breadcrumbs')
 
     <!-- Confirmation Dialog -->
