@@ -32,7 +32,7 @@ it('denies, dispatches a notify toast, and redirects to the dashboard when the p
     $component = Livewire::test($componentClass::class)->call('checkGuard');
 
     expect($component->get('granted'))->toBeFalse();
-    $component->assertRedirect(route('backend.home.dashboard'));
+    $component->assertRedirect(backend_route('home.dashboard'));
     $component->assertDispatched(
         'notify',
         variant: 'danger',

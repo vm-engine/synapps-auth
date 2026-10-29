@@ -26,13 +26,13 @@ test('a same-origin back URL is used as-is', function () {
 });
 
 test('a null back URL falls back to the default dashboard', function () {
-    expect(resolveOtpChallengeBackUrl(null))->toBe(url('/apps/dashboard'));
+    expect(resolveOtpChallengeBackUrl(null))->toBe(backend_route(config('synapps.auth.routes.after_login')));
 });
 
 test('a back URL pointing at the challenge page itself falls back to the default dashboard', function () {
     $challengeUrl = route('auth.otp-challenge');
 
-    expect(resolveOtpChallengeBackUrl($challengeUrl))->toBe(url('/apps/dashboard'));
+    expect(resolveOtpChallengeBackUrl($challengeUrl))->toBe(backend_route(config('synapps.auth.routes.after_login')));
 });
 
 test('a subdomain-suffix host bypass is rejected', function () {
@@ -41,21 +41,21 @@ test('a subdomain-suffix host bypass is rejected', function () {
     // substring prefix of the attacker's real host.
     $payload = 'http://'.parse_url(url('/'), PHP_URL_HOST).'.attacker.com/phish';
 
-    expect(resolveOtpChallengeBackUrl($payload))->toBe(url('/apps/dashboard'));
+    expect(resolveOtpChallengeBackUrl($payload))->toBe(backend_route(config('synapps.auth.routes.after_login')));
 });
 
 test('a userinfo (@) host bypass is rejected', function () {
     $payload = 'http://'.parse_url(url('/'), PHP_URL_HOST).'@attacker.com/';
 
-    expect(resolveOtpChallengeBackUrl($payload))->toBe(url('/apps/dashboard'));
+    expect(resolveOtpChallengeBackUrl($payload))->toBe(backend_route(config('synapps.auth.routes.after_login')));
 });
 
 test('a bare concatenated host bypass is rejected', function () {
     $payload = 'http://'.parse_url(url('/'), PHP_URL_HOST).'attacker.com/';
 
-    expect(resolveOtpChallengeBackUrl($payload))->toBe(url('/apps/dashboard'));
+    expect(resolveOtpChallengeBackUrl($payload))->toBe(backend_route(config('synapps.auth.routes.after_login')));
 });
 
 test('an entirely different scheme/host is rejected', function () {
-    expect(resolveOtpChallengeBackUrl('https://attacker.com/'))->toBe(url('/apps/dashboard'));
+    expect(resolveOtpChallengeBackUrl('https://attacker.com/'))->toBe(backend_route(config('synapps.auth.routes.after_login')));
 });

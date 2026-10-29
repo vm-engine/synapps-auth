@@ -44,7 +44,7 @@ beforeEach(function () {
 });
 
 test('login page can be rendered', function () {
-    $response = $this->get('/login');
+    $response = $this->get(route('auth.login'));
 
     $response->assertStatus(200);
     $response->assertSee('wire:'); // Check Livewire is present
@@ -63,14 +63,14 @@ test('users can authenticate with correct credentials', function () {
 });
 
 test('login redirects to the originally intended url when set', function () {
-    session(['url.intended' => '/profile/security']);
+    session(['url.intended' => route('auth.profile.security')]);
 
     Livewire::test(Login::class)
         ->set('credential', 'test@example.com')
         ->set('password', 'password123')
         ->call('login')
         ->assertHasNoErrors()
-        ->assertRedirect('/profile/security');
+        ->assertRedirect(route('auth.profile.security'));
 
     expect(Auth::check())->toBeTrue();
 });

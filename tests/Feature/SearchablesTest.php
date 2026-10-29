@@ -22,7 +22,7 @@ it('declares the extra auth pages as searchables', function () {
 
 it('points every searchable at an existing route', function () {
     foreach (authSearchables() as $key => $entry) {
-        expect(Route::has('backend.'.$entry['route']) || Route::has($entry['route']))
+        expect(Route::has(backend_route($entry['route'], nameOnly: true)) || Route::has($entry['route']))
             ->toBeTrue("Searchable [{$key}] route [{$entry['route']}] does not exist");
     }
 });

@@ -647,9 +647,9 @@ test('activity log supports pagination', function () {
 test('guest cannot access profile pages', function () {
     Auth::logout();
 
-    $this->get('/profile')->assertRedirect(route('auth.login'));
-    $this->get('/profile/security')->assertRedirect(route('auth.login'));
-    $this->get('/profile/activity')->assertRedirect(route('auth.login'));
+    $this->get(route('auth.profile.edit'))->assertRedirect(route('auth.login'));
+    $this->get(route('auth.profile.security'))->assertRedirect(route('auth.login'));
+    $this->get(route('auth.profile.activity'))->assertRedirect(route('auth.login'));
 });
 
 test('user cannot access other users profile', function () {

@@ -29,7 +29,7 @@ beforeEach(function () {
 });
 
 test('forgot password page can be rendered', function () {
-    $response = $this->get('/password/reset');
+    $response = $this->get(route('auth.password.request'));
 
     $response->assertStatus(200);
     $response->assertSee('wire:'); // Check Livewire is present
@@ -118,7 +118,7 @@ test('users can reset password with valid token', function () {
         ->set('password_confirmation', 'NewPassword123!')
         ->call('resetPassword')
         ->assertHasNoErrors()
-        ->assertRedirect('/login');
+        ->assertRedirect(route('auth.login'));
 
     // Verify password was updated
     $this->user->refresh();

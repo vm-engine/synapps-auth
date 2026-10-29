@@ -33,7 +33,7 @@ function blockedIpRow(): BlockedIp
 }
 
 it('gates the page route with the blocked_logins read permission', function () {
-    $middleware = Route::getRoutes()->getByName('backend.auth.blocked_logins.index')->gatherMiddleware();
+    $middleware = Route::getRoutes()->getByName(backend_route('auth.blocked_logins.index', nameOnly: true))->gatherMiddleware();
 
     expect($middleware)->toContain('can-access:auth.blocked_logins.read')
         ->not->toContain('can-access:auth.activity_log.read');
