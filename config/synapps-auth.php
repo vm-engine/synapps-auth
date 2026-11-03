@@ -74,4 +74,28 @@ return [
             'cleanup_inactive_days' => env('SYNAPPS_AUTH_CLEANUP_INACTIVE_DAYS', null),
         ],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Roles
+    |--------------------------------------------------------------------------
+    |
+    | 'seeder' maps a role slug to the display name a FRESH install or tenant
+    | starts with, e.g. ["admin" => "Amilin"]. Slugs never change, so grants,
+    | policies and has-role checks are unaffected. Set it per deployment in
+    | synapps/config/auth.json; it survives `synauth:config`.
+    |
+    | This is a seed default, NOT the source of truth: the seeders use
+    | firstOrCreate, so adding an override later leaves existing rows alone.
+    | The database (editable in the Roles UI) always wins.
+    |
+    | Note this default is cosmetic — mergeConfigFrom is shallow, so a
+    | deployment's `roles` block replaces it wholesale. Every read supplies its
+    | own hardcoded fallback, which is the real guarantee. Do not park
+    | load-bearing keys beside 'seeder' here; they would be silently dropped.
+    |
+    */
+    'roles' => [
+        'seeder' => [],
+    ],
 ];

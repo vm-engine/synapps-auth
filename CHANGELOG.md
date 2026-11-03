@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-11-03
+
+### Added
+- Per-deployment role **label** overrides: the seeders now name each role from `config("synapps.auth.roles.seeder.{$slug}", $defaultName)`, so one installation can call the `admin` role "Amilin" while another keeps "Administrator". Set it under `roles.seeder` in `synapps/config/auth.json` (the key survives `synauth:config`). Role **slugs** (`dev`, `admin`, `user`, `guest`) are unchanged, so grants, policies, `has-role` checks and tests are unaffected. An absent key yields the hardcoded default, so this is fully backward compatible.
+  - It is a seed default, not the source of truth: the seeders use `firstOrCreate`, so an override only names a role when it is first inserted (fresh install or newly provisioned tenant) and never overwrites a name an admin edited in the Roles UI. Per-deployment, not per-tenant. Model factories keep hardcoded names on purpose — they are test fixtures, not deployment config.
+  - Other Synapse modules that seed their own roles follow the same `synapps.auth.roles.seeder.*` convention, so labels stay consistent across packages.
+- `synauth:install` now asks to confirm the dev user password and rejects a mismatch, instead of silently accepting a typo in a password that cannot be recovered.
+
+### Fixed
+- The Blocked Logins page threw `View not found` because it still included the `synapps::components.layouts.partials.loader` partial, which no longer exists.
+
 ## [3.2.5] - 2026-10-29
 
 ### Fixed

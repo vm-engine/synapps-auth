@@ -78,6 +78,7 @@ it('completes the full install flow and registers the reCAPTCHA/avatar CSP domai
         ->expectsQuestion('Dev user email', 'smoketest@example.test')
         ->expectsQuestion('Dev user username', 'smoketestdev')
         ->expectsQuestion('Dev user password', 'Sm0keTest!234')
+        ->expectsQuestion('Confirm dev user password', 'Sm0keTest!234')
         ->assertExitCode(0);
 
     // Dev user + role were actually created.

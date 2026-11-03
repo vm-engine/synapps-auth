@@ -21,7 +21,7 @@ class RolesTableSeeder extends Seeder
         Role::firstOrCreate(
             ['slug' => 'user'],
             [
-                'name' => 'User',
+                'name' => config('synapps.auth.roles.seeder.user', 'User'),
                 'level' => 10,
                 'based_on_id' => null,
                 'description' => 'Standard user role with basic permissions',
@@ -34,7 +34,7 @@ class RolesTableSeeder extends Seeder
         Role::firstOrCreate(
             ['slug' => 'guest'],
             [
-                'name' => 'Guest',
+                'name' => config('synapps.auth.roles.seeder.guest', 'Guest'),
                 'level' => 15,
                 'based_on_id' => null,
                 'description' => 'Guest role with minimal permissions',

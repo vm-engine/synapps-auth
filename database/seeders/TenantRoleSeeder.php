@@ -24,7 +24,7 @@ class TenantRoleSeeder extends Seeder
         Role::firstOrCreate(
             ['slug' => 'dev'],
             [
-                'name' => 'Developer',
+                'name' => config('synapps.auth.roles.seeder.dev', 'Developer'),
                 'level' => 0,
                 'based_on_id' => null,
                 'description' => 'Developer/Superuser role with full access to all features',
@@ -37,7 +37,7 @@ class TenantRoleSeeder extends Seeder
         Role::firstOrCreate(
             ['slug' => 'admin'],
             [
-                'name' => 'Administrator',
+                'name' => config('synapps.auth.roles.seeder.admin', 'Administrator'),
                 'level' => 5,
                 'based_on_id' => null,
                 'description' => 'Administrator role with elevated privileges',

@@ -398,6 +398,27 @@ Besides the per-user block, an IP address is blocked for `ip_block_duration_minu
 
 Behind a proxy or load balancer, configure Laravel's TrustProxies, otherwise every request has the proxy's IP and one bad actor blocks everybody.
 
+### Role Label Overrides (`roles.seeder`)
+
+Role **slugs** are fixed (`dev`, `admin`, `user`, `guest`) — grants, policies, `has-role` checks and tests all key off them and never change. Only the display **name** is overridable per deployment, so one installation can call the `admin` role "Amilin" while another keeps "Administrator":
+
+```json
+{
+    "roles": {
+        "seeder": {
+            "admin": "Amilin",
+            "user": "Anggota"
+        }
+    }
+}
+```
+
+The seeders read `config("synapps.auth.roles.seeder.{$slug}", $defaultName)`, each with its own hardcoded fallback — an absent key simply yields the default, so this is fully backward compatible. The key survives `synauth:config` (it merges recursively over your existing file).
+
+**This is a seed default, not the source of truth.** The seeders use `firstOrCreate`, so the override only names a role the moment it is first inserted — on a fresh install or a newly provisioned tenant. Adding the key to an existing installation changes nothing, and a name an admin edited in the Roles UI is never overwritten by a re-run. The database always wins. It is per-deployment, not per-tenant.
+
+Other Synapse modules that seed their own roles follow the same `synapps.auth.roles.seeder.*` convention, so labels stay consistent across packages. Model factories deliberately keep hardcoded names — they are test fixtures, not deployment config.
+
 ### Editing Configuration
 
 You can manually edit `synapps/config/auth.json` to change settings. After editing, clear the config cache:

@@ -452,6 +452,12 @@ class SynAuthInstall extends Command
             },
         );
 
+        password(
+            label: 'Confirm dev user password',
+            required: true,
+            validate: fn ($value) => $value === $devPassword ? null : 'Password confirmation does not match',
+        );
+
         // Run migrations
         $this->newLine();
         $this->components->info('Running migrations...');
