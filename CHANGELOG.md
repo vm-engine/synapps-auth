@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.1] - 2026-11-04
+
+### Fixed
+- `UserForm::save()` re-throws an exception that renders its own response instead of flattening it into a flash message. A host that guards user creation with a plan or quota check (throwing an exception whose `render()` returns, say, a 422 with an upgrade payload) saw that response swallowed: the form returned 200 with no errors, no row written and no message, so it appeared to do nothing. Exceptions without a `render()` method are still caught and flashed exactly as before.
+- `StrongPasswordRule` judges an e-mail address by its local part only. Tokenising the whole address turned the domain and TLD into forbidden tokens, so a user at any `.test` address could not use a password containing `test` — and `mail`, `cloud` or a company name did the same on a real domain. A password containing the address's own local part is still refused, and `email` does not have to be removed from `password.check_fields` to work around it.
+- The login page prints the registration success message once. The success alert was titled with `auth.messages.registration_success` while its body was the flashed `registration_success_verify`, which opens with that same sentence — so the page read "Pendaftaran berhasil. Pendaftaran berhasil. Silakan periksa email Anda…".
+
 ## [3.3.0] - 2026-11-03
 
 ### Added
