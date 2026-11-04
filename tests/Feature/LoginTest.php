@@ -413,3 +413,16 @@ test('inactive user login records failed attempt with correct reason', function 
     expect($attempt->successful)->toBeFalse();
     expect($attempt->failure_reason)->toBe('account_inactive');
 });
+
+test('the registration success flash is printed once on the login page', function () {
+    // The alert used to be titled with registration_success while its body was
+    // registration_success_verify, which opens with that same sentence. The locale is pinned so
+    // the assertion cannot pass vacuously on a locale where the key resolves to something else.
+    app()->setLocale('en');
+
+    session()->flash('success', __('synauth::auth.messages.registration_success_verify'));
+
+    $html = Livewire::test(Login::class)->html();
+
+    expect(substr_count($html, __('synauth::auth.messages.registration_success')))->toBe(1);
+});

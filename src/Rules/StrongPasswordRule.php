@@ -132,6 +132,17 @@ class StrongPasswordRule implements DataAwareRule, ValidationRule, ValidatorAwar
                 continue;
             }
 
+            // An address is judged by its local part only. Tokenising the whole of it turns the domain and the
+            // TLD into tokens too, so every password containing "test" was refused for a user at any .test
+            // address — and "mail", "cloud" or a company name would do the same on a real domain.
+            if (str_contains($fieldValue, '@')) {
+                $fieldValue = explode('@', $fieldValue, 2)[0];
+
+                if ($fieldValue === '') {
+                    continue;
+                }
+            }
+
             if ($this->containsToken($password, $fieldValue)) {
                 return true;
             }

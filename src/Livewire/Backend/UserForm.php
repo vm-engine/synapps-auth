@@ -243,6 +243,13 @@ class UserForm extends Component
 
             $this->redirectRoute(backend_route('auth.users.index', nameOnly: true), navigate: true);
         } catch (Exception $e) {
+            // An exception that renders itself carries its own response: the host's plan/quota guard throws one
+            // that renders as a 422 with an upgrade payload. Flattening it into a flash means that response
+            // never reaches the browser, so the user sees a form that did nothing and no reason why.
+            if (method_exists($e, 'render')) {
+                throw $e;
+            }
+
             session()->flash('error', __('synauth::users.messages.save_failed').': '.$e->getMessage());
         }
     }

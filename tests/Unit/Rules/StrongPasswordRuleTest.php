@@ -103,3 +103,29 @@ test('matching is case-insensitive', function () {
 
     expect(strongPasswordFails(['password' => 'DRAGON123!']))->toBeTrue();
 });
+
+test('an email address is judged by its local part, not its domain', function () {
+    config([
+        'synapps.auth.password.stronger_validation' => true,
+        'synapps.auth.password.check_fields' => ['email'],
+        'synapps.auth.password.common_words' => [],
+    ]);
+
+    // The domain and the TLD must not become tokens: a user at any .test address could not use
+    // a password containing "test", and "mail" or a company name would do the same on a real domain.
+    expect(strongPasswordFails([
+        'email' => 'jonathan@example.test',
+        'password' => 'Example123!',
+    ]))->toBeFalse();
+
+    expect(strongPasswordFails([
+        'email' => 'jonathan@example.test',
+        'password' => 'Mytest123!',
+    ]))->toBeFalse();
+
+    // The local part is still a real protection.
+    expect(strongPasswordFails([
+        'email' => 'jonathan@example.test',
+        'password' => 'Jonathan123!',
+    ]))->toBeTrue();
+});

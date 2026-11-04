@@ -23,11 +23,10 @@
             </div>
 
             @session('success')
-                <x-synapse-alert
-                    class="mb-4"
-                    type="success"
-                    :title="__('synauth::auth.messages.registration_success')"
-                >
+                {{-- No title: the flashed message is already a full sentence, and the registration messages open
+                     with "Registration successful." themselves, so titling the alert with that same key printed
+                     it twice — "Pendaftaran berhasil. Pendaftaran berhasil. Silakan periksa email Anda…". --}}
+                <x-synapse-alert class="mb-4" type="success">
                     {{ session('success') }}
                 </x-synapse-alert>
             @endsession

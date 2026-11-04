@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Livewire\Backend\UserForm;
@@ -12,6 +13,7 @@ use VmEngine\SynAuth\Models\RolePermission;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Models\UserActivity;
 use VmEngine\SynAuth\Services\OtpProtectionService;
+use VmEngine\SynAuth\Services\UserService;
 
 uses(RefreshDatabase::class);
 
@@ -1095,4 +1097,60 @@ test('admin can create a user with password expiry enabled', function () {
     $user = User::where('email', 'expiring@example.com')->first();
     expect($user->password_expiry_enabled)->toBeTrue()
         ->and($user->password_expiry_days)->toBeNull();
+});
+
+// ============================================
+// SAVE FAILURE PATH
+// ============================================
+
+test('a renderable exception from the user service escapes save so its own response is used', function () {
+    $this->actingAs($this->devUser);
+
+    // A host's plan/quota guard throws an exception that renders itself (here, a 422 with an
+    // upgrade payload). Catching it and flashing the message would mean that response never
+    // reaches the browser, so the form appears to do nothing.
+    $renderable = new class('quota exceeded') extends RuntimeException
+    {
+        public function render(): Response
+        {
+            return response('upgrade required', 422);
+        }
+    };
+
+    $this->partialMock(UserService::class, function ($mock) use ($renderable) {
+        $mock->shouldReceive('create')->once()->andThrow($renderable);
+    });
+
+    expect(fn () => Livewire::test(UserForm::class)
+        ->set('name', 'Quota User')
+        ->set('email', 'quota@example.com')
+        ->set('username', 'quotauser')
+        ->set('password', 'SecurePass123!')
+        ->set('password_confirmation', 'SecurePass123!')
+        ->set('roles', [$this->userRole->id])
+        ->set('status', User::STATUS_ACTIVE)
+        ->call('save'))
+        ->toThrow($renderable::class);
+});
+
+test('a plain exception from the user service is still handled inside save, not thrown', function () {
+    $this->actingAs($this->devUser);
+
+    // The re-throw above must stay narrow: an exception that does not render itself is still
+    // caught and turned into a flash, so the form keeps working for every other host.
+    $this->partialMock(UserService::class, function ($mock) {
+        $mock->shouldReceive('create')->once()->andThrow(new RuntimeException('database is on fire'));
+    });
+
+    expect(fn () => Livewire::test(UserForm::class)
+        ->set('name', 'Doomed User')
+        ->set('email', 'doomed@example.com')
+        ->set('username', 'doomeduser')
+        ->set('password', 'SecurePass123!')
+        ->set('password_confirmation', 'SecurePass123!')
+        ->set('roles', [$this->userRole->id])
+        ->set('status', User::STATUS_ACTIVE)
+        ->call('save')
+        ->assertHasNoErrors())
+        ->not->toThrow(RuntimeException::class);
 });
