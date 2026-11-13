@@ -160,7 +160,7 @@ class ActivityLogViewer extends Component
     }
 
     /**
-     * @return JsonResponse|Collection<int, array{value: int, label: non-falsy-string}>
+     * @return JsonResponse|Collection<int, array{value: int, label: string}>
      */
     public function searchUser(string $search, UserService $userService): JsonResponse|Collection
     {

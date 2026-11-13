@@ -1,5 +1,5 @@
 <div x-data="{ pageName: @js(__('synauth::roles.title')), isHome: false }">
-    @include('synapps::components.layouts.partials.breadcrumbs')
+    <x-synapse-breadcrumbs :breadcrumbs="$breadcrumbs ?? null" />
 
     <!-- Confirmation Dialog -->
     <x-synapse-confirm-dialog />

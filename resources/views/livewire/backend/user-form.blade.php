@@ -2,7 +2,7 @@
     class="relative overflow-y-auto"
     x-data="{ pageName: '{{ $isEditMode ? __('synauth::users.edit_user') : __('synauth::users.create_user') }}', isHome: false }"
 >
-    @include('synapps::components.layouts.partials.breadcrumbs')
+    <x-synapse-breadcrumbs :breadcrumbs="$breadcrumbs ?? null" />
 
     <!-- Dev User Warning -->
     @if ($isDevUser)

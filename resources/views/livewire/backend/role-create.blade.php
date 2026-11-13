@@ -2,7 +2,7 @@
     class="relative overflow-y-auto"
     x-data="authRoleCreatePage()"
 >
-    @include('synapps::components.layouts.partials.breadcrumbs')
+    <x-synapse-breadcrumbs :breadcrumbs="$breadcrumbs ?? null" />
 
     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 mb-16">
         <div class="space-y-6">

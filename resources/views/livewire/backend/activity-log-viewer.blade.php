@@ -5,7 +5,7 @@
     <livewire:synauth-otp-verify-action />
     <livewire:synauth-activity-metadata-viewer />
 
-    @include('synapps::components.layouts.partials.breadcrumbs')
+    <x-synapse-breadcrumbs :breadcrumbs="$breadcrumbs ?? null" />
 
     <!-- Filters Section -->
     <div class="card mb-6">

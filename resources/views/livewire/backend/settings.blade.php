@@ -1,5 +1,5 @@
 <div x-data="{ pageName: '{{ __('auth::menu.be.settings') }}', isHome: false }">
-    @include('synapps::components.layouts.partials.breadcrumbs')
+    <x-synapse-breadcrumbs :breadcrumbs="$breadcrumbs ?? null" />
 
     <div class="space-y-5 sm:space-y-6">
         {{-- Tab Navigation --}}

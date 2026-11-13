@@ -2,7 +2,7 @@
     class="relative overflow-y-auto"
     x-data="authUserPermissions()"
 >
-    @include('synapps::components.layouts.partials.breadcrumbs')
+    <x-synapse-breadcrumbs :breadcrumbs="$breadcrumbs ?? null" />
 
     <div class="card mb-6">
         <div class="card-body">

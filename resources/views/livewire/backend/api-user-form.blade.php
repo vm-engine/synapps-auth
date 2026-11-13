@@ -2,7 +2,7 @@
     class="relative overflow-y-auto"
     x-data="{ pageName: '{{ $isEditMode ? __('synauth::api_users.edit_api_user') : __('synauth::api_users.create_api_user') }}', isHome: false }"
 >
-    @include('synapps::components.layouts.partials.breadcrumbs')
+    <x-synapse-breadcrumbs :breadcrumbs="$breadcrumbs ?? null" />
 
     <!-- Confirmation Dialog -->
     <x-synapse-confirm-dialog />
