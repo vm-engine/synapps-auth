@@ -324,6 +324,13 @@
                     @endif
                 </div>
             </div>
+
+            @if ($isEditMode && config('synapps.auth.features.passkeys', false))
+                <livewire:synauth-backend.user-passkeys
+                    :user-id="$userId"
+                    :key="'user-passkeys-'.$userId"
+                />
+            @endif
         </div>
     </div>
 

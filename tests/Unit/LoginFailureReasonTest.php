@@ -22,5 +22,6 @@ it('matches the exact strings written by AuthService::recordFailedAttempt', func
         'account_blocked_after_max_attempts',
         'password_change_required',
         'ip_blocked',
+        'invalid_passkey',
     ]);
 });

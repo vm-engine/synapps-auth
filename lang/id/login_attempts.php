@@ -39,6 +39,7 @@ return [
         'account_blocked_after_max_attempts' => 'Diblokir setelah terlalu banyak percobaan gagal',
         'password_change_required' => 'Wajib ganti kata sandi',
         'ip_blocked' => 'Alamat IP diblokir sementara',
+        'invalid_passkey' => 'Masuk dengan passkey gagal',
     ],
 
     'no_results' => 'Tidak ada percobaan login gagal yang cocok dengan filter Anda.',

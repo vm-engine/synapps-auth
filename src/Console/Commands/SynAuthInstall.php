@@ -122,6 +122,13 @@ class SynAuthInstall extends Command
             validate: fn ($value) => is_numeric($value) && $value > 0 ? null : 'Must be a positive number',
         ) : 8;
 
+        // Passkeys (WebAuthn) — independent of 2FA; a verified passkey is both factors
+        $passkeys = confirm(
+            label: 'Enable passkey sign-in?',
+            default: false,
+            hint: 'Touch ID, Face ID, Windows Hello or a security key. Browsers only allow it over HTTPS.'
+        );
+
         $this->newLine();
         $this->components->info('Session 2FA Refresh');
         $this->newLine();
@@ -509,6 +516,7 @@ class SynAuthInstall extends Command
                 'two_factor' => $twoFactor,
                 'email_otp' => $emailOtp,
                 'totp' => $totp,
+                'passkeys' => $passkeys,
                 'remember_me' => $rememberMe,
                 'password_reset' => $passwordReset,
             ],

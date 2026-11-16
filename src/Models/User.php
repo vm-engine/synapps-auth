@@ -236,6 +236,16 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Passkeys (WebAuthn credentials) the user can sign in with.
+     *
+     * @return HasMany<Passkey, $this>
+     */
+    public function passkeys(): HasMany
+    {
+        return $this->hasMany(Passkey::class);
+    }
+
+    /**
      * Get the user who changed this user's status.
      *
      * @return BelongsTo<User, $this>

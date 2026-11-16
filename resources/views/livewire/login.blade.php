@@ -22,14 +22,20 @@
                 </p>
             </div>
 
-            @session('success')
+            {{-- @if, not @session: Livewire morph-marks @if blocks only. Unmarked, the first re-render after a
+                 flash (e.g. "logged out") drops the alert, the morph misaligns the siblings and replaces the
+                 passkey block, cutting off a sign-in in progress. --}}
+            @if (session()->has('success'))
                 {{-- No title: the flashed message is already a full sentence, and the registration messages open
                      with "Registration successful." themselves, so titling the alert with that same key printed
                      it twice — "Pendaftaran berhasil. Pendaftaran berhasil. Silakan periksa email Anda…". --}}
-                <x-synapse-alert class="mb-4" type="success">
+                <x-synapse-alert
+                    class="mb-4"
+                    type="success"
+                >
                     {{ session('success') }}
                 </x-synapse-alert>
-            @endsession
+            @endif
 
             @if ($errorMessage)
                 <x-synapse-alert
@@ -66,7 +72,7 @@
                         name="credential"
                         type="{{ $inputType }}"
                         wire:model="credential"
-                        autocomplete="{{ $loginMode === 'email' ? 'email' : 'username' }}"
+                        autocomplete="{{ $loginMode === 'email' ? 'email' : 'username' }}{{ config('synapps.auth.features.passkeys', false) ? ' webauthn' : '' }}"
                         required
                         placeholder="{{ $credentialPlaceholder }}"
                     />
@@ -123,6 +129,33 @@
                         {{ __('synauth::auth.login.submitting') }}</span>
                 </button>
             </div>
+
+            @if (config('synapps.auth.features.passkeys', false))
+                <div
+                    class="mt-4"
+                    x-data="synauthPasskeyLogin"
+                    x-show="supported"
+                    x-cloak
+                >
+                    <div class="mb-4 flex items-center gap-3 text-xs uppercase text-gray-500">
+                        <span class="h-px flex-1 bg-gray-200"></span>
+                        {{ __('synauth::passkeys.login.divider') }}
+                        <span class="h-px flex-1 bg-gray-200"></span>
+                    </div>
+                    <button
+                        class="btn secondary w-full"
+                        type="button"
+                        x-on:click="signIn"
+                        x-bind:disabled="busy"
+                    >
+                        <span
+                            class="ph ph-fingerprint"
+                            aria-hidden="true"
+                        ></span>
+                        {{ __('synauth::passkeys.login.button') }}
+                    </button>
+                </div>
+            @endif
 
             <div class="mt-4 space-y-2 text-center">
                 @if (config('synapps.auth.features.password_reset', true))
@@ -301,5 +334,93 @@
                 @endif
             </div>
         </form>
+    @endif
+
+    @if (config('synapps.auth.features.passkeys', false))
+        <script nonce="{{ csp_nonce() }}">
+            (() => {
+                const register = () => {
+                    Alpine.data('synauthPasskeyLogin', () => {
+                        // Kept outside Alpine's reactive proxy: native methods cannot be called through it.
+                        let abortController = null;
+
+                        const abortPending = () => {
+                            if (abortController) {
+                                abortController.abort();
+                                abortController = null;
+                            }
+                        };
+
+                        return {
+                            supported: false,
+                            busy: false,
+
+                            async init() {
+                                this.supported = window.PublicKeyCredential !== undefined &&
+                                    typeof window.PublicKeyCredential.parseRequestOptionsFromJSON ===
+                                    'function';
+
+                                if (this.supported &&
+                                    typeof window.PublicKeyCredential.isConditionalMediationAvailable ===
+                                    'function' &&
+                                    await window.PublicKeyCredential.isConditionalMediationAvailable()) {
+                                    this.request('conditional');
+                                }
+                            },
+
+                            destroy() {
+                                abortPending();
+                            },
+
+                            signIn() {
+                                abortPending();
+                                this.request('optional');
+                            },
+
+                            async request(mediation) {
+                                const optionsJson = await this.$wire.passkeyLoginOptions();
+
+                                if (!optionsJson) {
+                                    return;
+                                }
+
+                                const controller = new AbortController();
+                                abortController = controller;
+                                this.busy = mediation !== 'conditional';
+
+                                try {
+                                    const credential = await navigator.credentials.get({
+                                        mediation,
+                                        signal: controller.signal,
+                                        publicKey: window.PublicKeyCredential
+                                            .parseRequestOptionsFromJSON(JSON.parse(optionsJson)),
+                                    });
+
+                                    if (credential) {
+                                        await this.$wire.loginWithPasskey(JSON.stringify(credential
+                                        .toJSON()));
+                                    }
+                                } catch (error) {
+                                    // NotAllowedError = the user cancelled; AbortError = we cancelled it.
+                                    if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') {
+                                        console.warn('Passkey sign-in failed', error);
+                                    }
+                                } finally {
+                                    if (abortController === controller) {
+                                        abortController = null;
+                                    }
+                                    this.busy = false;
+                                }
+                            },
+                        };
+                    });
+                };
+
+                document.addEventListener('alpine:init', register);
+                if (window.Alpine) {
+                    register();
+                }
+            })();
+        </script>
     @endif
 </div>

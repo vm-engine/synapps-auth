@@ -46,12 +46,14 @@ use VmEngine\SynAuth\Livewire\Backend\RolePermissions;
 use VmEngine\SynAuth\Livewire\Backend\Settings;
 use VmEngine\SynAuth\Livewire\Backend\UserForm;
 use VmEngine\SynAuth\Livewire\Backend\UserList;
+use VmEngine\SynAuth\Livewire\Backend\UserPasskeys;
 use VmEngine\SynAuth\Livewire\ForgotPassword;
 use VmEngine\SynAuth\Livewire\Login;
 use VmEngine\SynAuth\Livewire\OtpChallenge;
 use VmEngine\SynAuth\Livewire\OtpVerifyAction;
 use VmEngine\SynAuth\Livewire\Profile\ActivityLog;
 use VmEngine\SynAuth\Livewire\Profile\EditProfile;
+use VmEngine\SynAuth\Livewire\Profile\Passkeys;
 use VmEngine\SynAuth\Livewire\Profile\Security;
 use VmEngine\SynAuth\Livewire\Register;
 use VmEngine\SynAuth\Livewire\ResetPassword;
@@ -163,6 +165,7 @@ class SynAuthServiceProvider extends ServiceProvider
         Livewire::component('synauth-role-permissions', $resolver->resolve(RolePermissions::class));
         Livewire::component('synauth-backend.user-list', $resolver->resolve(UserList::class));
         Livewire::component('synauth-backend.user-form', $resolver->resolve(UserForm::class));
+        Livewire::component('synauth-backend.user-passkeys', $resolver->resolve(UserPasskeys::class));
         Livewire::component('synauth-backend.activity-log-viewer', $resolver->resolve(ActivityLogViewer::class));
         Livewire::component('synauth-backend.login-attempts-list', $resolver->resolve(LoginAttemptsList::class));
         Livewire::component('synauth-backend.blocked-logins-list', $resolver->resolve(BlockedLoginsList::class));
@@ -177,6 +180,7 @@ class SynAuthServiceProvider extends ServiceProvider
         // Profile management components
         Livewire::component('synauth-profile.edit-profile', $resolver->resolve(EditProfile::class));
         Livewire::component('synauth-profile.security', $resolver->resolve(Security::class));
+        Livewire::component('synauth-profile.passkeys', $resolver->resolve(Passkeys::class));
         Livewire::component('synauth-profile.activity-log', $resolver->resolve(ActivityLog::class));
 
         // Settings

@@ -23,7 +23,8 @@
     ],
     "require": {
         "laravel/sanctum": "^4.0",
-        "vm-engine/synapse": "^3.10"
+        "vm-engine/synapse": "^3.10",
+        "web-auth/webauthn-lib": "^5.3"
     },
     "require-dev": {
         "larastan/larastan": "^3.8",

@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Passkey (WebAuthn) sign-in, behind the new `features.passkeys` flag (off by default; `synauth:install` and `synauth:config` ask for it). The login page gets a "Sign in with a passkey" button and browser autofill (`autocomplete="… webauthn"`). Passkeys always require user verification (fingerprint, face or device PIN), so a passkey sign-in counts as both factors: no 2FA step follows, dev accounts included. IP blocks, banned / blocked / inactive accounts and email verification still apply.
+  - Browsers only offer passkeys over HTTPS. The relying party is the host of `app.url`; set `passkeys.rp_id` in `synapps/config/auth.json` to override it.
+  - Passkey requests are limited to 10 per minute per IP; a failed passkey is logged as login-attempt reason `invalid_passkey`.
+- A Passkeys section on the Security page: add one (after an email code check), rename it, remove it. The user is emailed whenever a passkey is added or removed.
+- A Passkeys panel on the backend user edit page, to remove one or all of a user's passkeys when a device is lost or stolen. It needs `auth.users.update` and the usual "lower-privilege users only" rule, and the user is emailed.
+- Activity log actions `passkey.added`, `passkey.renamed` and `passkey.removed`.
+- New `passkeys` table (run `php artisan migrate`) and a new dependency, `web-auth/webauthn-lib` ^5.3.
+- `VmEngine\SynAuth\Testing\SoftwareAuthenticator`, a software P-256 authenticator that produces real browser payloads, for host apps' passkey tests.
+
+### Changed
+- `AuthService::verify2FA()` takes its banned / blocked / inactive checks from a new `accountStatusFailure()` method, shared with `loginWithPasskey()`. Same checks, same messages.
+
+### Fixed
+- The login page's flashed success message (e.g. "You have been logged out successfully.") is an `@if` block instead of `@session`. Livewire only tracks `@if` blocks when it updates the page, so the first update after a flash rebuilt the elements below the message, which reset the password visibility toggle and cut off a passkey sign-in already in progress.
+
+### Security
+- `Login::$pendingUserId` is now `#[Locked]`, so the browser cannot point the 2FA step at a different account.
+
 ## [3.4.0] - 2026-11-13
 
 ### Changed

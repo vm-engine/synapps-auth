@@ -142,6 +142,12 @@ class SynAuthConfig extends Command
             );
         }
 
+        $config['features']['passkeys'] = confirm(
+            label: 'Enable passkey sign-in?',
+            default: $config['features']['passkeys'] ?? false,
+            hint: 'Touch ID, Face ID, Windows Hello or a security key. Browsers only allow it over HTTPS.'
+        );
+
         // Sync enabled flags into two_factor section
         $config['two_factor']['email_otp']['enabled'] = $config['features']['email_otp'];
         $config['two_factor']['totp']['enabled'] = $config['features']['totp'];

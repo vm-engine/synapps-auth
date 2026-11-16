@@ -6,10 +6,16 @@ namespace VmEngine\SynAuth\Livewire;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
+use VmEngine\SynAuth\Enums\LoginFailureReason;
 use VmEngine\SynAuth\Rules\RecaptchaRule;
 use VmEngine\SynAuth\Services\AuthService;
+use VmEngine\SynAuth\Services\PasskeyService;
+use VmEngine\SynAuth\Services\PasskeyVerificationFailed;
 use VmEngine\SynAuth\Services\RecaptchaService;
 use VmEngine\SynAuth\Traits\NeedsGuestLayout;
 use VmEngine\SynAuth\Traits\ResolvesAfterLoginRedirect;
@@ -19,6 +25,8 @@ class Login extends Component
     use NeedsGuestLayout;
     use ResolvesAfterLoginRedirect;
 
+    private const int PASSKEY_ATTEMPTS_PER_MINUTE = 10;
+
     public string $credential = '';
 
     public string $password = '';
@@ -27,6 +35,11 @@ class Login extends Component
 
     public bool $requires2FA = false;
 
+    /**
+     * Set only server-side after the password step; locked so the browser
+     * cannot point the 2FA step at another account.
+     */
+    #[Locked]
     public ?int $pendingUserId = null;
 
     public string $twoFactorCode = '';
@@ -157,6 +170,93 @@ class Login extends Component
 
         $this->errorMessage = $result['message'];
         $this->twoFactorCode = '';
+    }
+
+    /**
+     * Sign-in options JSON for navigator.credentials.get() (button and autofill).
+     * Returns an empty string when this IP is rate limited.
+     */
+    public function passkeyLoginOptions(): string
+    {
+        $passkeys = app(PasskeyService::class);
+        abort_unless($passkeys->isEnabled(), 404);
+
+        if ($this->passkeyRateLimited()) {
+            return '';
+        }
+
+        return $passkeys->loginOptions();
+    }
+
+    /**
+     * Finish a passkey sign-in with the browser's credential.toJSON() (as a JSON string).
+     * A verified passkey is both factors, so there is no 2FA step.
+     */
+    public function loginWithPasskey(string $credentialJson): void
+    {
+        $passkeys = app(PasskeyService::class);
+        abort_unless($passkeys->isEnabled(), 404);
+
+        $this->errorMessage = null;
+
+        if ($this->passkeyRateLimited()) {
+            $this->errorMessage = __('synauth::passkeys.login.throttled');
+
+            return;
+        }
+
+        $authService = app(AuthService::class);
+
+        try {
+            $user = $passkeys->verifyLogin($credentialJson)->user;
+        } catch (PasskeyVerificationFailed $exception) {
+            Log::debug('Passkey sign-in failed', ['reason' => $exception->getMessage()]);
+            $authService->recordFailedAttempt('', LoginFailureReason::InvalidPasskey->value, $exception->userId);
+            $this->errorMessage = __('synauth::passkeys.login.failed');
+
+            return;
+        }
+
+        if ($user === null) {
+            $this->errorMessage = __('synauth::passkeys.login.failed');
+
+            return;
+        }
+
+        $result = $authService->loginWithPasskey($user, $this->remember);
+
+        if ($result['success']) {
+            session()->flash('success', $result['message']);
+            $this->redirect($this->resolveAfterLoginRedirectUrl(), navigate: true);
+
+            return;
+        }
+
+        if (! empty($result['requires_verification'])) {
+            session()->flash('info', $result['message']);
+            $this->redirectRoute('auth.verification.notice', navigate: true);
+
+            return;
+        }
+
+        $this->errorMessage = $result['message'];
+    }
+
+    /**
+     * Counts one passkey request for this IP; true once the per-minute limit is reached.
+     * (Livewire calls bypass route throttling, so this is the limit.)
+     */
+    private function passkeyRateLimited(): bool
+    {
+        $key = 'synauth-passkey:'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($key, self::PASSKEY_ATTEMPTS_PER_MINUTE)) {
+            return true;
+        }
+
+        RateLimiter::hit($key, 60);
+
+        return false;
     }
 
     /**

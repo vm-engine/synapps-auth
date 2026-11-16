@@ -250,6 +250,79 @@ class AuthService
 
         // Re-check account status — an admin may have banned/blocked/deactivated the user
         // between first-factor verification and 2FA completion.
+        if ($failure = $this->accountStatusFailure($user)) {
+            return $failure;
+        }
+
+        // Use TwoFactorService for unified verification (supports TOTP, Email OTP, and backup codes)
+        $twoFactorService = app(TwoFactorService::class);
+
+        if (! $twoFactorService->verifyUserTwoFactor($user, $code)) {
+            $this->recordFailedAttempt($user->email, 'invalid_2fa_code', $user->id);
+
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.2fa_invalid_retry'),
+                'error' => 'invalid_2fa_code',
+            ];
+        }
+
+        // Complete login
+        $this->handleSuccessfulLogin($user, $user->email, $remember);
+
+        return [
+            'success' => true,
+            'message' => __('auth::auth.messages.login_success'),
+            'user' => $user,
+        ];
+    }
+
+    /**
+     * Complete a sign-in for a user who proved a passkey.
+     *
+     * The passkey was verified with user verification (device + biometric/PIN), so it
+     * counts as both factors: no 2FA step follows, for dev accounts too.
+     *
+     * @return array<string, mixed>
+     */
+    public function loginWithPasskey(User $user, bool $remember = false): array
+    {
+        if ($blocked = $this->ipBlockedResponse($user->email, $user->id)) {
+            return $blocked;
+        }
+
+        if ($failure = $this->accountStatusFailure($user)) {
+            $this->recordFailedAttempt($user->email, (string) $failure['error'], $user->id);
+
+            return $failure;
+        }
+
+        if (config('synapps.auth.features.email_verification', false) && ! $user->hasVerifiedEmail()) {
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.email_not_verified'),
+                'error' => 'email_not_verified',
+                'requires_verification' => true,
+            ];
+        }
+
+        $this->handleSuccessfulLogin($user, $user->email, $remember);
+
+        return [
+            'success' => true,
+            'message' => __('auth::auth.messages.login_success'),
+            'user' => $user,
+        ];
+    }
+
+    /**
+     * Banned / blocked / inactive check for steps that run after a first factor
+     * (2FA completion, passkey sign-in). Its error values match LoginFailureReason.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function accountStatusFailure(User $user): ?array
+    {
         if ($user->isBanned()) {
             return [
                 'success' => false,
@@ -275,27 +348,7 @@ class AuthService
             ];
         }
 
-        // Use TwoFactorService for unified verification (supports TOTP, Email OTP, and backup codes)
-        $twoFactorService = app(TwoFactorService::class);
-
-        if (! $twoFactorService->verifyUserTwoFactor($user, $code)) {
-            $this->recordFailedAttempt($user->email, 'invalid_2fa_code', $user->id);
-
-            return [
-                'success' => false,
-                'message' => __('auth::auth.messages.2fa_invalid_retry'),
-                'error' => 'invalid_2fa_code',
-            ];
-        }
-
-        // Complete login
-        $this->handleSuccessfulLogin($user, $user->email, $remember);
-
-        return [
-            'success' => true,
-            'message' => __('auth::auth.messages.login_success'),
-            'user' => $user,
-        ];
+        return null;
     }
 
     /**

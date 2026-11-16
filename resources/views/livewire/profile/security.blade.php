@@ -261,6 +261,10 @@
                 </div>
             </div>
         @endif
+
+        @if (config('synapps.auth.features.passkeys', false))
+            <livewire:synauth-profile.passkeys />
+        @endif
     </div>
 
     {{-- Enable 2FA Modal --}}

@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Livewire\Login;
 use VmEngine\SynAuth\Models\LoginAttempt;
@@ -426,3 +427,7 @@ test('the registration success flash is printed once on the login page', functio
 
     expect(substr_count($html, __('synauth::auth.messages.registration_success')))->toBe(1);
 });
+
+test('the pending 2FA user id cannot be set from the browser', function () {
+    Livewire::test(Login::class)->set('pendingUserId', $this->user->id);
+})->throws(CannotUpdateLockedPropertyException::class);

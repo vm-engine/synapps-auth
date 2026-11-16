@@ -52,6 +52,7 @@ it('completes the full install flow and registers the reCAPTCHA/avatar CSP domai
         ->expectsConfirmation('Enable Authenticator App (TOTP)?', 'yes')
         ->expectsQuestion('TOTP Issuer Name', 'Smoke Test App')
         ->expectsQuestion('Number of backup codes to generate', '8')
+        ->expectsConfirmation('Enable passkey sign-in?', 'no')
         ->expectsConfirmation('Force OTP re-verification on remember-me restored sessions?', 'no')
         ->expectsConfirmation('Enable 2FA for API authentication?', 'yes')
         ->expectsConfirmation('Require 2FA for dev role users on API?', 'yes')

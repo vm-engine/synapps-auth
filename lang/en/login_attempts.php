@@ -39,6 +39,7 @@ return [
         'account_blocked_after_max_attempts' => 'Blocked after too many failed attempts',
         'password_change_required' => 'Password change required',
         'ip_blocked' => 'IP address temporarily blocked',
+        'invalid_passkey' => 'Passkey sign-in failed',
     ],
 
     'no_results' => 'No failed login attempts found matching your filters.',
