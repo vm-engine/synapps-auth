@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth;
 
 use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
@@ -15,8 +16,10 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
+use VmEngine\SynAuth\Components\Country;
 use VmEngine\SynAuth\Components\RecaptchaWidget;
 use VmEngine\SynAuth\Console\Commands\CleanExpiredTokensCommand;
+use VmEngine\SynAuth\Console\Commands\GeoIpUpdateCommand;
 use VmEngine\SynAuth\Console\Commands\PermissionDiffCommand;
 use VmEngine\SynAuth\Console\Commands\SynAuthConfig;
 use VmEngine\SynAuth\Console\Commands\SynAuthDevUser;
@@ -65,6 +68,8 @@ use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Services\ComponentResolver;
 use VmEngine\SynAuth\Services\ExtensionManager;
+use VmEngine\SynAuth\Services\GeoIpDatabaseUpdater;
+use VmEngine\SynAuth\Services\GeoIpService;
 use VmEngine\SynAuth\Services\ImpersonationService;
 use VmEngine\SynAuth\Services\OtpProtectionService;
 
@@ -99,6 +104,14 @@ class SynAuthServiceProvider extends ServiceProvider
         // Register custom routes
         $this->registerRoutes();
 
+        // MaxMind's GeoLite2 licence asks for data no older than 30 days
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('synauth:geoip-update')
+                ->weekly()
+                ->withoutOverlapping()
+                ->when(fn (): bool => app(GeoIpService::class)->isEnabled() && app(GeoIpDatabaseUpdater::class)->hasCredentials());
+        });
+
         // Register Blade directives
         $this->registerBladeDirectives();
 
@@ -123,6 +136,7 @@ class SynAuthServiceProvider extends ServiceProvider
             CleanExpiredTokensCommand::class,
             SynAuthConfig::class,
             PermissionDiffCommand::class,
+            GeoIpUpdateCommand::class,
         ]);
 
         // Override auth user model
@@ -134,6 +148,9 @@ class SynAuthServiceProvider extends ServiceProvider
         $this->app->singleton('synauth', function ($app) {
             return $app->make(AuthService::class);
         });
+
+        // One GeoIP lookup per IP per request (attempt + activity + block share it)
+        $this->app->scoped(GeoIpService::class);
 
         // Register Extension Manager (singleton)
         $this->app->singleton('synauth.extension', function () {
@@ -195,6 +212,7 @@ class SynAuthServiceProvider extends ServiceProvider
         // stale facade instance issue in Livewire v4 where the facade root
         // and the container-resolved BladeCompiler are different instances.
         app('blade.compiler')->component(RecaptchaWidget::class, 'synauth-recaptcha-widget');
+        app('blade.compiler')->component(Country::class, 'synauth-country');
     }
 
     /**

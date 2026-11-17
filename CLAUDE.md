@@ -353,13 +353,22 @@ Created by `synauth:install` (re-run interactively with `synauth:config`), merge
         "passkeys": false,
         "remember_me": true,
         "password_reset": true,
-        "invitations": false
+        "invitations": false,
+        "geoip": false
     },
     "passkeys": {
         "rp_id": ""
     },
     "invitations": {
         "expiry_hours": 48
+    },
+    "geoip": {
+        "cloudflare_header": false,
+        "online_lookup": false,
+        "maxmind": {
+            "account_id": "env::MAXMIND_ACCOUNT_ID",
+            "license_key": "env::MAXMIND_LICENSE_KEY"
+        }
     },
     "two_factor": {
         "email_otp": { "enabled": true },

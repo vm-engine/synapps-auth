@@ -79,6 +79,21 @@
                         />
                     </div>
 
+                    @if ($this->countryOptions !== [])
+                        <!-- Country Filter -->
+                        <div class="form-box">
+                            <label>{{ __('synauth::geoip.country') }}</label>
+                            <x-synapse-adv-select
+                                wire-model="filterCountry"
+                                :live="true"
+                                :options="array_merge(
+                                    [['value' => '', 'label' => __('synauth::geoip.all_countries')]],
+                                    $this->countryOptions,
+                                )"
+                            />
+                        </div>
+                    @endif
+
                     <!-- Date From (Flatpickr) -->
                     <div class="form-box">
                         <label for="dateFrom">{{ __('synauth::login_attempts.filters.date_from') }}</label>
@@ -185,6 +200,7 @@
                                     <p class="font-mono text-xs text-gray-600 dark:text-gray-400">
                                         {{ $attempt->ip_address ?? '-' }}
                                     </p>
+                                    <x-synauth-country :code="$attempt->country_code" />
                                 </td>
                                 <td>
                                     <p
@@ -221,7 +237,7 @@
                                     class="text-center py-8 text-gray-500 dark:text-gray-400"
                                     colspan="5"
                                 >
-                                    @if ($search || $filterUser || $filterReason)
+                                    @if ($search || $filterUser || $filterReason || $filterCountry)
                                         <span class="ph ph-funnel-x text-4xl mb-3 block"></span>
                                         {{ __('synauth::login_attempts.no_results') }}
                                     @else
@@ -234,6 +250,12 @@
                     </tbody>
                 </table>
             </div>
+
+            @if ($this->showsGeoIpCredit())
+                <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+                    {!! __('synauth::geoip.credit', ['link' => '<a class="underline" href="https://www.maxmind.com" target="_blank" rel="noopener">www.maxmind.com</a>']) !!}
+                </p>
+            @endif
 
             <!-- Pagination with Per Page Selector -->
             @if ($this->attempts->hasPages() || $this->attempts->total() > 10)

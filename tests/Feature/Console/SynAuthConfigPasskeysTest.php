@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\File;
 
 /**
  * `synauth:config --no-prompts` fills in keys a newer version added, so an auth.json
- * written before passkeys and invitations existed gains them, and an existing passkey setup survives.
+ * written before passkeys, invitations and GeoIP existed gains them, and an existing passkey setup survives.
  * Runs against the real synapps config, restored afterwards (as the install smoke test does).
  */
 beforeEach(function () {
@@ -30,7 +30,7 @@ afterEach(function () {
     Artisan::call('synapps:config');
 });
 
-it('adds the passkey and invitation keys to an auth.json written before they existed', function () {
+it('adds the passkey, invitation and GeoIP keys to an auth.json written before they existed', function () {
     File::put($this->authConfigFile, (string) json_encode(['features' => ['registration' => true]]));
 
     $this->artisan('synauth:config', ['--no-prompts' => true])->assertExitCode(0);
@@ -39,7 +39,9 @@ it('adds the passkey and invitation keys to an auth.json written before they exi
     expect($config['features']['passkeys'])->toBeFalse()
         ->and($config['passkeys'])->toBe(['rp_id' => ''])
         ->and($config['features']['invitations'])->toBeFalse()
-        ->and($config['invitations'])->toBe(['expiry_hours' => 48]);
+        ->and($config['invitations'])->toBe(['expiry_hours' => 48])
+        ->and($config['features']['geoip'])->toBeFalse()
+        ->and($config['geoip']['maxmind'])->toBe(['account_id' => 'env::MAXMIND_ACCOUNT_ID', 'license_key' => 'env::MAXMIND_LICENSE_KEY']);
 });
 
 it('keeps an existing passkey setup', function () {

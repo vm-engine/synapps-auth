@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use VmEngine\SynAuth\Services\GeoIpService;
 use VmEngine\SynAuth\Traits\TenantAware;
 
 /**
@@ -13,6 +14,7 @@ use VmEngine\SynAuth\Traits\TenantAware;
  *
  * @property int $id
  * @property string $ip_address
+ * @property string|null $country_code
  * @property int $failed_attempts
  * @property Carbon|null $last_failed_at
  * @property Carbon|null $blocked_until
@@ -26,6 +28,7 @@ class BlockedIp extends Model
      */
     protected $fillable = [
         'ip_address',
+        'country_code',
         'failed_attempts',
         'last_failed_at',
         'blocked_until',
@@ -80,7 +83,7 @@ class BlockedIp extends Model
         $maxAttempts = (int) config('synapps.auth.security.max_ip_login_attempts', 20);
         $duration = (int) config('synapps.auth.security.ip_block_duration_minutes', 30);
 
-        $record = self::createOrFirst(['ip_address' => $ip]);
+        $record = self::createOrFirst(['ip_address' => $ip], ['country_code' => app(GeoIpService::class)->countryFor($ip)]);
 
         if ($record->last_failed_at !== null && $record->last_failed_at->lt(now()->subMinutes($duration))) {
             $record->update(['failed_attempts' => 0, 'blocked_until' => null]);

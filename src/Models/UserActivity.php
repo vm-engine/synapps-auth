@@ -24,6 +24,7 @@ use VmEngine\SynAuth\Traits\TenantAware;
  * @property string|null $description
  * @property array<string, mixed>|null $metadata
  * @property string|null $ip_address
+ * @property string|null $country_code
  * @property string|null $user_agent
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -57,6 +58,7 @@ class UserActivity extends Model
         'description',
         'metadata',
         'ip_address',
+        'country_code',
         'user_agent',
     ];
 

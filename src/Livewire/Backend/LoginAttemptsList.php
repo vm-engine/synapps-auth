@@ -16,9 +16,11 @@ use Livewire\WithPagination;
 use VmEngine\Synapse\Services\Helper\Breadcrumbs;
 use VmEngine\Synapse\Traits\RemembersQueryParams;
 use VmEngine\Synapse\Traits\WithSortablePagination;
+use VmEngine\SynAuth\Components\Country;
 use VmEngine\SynAuth\Models\LoginAttempt;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Services\FailureReasonResolver;
+use VmEngine\SynAuth\Services\GeoIpService;
 use VmEngine\SynAuth\Services\LoginAttemptService;
 use VmEngine\SynAuth\Services\UserService;
 
@@ -38,6 +40,9 @@ class LoginAttemptsList extends Component
     public ?string $filterReason = null;
 
     #[Url()]
+    public ?string $filterCountry = null;
+
+    #[Url()]
     public ?string $dateFrom = null;
 
     #[Url()]
@@ -48,7 +53,7 @@ class LoginAttemptsList extends Component
      */
     protected function rememberedParams(): array
     {
-        return ['search', 'filterUser', 'filterReason', 'dateFrom', 'dateTo', 'sortField', 'sortDirection'];
+        return ['search', 'filterUser', 'filterReason', 'filterCountry', 'dateFrom', 'dateTo', 'sortField', 'sortDirection'];
     }
 
     /**
@@ -89,7 +94,7 @@ class LoginAttemptsList extends Component
 
     public function clearFilters(): void
     {
-        $this->reset(['search', 'filterUser', 'filterReason']);
+        $this->reset(['search', 'filterUser', 'filterReason', 'filterCountry']);
         $this->dateFrom = now()->subDays(7)->format('Y-m-d');
         $this->dateTo = now()->format('Y-m-d');
         $this->resetPage();
@@ -130,6 +135,7 @@ class LoginAttemptsList extends Component
             sortField: $this->validatedSortField(),
             sortDirection: $this->validatedSortDirection(),
             perPage: $this->perPage,
+            country: $this->filterCountry,
         );
     }
 
@@ -140,6 +146,36 @@ class LoginAttemptsList extends Component
     public function reasonOptions(): array
     {
         return app(FailureReasonResolver::class)->options();
+    }
+
+    /**
+     * Countries that appear in the failed attempts, as filter options (same shape as reasonOptions()).
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    #[Computed()]
+    public function countryOptions(): array
+    {
+        return LoginAttempt::query()
+            ->where('successful', false)
+            ->whereNotNull('country_code')
+            ->distinct()
+            ->orderBy('country_code')
+            ->pluck('country_code')
+            ->map(fn (string $code): array => [
+                'value' => $code,
+                'label' => (new Country($code))->name ?? $code,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * MaxMind's GeoLite2 licence asks for this attribution wherever its data is shown.
+     */
+    public function showsGeoIpCredit(): bool
+    {
+        return app(GeoIpService::class)->hasDatabase();
     }
 
     /**

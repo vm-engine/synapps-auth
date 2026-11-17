@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The user's edit page shows a pending invitation with its expiry and a "Resend invitation" button; the user list marks invited users with an "Invited" badge. A failed invitation email still creates the user and says how to resend.
   - A password reset, or a password an admin sets on the edit page, ends a pending invitation.
   - New `users.invited_at` column (run `php artisan migrate`) and activity log actions `user.invited`, `invitation.resent` and `invitation.accepted`.
+- Sign-in country (GeoIP), behind the new `features.geoip` flag (off by default; `synauth:install` and `synauth:config` ask for it). Login attempts, blocked IPs and activity-log entries store the country of their IP (`country_code`), shown with its flag next to the IP on Login Attempts (which gets a country filter), Blocked Logins and both activity logs. The country is looked up once, when the row is written:
+  - from a MaxMind GeoLite2-Country file, downloaded by the new `synauth:geoip-update` command and refreshed weekly by the scheduler once `MAXMIND_ACCOUNT_ID` and `MAXMIND_LICENSE_KEY` are set in `.env` (`auth.json` holds `env::` references to them, resolved by `synapps:config`);
+  - otherwise from Cloudflare's `CF-IPCountry` header, only with `geoip.cloudflare_header` on;
+  - otherwise from ipinfo.io, only with `geoip.online_lookup` on. This sends sign-in IPs to ipinfo.io; answers are cached for 30 days.
+  - Private and local IPs are never looked up, and a failed lookup leaves the country empty. Pages showing MaxMind data carry its attribution.
+  - New `country_code` columns on `login_attempts`, `user_activities` and `blocked_ips` (run `php artisan migrate`) and a new dependency, `maxmind-db/reader` ^1.12.
 
 ### Changed
 - `AuthService::verify2FA()` takes its banned / blocked / inactive checks from a new `accountStatusFailure()` method, shared with `loginWithPasskey()`. Same checks, same messages.

@@ -67,6 +67,9 @@ it('completes the full install flow and registers the reCAPTCHA/avatar CSP domai
         ->expectsConfirmation('Enable remember me?', 'yes')
         ->expectsConfirmation('Enable password reset?', 'yes')
         ->expectsConfirmation('Allow inviting users by email?', 'yes')
+        ->expectsConfirmation('Show the country of sign-ins (GeoIP)?', 'yes')
+        ->expectsConfirmation('Is this app served through Cloudflare?', 'no')
+        ->expectsConfirmation('Look up countries online (ipinfo.io) when there is no MaxMind file?', 'yes')
         ->expectsChoice('Login credential type', 'email', ['email', 'username', 'both'])
         ->expectsQuestion('Max login attempts before blocking', '5')
         ->expectsQuestion('Block duration in minutes', '30')
@@ -106,7 +109,13 @@ it('completes the full install flow and registers the reCAPTCHA/avatar CSP domai
         ->and($authConfig['features']['passkeys'])->toBe($passkeys)
         ->and($authConfig['passkeys'])->toBe(['rp_id' => $passkeys ? $passkeyDomain : ''])
         ->and($authConfig['features']['invitations'])->toBeTrue()
-        ->and($authConfig['invitations'])->toBe(['expiry_hours' => 48]);
+        ->and($authConfig['invitations'])->toBe(['expiry_hours' => 48])
+        ->and($authConfig['features']['geoip'])->toBeTrue()
+        ->and($authConfig['geoip'])->toBe([
+            'cloudflare_header' => false,
+            'online_lookup' => true,
+            'maxmind' => ['account_id' => 'env::MAXMIND_ACCOUNT_ID', 'license_key' => 'env::MAXMIND_LICENSE_KEY'],
+        ]);
 
     // The RegistersCspDomains trait added the reCAPTCHA/avatar domains.
     $appsConfig = json_decode(File::get($this->appsConfigFile), true);

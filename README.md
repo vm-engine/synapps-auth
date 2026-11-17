@@ -345,13 +345,22 @@ The installation command automatically creates `synapps/config/auth.json` with y
         "passkeys": false,
         "remember_me": true,
         "password_reset": true,
-        "invitations": false
+        "invitations": false,
+        "geoip": false
     },
     "passkeys": {
         "rp_id": ""
     },
     "invitations": {
         "expiry_hours": 48
+    },
+    "geoip": {
+        "cloudflare_header": false,
+        "online_lookup": false,
+        "maxmind": {
+            "account_id": "env::MAXMIND_ACCOUNT_ID",
+            "license_key": "env::MAXMIND_LICENSE_KEY"
+        }
     },
     "security": {
         "max_login_attempts": 5,
@@ -406,6 +415,18 @@ Besides the per-user block, an IP address is blocked for `ip_block_duration_minu
 
 Behind a proxy or load balancer, configure Laravel's TrustProxies, otherwise every request has the proxy's IP and one bad actor blocks everybody.
 
+### Sign-in Country (GeoIP)
+
+With `features.geoip` on, every login attempt, blocked IP and activity-log entry stores the country of its IP address (`country_code`). The country is shown with its flag next to the IP on Login Attempts (which can be filtered by country), Blocked Logins and both activity logs. It is resolved once, when the row is written:
+
+1. **MaxMind GeoLite2-Country file**, when one has been downloaded. Create a free MaxMind account, put `MAXMIND_ACCOUNT_ID` and `MAXMIND_LICENSE_KEY` in `.env` (`auth.json` only holds `env::` references to them), run `php artisan synapps:config` (again after any change to those variables), then `php artisan synauth:geoip-update`. The download refreshes weekly through the scheduler.
+2. **Cloudflare's `CF-IPCountry` header**, only with `geoip.cloudflare_header` on. Leave it off unless the app is served through Cloudflare: without Cloudflare anyone can send that header.
+3. **ipinfo.io**, only with `geoip.online_lookup` on. This sends sign-in IP addresses to a third party; answers are cached for 30 days.
+
+Private and local IPs are never looked up, and a failed lookup just leaves the country empty. Configure it with `synauth:install` / `synauth:config`.
+
+This product includes GeoLite2 data created by MaxMind, available from [https://www.maxmind.com](https://www.maxmind.com).
+
 ### Role Label Overrides (`roles.seeder`)
 
 Role **slugs** are fixed (`dev`, `admin`, `user`, `guest`) — grants, policies, `has-role` checks and tests all key off them and never change. Only the display **name** is overridable per deployment, so one installation can call the `admin` role "Amilin" while another keeps "Administrator":
@@ -449,7 +470,7 @@ php artisan synauth:config --dev
 
 With `--dev`, `auth.json` is left untouched: prompts default to the effective config (`auth.json` + `auth.dev.json`) and only the values you change are merged into `synapps/config/auth.dev.json`.
 
-The command covers all configuration sections: feature toggles, 2FA options (Email OTP, TOTP, issuer name, backup codes), passkeys (on/off and the passkey domain, `passkeys.rp_id`), login credential mode, username settings, security settings, session settings, and route prefixes.
+The command covers all configuration sections: feature toggles, 2FA options (Email OTP, TOTP, issuer name, backup codes), passkeys (on/off and the passkey domain, `passkeys.rp_id`), invitations, sign-in country (GeoIP), login credential mode, username settings, security settings, session settings, and route prefixes.
 
 ## Usage
 

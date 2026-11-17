@@ -23,6 +23,7 @@ class LoginAttemptService
         string $sortField,
         string $sortDirection,
         int $perPage,
+        ?string $country = null,
     ): LengthAwarePaginator {
         $query = LoginAttempt::query()->where('successful', false)->with('user:id,name,email');
 
@@ -39,6 +40,10 @@ class LoginAttemptService
 
         if (! empty($reason)) {
             $query->where('failure_reason', $reason);
+        }
+
+        if (! empty($country)) {
+            $query->where('country_code', $country);
         }
 
         if (! empty($dateFrom)) {

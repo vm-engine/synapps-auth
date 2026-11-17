@@ -837,6 +837,7 @@ class AuthService
             'email' => $email,
             'user_id' => $userId,
             'ip_address' => request()->ip(),
+            'country_code' => app(GeoIpService::class)->countryFor(request()->ip()),
             'user_agent' => request()->userAgent(),
             'successful' => true,
             'attempted_at' => now(),
@@ -852,6 +853,7 @@ class AuthService
             'email' => $email,
             'user_id' => $userId,
             'ip_address' => request()->ip(),
+            'country_code' => app(GeoIpService::class)->countryFor(request()->ip()),
             'user_agent' => request()->userAgent(),
             'successful' => false,
             'failure_reason' => $reason,
@@ -923,6 +925,7 @@ class AuthService
             'description' => $description,
             'metadata' => ($before !== null || $after !== null) ? ['before' => $before, 'after' => $after] : null,
             'ip_address' => request()->ip(),
+            'country_code' => app(GeoIpService::class)->countryFor(request()->ip()),
             'user_agent' => request()->userAgent(),
         ]);
     }

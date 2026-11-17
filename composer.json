@@ -23,6 +23,7 @@
     ],
     "require": {
         "laravel/sanctum": "^4.0",
+        "maxmind-db/reader": "^1.12",
         "vm-engine/synapse": "^3.10",
         "web-auth/webauthn-lib": "^5.3"
     },

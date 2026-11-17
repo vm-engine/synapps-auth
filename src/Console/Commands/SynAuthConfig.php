@@ -12,6 +12,8 @@ use VmEngine\SynAuth\Console\Commands\Concerns\RegistersCspDomains;
 use VmEngine\SynAuth\Contracts\LoginFailureReasonEnum;
 use VmEngine\SynAuth\Enums\LoginFailureReason;
 use VmEngine\SynAuth\Rules\StrongPasswordRule;
+use VmEngine\SynAuth\Services\GeoIpDatabaseUpdater;
+use VmEngine\SynAuth\Services\GeoIpService;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\text;
@@ -242,6 +244,26 @@ class SynAuthConfig extends Command
             default: $config['features']['invitations'] ?? false,
             hint: 'Admins can email a set-your-password link instead of typing a password for new users.'
         );
+
+        $config['features']['geoip'] = confirm(
+            label: 'Show the country of sign-ins (GeoIP)?',
+            default: $config['features']['geoip'] ?? false,
+            hint: 'Login attempts, blocked IPs and activity logs. Best with a free MaxMind account (MAXMIND_ACCOUNT_ID / MAXMIND_LICENSE_KEY in .env).'
+        );
+
+        if ($config['features']['geoip']) {
+            $config['geoip']['cloudflare_header'] = confirm(
+                label: 'Is this app served through Cloudflare?',
+                default: $config['geoip']['cloudflare_header'] ?? false,
+                hint: 'Then Cloudflare\'s CF-IPCountry header is trusted when there is no MaxMind file. Never enable this without Cloudflare: anyone can send that header.'
+            );
+            $config['geoip']['online_lookup'] = confirm(
+                label: 'Look up countries online (ipinfo.io) when there is no MaxMind file?',
+                default: $config['geoip']['online_lookup'] ?? true,
+                hint: 'Sends sign-in IP addresses to ipinfo.io; answers are cached for 30 days.'
+            );
+            $this->hintGeoIpSetup();
+        }
 
         $this->newLine();
         $this->components->info('Login Credential Mode');
@@ -501,6 +523,7 @@ class SynAuthConfig extends Command
                 'remember_me' => true,
                 'password_reset' => true,
                 'invitations' => false,
+                'geoip' => false,
             ],
             'passkeys' => [
                 // Blank = APP_URL's host. A parent domain shares passkeys across its subdomains.
@@ -509,6 +532,15 @@ class SynAuthConfig extends Command
             'invitations' => [
                 // How long an invitation link works (InvitationService)
                 'expiry_hours' => 48,
+            ],
+            'geoip' => [
+                'cloudflare_header' => false,
+                'online_lookup' => false,
+                // Resolved from .env by synapps:config; the values never go into auth.json
+                'maxmind' => [
+                    'account_id' => 'env::MAXMIND_ACCOUNT_ID',
+                    'license_key' => 'env::MAXMIND_LICENSE_KEY',
+                ],
             ],
             'two_factor' => [
                 'email_otp' => [
@@ -615,5 +647,17 @@ class SynAuthConfig extends Command
     protected function devConfig(): array
     {
         return File::exists($this->devConfigFile()) ? read_json_file($this->devConfigFile()) : [];
+    }
+
+    /**
+     * Tell the admin what GeoIP still needs: credentials in .env, or a first download.
+     */
+    private function hintGeoIpSetup(): void
+    {
+        if (! app(GeoIpDatabaseUpdater::class)->hasCredentials()) {
+            $this->components->info('For the MaxMind file: set MAXMIND_ACCOUNT_ID and MAXMIND_LICENSE_KEY in .env, run php artisan synapps:config, then php artisan synauth:geoip-update.');
+        } elseif (! app(GeoIpService::class)->hasDatabase()) {
+            $this->components->warn('MaxMind credentials are set but the database has not been downloaded yet. Run php artisan synauth:geoip-update.');
+        }
     }
 }

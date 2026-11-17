@@ -19,6 +19,7 @@ use VmEngine\Synapse\Traits\RemembersQueryParams;
 use VmEngine\Synapse\Traits\WithSortablePagination;
 use VmEngine\SynAuth\Models\BlockedIp;
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Services\GeoIpService;
 
 class BlockedLoginsList extends Component
 {
@@ -280,6 +281,14 @@ class BlockedLoginsList extends Component
     private function authorizeUpdate(): void
     {
         abort_unless(Auth::user()?->can('auth.blocked_logins.update'), 403);
+    }
+
+    /**
+     * MaxMind's GeoLite2 licence asks for this attribution wherever its data is shown.
+     */
+    public function showsGeoIpCredit(): bool
+    {
+        return app(GeoIpService::class)->hasDatabase();
     }
 
     public function render(): View

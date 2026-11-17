@@ -226,6 +226,22 @@ class SynAuthInstall extends Command
             hint: 'Admins can email a set-your-password link instead of typing a password for new users.'
         );
 
+        $geoip = confirm(
+            label: 'Show the country of sign-ins (GeoIP)?',
+            default: false,
+            hint: 'Login attempts, blocked IPs and activity logs. Best with a free MaxMind account (MAXMIND_ACCOUNT_ID / MAXMIND_LICENSE_KEY in .env).'
+        );
+        $geoipCloudflare = $geoip && confirm(
+            label: 'Is this app served through Cloudflare?',
+            default: false,
+            hint: 'Then Cloudflare\'s CF-IPCountry header is trusted when there is no MaxMind file. Never enable this without Cloudflare: anyone can send that header.'
+        );
+        $geoipOnline = $geoip && confirm(
+            label: 'Look up countries online (ipinfo.io) when there is no MaxMind file?',
+            default: true,
+            hint: 'Sends sign-in IP addresses to ipinfo.io; answers are cached for 30 days.'
+        );
+
         $this->newLine();
         $this->components->info('Login Credential Mode');
         $this->newLine();
@@ -535,12 +551,22 @@ class SynAuthInstall extends Command
                 'remember_me' => $rememberMe,
                 'password_reset' => $passwordReset,
                 'invitations' => $invitations,
+                'geoip' => $geoip,
             ],
             'passkeys' => [
                 'rp_id' => $passkeyDomain,
             ],
             'invitations' => [
                 'expiry_hours' => 48,
+            ],
+            'geoip' => [
+                'cloudflare_header' => $geoipCloudflare,
+                'online_lookup' => $geoipOnline,
+                // Resolved from .env by synapps:config; the values never go into auth.json
+                'maxmind' => [
+                    'account_id' => 'env::MAXMIND_ACCOUNT_ID',
+                    'license_key' => 'env::MAXMIND_LICENSE_KEY',
+                ],
             ],
             'two_factor' => [
                 'email_otp' => [
@@ -629,6 +655,9 @@ class SynAuthInstall extends Command
 
         $this->components->info('Next steps:');
         $this->line('  • Run: php artisan synapps:discover');
+        if ($geoip) {
+            $this->line('  • GeoIP: set MAXMIND_ACCOUNT_ID and MAXMIND_LICENSE_KEY in .env, run php artisan synapps:config, then php artisan synauth:geoip-update');
+        }
         if ($devUsername !== '' && $devEmail !== '') {
             $this->line('  • Dev user: '.$devEmail);
         }

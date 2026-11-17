@@ -316,6 +316,7 @@
                                     <p class="font-mono text-xs text-gray-600 dark:text-gray-400">
                                         {{ $activity->ip_address ?? '-' }}
                                     </p>
+                                    <x-synauth-country :code="$activity->country_code" />
                                 </td>
                                 <td>
                                     <p class="text-sm">{{ $activity->created_at->format('Y-m-d') }}</p>

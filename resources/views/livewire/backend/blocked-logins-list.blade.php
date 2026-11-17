@@ -303,6 +303,7 @@
                                 <tr wire:key="blocked-ip-{{ $blockedIp->id }}">
                                     <td>
                                         <p class="font-mono">{{ $blockedIp->ip_address }}</p>
+                                        <x-synauth-country :code="$blockedIp->country_code" />
                                     </td>
                                     <td>
                                         <x-synapse-badge
@@ -354,6 +355,11 @@
                         </tbody>
                     </table>
                 </div>
+                @if ($this->showsGeoIpCredit())
+                    <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+                        {!! __('synauth::geoip.credit', ['link' => '<a class="underline" href="https://www.maxmind.com" target="_blank" rel="noopener">www.maxmind.com</a>']) !!}
+                    </p>
+                @endif
             </div>
         </div>
     </div>

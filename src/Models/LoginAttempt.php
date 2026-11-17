@@ -36,6 +36,7 @@ class LoginAttempt extends Model
         'email',
         'user_id',
         'ip_address',
+        'country_code',
         'user_agent',
         'successful',
         'failure_reason',
