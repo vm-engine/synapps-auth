@@ -342,8 +342,12 @@ The installation command automatically creates `synapps/config/auth.json` with y
         "registration": true,
         "email_verification": true,
         "two_factor": true,
+        "passkeys": false,
         "remember_me": true,
         "password_reset": true
+    },
+    "passkeys": {
+        "rp_id": ""
     },
     "security": {
         "max_login_attempts": 5,
@@ -441,7 +445,7 @@ php artisan synauth:config --dev
 
 With `--dev`, `auth.json` is left untouched: prompts default to the effective config (`auth.json` + `auth.dev.json`) and only the values you change are merged into `synapps/config/auth.dev.json`.
 
-The command covers all configuration sections: feature toggles, 2FA options (Email OTP, TOTP, issuer name, backup codes), login credential mode, username settings, security settings, session settings, and route prefixes.
+The command covers all configuration sections: feature toggles, 2FA options (Email OTP, TOTP, issuer name, backup codes), passkeys (on/off and the passkey domain, `passkeys.rp_id`), login credential mode, username settings, security settings, session settings, and route prefixes.
 
 ## Usage
 

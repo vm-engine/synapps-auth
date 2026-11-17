@@ -188,8 +188,12 @@ The installation command automatically creates `synapps/config/auth.json` with y
         "two_factor": true,
         "email_otp": true,
         "totp": true,
+        "passkeys": false,
         "remember_me": true,
         "password_reset": true
+    },
+    "passkeys": {
+        "rp_id": ""
     },
     "security": {
         "max_login_attempts": 5,

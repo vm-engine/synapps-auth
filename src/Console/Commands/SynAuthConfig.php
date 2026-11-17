@@ -7,6 +7,7 @@ namespace VmEngine\SynAuth\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use VmEngine\Synapse\Services\ConfigDiff;
+use VmEngine\SynAuth\Console\Commands\Concerns\PromptsForPasskeys;
 use VmEngine\SynAuth\Console\Commands\Concerns\RegistersCspDomains;
 use VmEngine\SynAuth\Contracts\LoginFailureReasonEnum;
 use VmEngine\SynAuth\Enums\LoginFailureReason;
@@ -17,6 +18,7 @@ use function Laravel\Prompts\text;
 
 class SynAuthConfig extends Command
 {
+    use PromptsForPasskeys;
     use RegistersCspDomains;
 
     /**
@@ -147,6 +149,12 @@ class SynAuthConfig extends Command
             default: $config['features']['passkeys'] ?? false,
             hint: 'Touch ID, Face ID, Windows Hello or a security key. Browsers only allow it over HTTPS.'
         );
+
+        if ($config['features']['passkeys']) {
+            $config['passkeys']['rp_id'] = $this->askPasskeyDomain((string) ($config['passkeys']['rp_id'] ?? ''));
+            $this->warnIfPasskeysNeedHttps();
+            $this->warnIfPasskeysTableMissing();
+        }
 
         // Sync enabled flags into two_factor section
         $config['two_factor']['email_otp']['enabled'] = $config['features']['email_otp'];
@@ -483,8 +491,13 @@ class SynAuthConfig extends Command
                 'two_factor' => true,
                 'email_otp' => true,
                 'totp' => true,
+                'passkeys' => false,
                 'remember_me' => true,
                 'password_reset' => true,
+            ],
+            'passkeys' => [
+                // Blank = APP_URL's host. A parent domain shares passkeys across its subdomains.
+                'rp_id' => '',
             ],
             'two_factor' => [
                 'email_otp' => [

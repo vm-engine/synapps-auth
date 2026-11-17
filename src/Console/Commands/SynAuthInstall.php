@@ -6,6 +6,7 @@ namespace VmEngine\SynAuth\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
+use VmEngine\SynAuth\Console\Commands\Concerns\PromptsForPasskeys;
 use VmEngine\SynAuth\Console\Commands\Concerns\RegistersCspDomains;
 use VmEngine\SynAuth\Contracts\LoginFailureReasonEnum;
 use VmEngine\SynAuth\Database\Seeders\SynAuthSeeder;
@@ -20,6 +21,7 @@ use function Laravel\Prompts\text;
 
 class SynAuthInstall extends Command
 {
+    use PromptsForPasskeys;
     use RegistersCspDomains;
 
     /**
@@ -128,6 +130,13 @@ class SynAuthInstall extends Command
             default: false,
             hint: 'Touch ID, Face ID, Windows Hello or a security key. Browsers only allow it over HTTPS.'
         );
+
+        // Blank = APP_URL's host. Install runs the migrations itself, so no missing-table hint here.
+        $passkeyDomain = '';
+        if ($passkeys) {
+            $passkeyDomain = $this->askPasskeyDomain('');
+            $this->warnIfPasskeysNeedHttps();
+        }
 
         $this->newLine();
         $this->components->info('Session 2FA Refresh');
@@ -519,6 +528,9 @@ class SynAuthInstall extends Command
                 'passkeys' => $passkeys,
                 'remember_me' => $rememberMe,
                 'password_reset' => $passwordReset,
+            ],
+            'passkeys' => [
+                'rp_id' => $passkeyDomain,
             ],
             'two_factor' => [
                 'email_otp' => [

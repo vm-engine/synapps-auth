@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Passkey (WebAuthn) sign-in, behind the new `features.passkeys` flag (off by default; `synauth:install` and `synauth:config` ask for it). The login page gets a "Sign in with a passkey" button and browser autofill (`autocomplete="… webauthn"`). Passkeys always require user verification (fingerprint, face or device PIN), so a passkey sign-in counts as both factors: no 2FA step follows, dev accounts included. IP blocks, banned / blocked / inactive accounts and email verification still apply.
-  - Browsers only offer passkeys over HTTPS. The relying party is the host of `app.url`; set `passkeys.rp_id` in `synapps/config/auth.json` to override it.
+  - Browsers only offer passkeys over HTTPS. Passkeys are bound to `passkeys.rp_id`, blank by default, which means the host of `app.url`. `synauth:install` and `synauth:config` ask for it when passkeys are turned on: a parent domain (e.g. `example.com`) shares passkeys across its subdomains, and a domain browsers would refuse (not the `app.url` host or a parent of it) is rejected. Both commands warn when `app.url` is plain `http://`, and `synauth:config` warns when the `passkeys` table has not been migrated yet. `synauth:config --no-prompts` adds `features.passkeys` and `passkeys.rp_id` to an existing `auth.json`.
   - Passkey requests are limited to 10 per minute per IP; a failed passkey is logged as login-attempt reason `invalid_passkey`.
 - A Passkeys section on the Security page: add one (after an email code check), rename it, remove it. The user is emailed whenever a passkey is added or removed.
 - A Passkeys panel on the backend user edit page, to remove one or all of a user's passkeys when a device is lost or stolen. It needs `auth.users.update` and the usual "lower-privilege users only" rule, and the user is emailed.
@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - The login page's flashed success message (e.g. "You have been logged out successfully.") is an `@if` block instead of `@session`. Livewire only tracks `@if` blocks when it updates the page, so the first update after a flash rebuilt the elements below the message, which reset the password visibility toggle and cut off a passkey sign-in already in progress.
+- The profile tab bar (Profile / Security / Activity Log) no longer pushes the page wider than a phone screen, which made every profile page scroll sideways. Below the `sm` breakpoint the tabs spread across the bar and drop their icons, so they fit from 320 px up; very long translations scroll inside the bar instead of widening the page. Wider screens are unchanged.
 
 ### Security
 - `Login::$pendingUserId` is now `#[Locked]`, so the browser cannot point the 2FA step at a different account.

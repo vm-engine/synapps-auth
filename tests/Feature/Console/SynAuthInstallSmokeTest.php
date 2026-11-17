@@ -41,8 +41,10 @@ afterEach(function () {
     Artisan::call('synapps:config');
 });
 
-it('completes the full install flow and registers the reCAPTCHA/avatar CSP domains', function () {
-    $this->artisan('synauth:install')
+it('completes the full install flow and registers the reCAPTCHA/avatar CSP domains', function (bool $passkeys) {
+    $passkeyDomain = (string) parse_url((string) config('app.url'), PHP_URL_HOST);
+
+    $command = $this->artisan('synauth:install')
         ->expectsConfirmation('Use Synapse Auth as default (standard "auth" middleware)?', 'yes')
         ->expectsConfirmation('Enable user registration?', 'yes')
         ->expectsConfirmation('Enable email verification?', 'yes')
@@ -52,7 +54,13 @@ it('completes the full install flow and registers the reCAPTCHA/avatar CSP domai
         ->expectsConfirmation('Enable Authenticator App (TOTP)?', 'yes')
         ->expectsQuestion('TOTP Issuer Name', 'Smoke Test App')
         ->expectsQuestion('Number of backup codes to generate', '8')
-        ->expectsConfirmation('Enable passkey sign-in?', 'no')
+        ->expectsConfirmation('Enable passkey sign-in?', $passkeys ? 'yes' : 'no');
+
+    if ($passkeys) {
+        $command->expectsQuestion('Passkey domain (rp_id)', $passkeyDomain);
+    }
+
+    $command
         ->expectsConfirmation('Force OTP re-verification on remember-me restored sessions?', 'no')
         ->expectsConfirmation('Enable 2FA for API authentication?', 'yes')
         ->expectsConfirmation('Require 2FA for dev role users on API?', 'yes')
@@ -80,7 +88,8 @@ it('completes the full install flow and registers the reCAPTCHA/avatar CSP domai
         ->expectsQuestion('Dev user username', 'smoketestdev')
         ->expectsQuestion('Dev user password', 'Sm0keTest!234')
         ->expectsQuestion('Confirm dev user password', 'Sm0keTest!234')
-        ->assertExitCode(0);
+        ->assertExitCode(0)
+        ->run();
 
     // Dev user + role were actually created.
     expect(User::where('email', 'smoketest@example.test')->exists())->toBeTrue();
@@ -92,7 +101,9 @@ it('completes the full install flow and registers the reCAPTCHA/avatar CSP domai
     expect($authConfig['password']['expiry'])->toBe(['enabled' => true, 'days' => 60])
         ->and($authConfig['security']['ip_block_enabled'])->toBeTrue()
         ->and($authConfig['security']['max_ip_login_attempts'])->toBe(20)
-        ->and($authConfig['security']['ip_block_duration_minutes'])->toBe(30);
+        ->and($authConfig['security']['ip_block_duration_minutes'])->toBe(30)
+        ->and($authConfig['features']['passkeys'])->toBe($passkeys)
+        ->and($authConfig['passkeys'])->toBe(['rp_id' => $passkeys ? $passkeyDomain : '']);
 
     // The RegistersCspDomains trait added the reCAPTCHA/avatar domains.
     $appsConfig = json_decode(File::get($this->appsConfigFile), true);
@@ -102,4 +113,7 @@ it('completes the full install flow and registers the reCAPTCHA/avatar CSP domai
 
     // The chained synapps:config call recompiled without error.
     expect(File::exists(synapps_path('config/compiled/apps.json')))->toBeTrue();
-});
+})->with([
+    'passkeys off' => [false],
+    'passkeys on, domain set' => [true],
+]);

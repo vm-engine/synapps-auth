@@ -350,8 +350,12 @@ Created by `synauth:install` (re-run interactively with `synauth:config`), merge
         "two_factor": true,
         "email_otp": true,
         "totp": true,
+        "passkeys": false,
         "remember_me": true,
         "password_reset": true
+    },
+    "passkeys": {
+        "rp_id": ""
     },
     "two_factor": {
         "email_otp": { "enabled": true },
