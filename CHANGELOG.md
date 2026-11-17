@@ -5,7 +5,7 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.5.0] - 2026-11-17
 
 ### Added
 - Passkey (WebAuthn) sign-in, behind the new `features.passkeys` flag (off by default; `synauth:install` and `synauth:config` ask for it). The login page gets a "Sign in with a passkey" button and browser autofill (`autocomplete="… webauthn"`). Passkeys always require user verification (fingerprint, face or device PIN), so a passkey sign-in counts as both factors: no 2FA step follows, dev accounts included. IP blocks, banned / blocked / inactive accounts and email verification still apply.
