@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `AuthService::verify2FA()` takes its banned / blocked / inactive checks from a new `accountStatusFailure()` method, shared with `loginWithPasskey()`. Same checks, same messages.
 - The login page fetches passkey sign-in options without re-rendering the form (`#[Renderless]`), so the request no longer redraws the page under a waiting autofill prompt.
 - A failed sign-in with a known passkey is recorded in Login Attempts with the account's email, so it shows and can be searched like other failures. An unknown passkey is still recorded without an account.
+- An account's failure count now restarts once the last failure is older than `security.block_duration_minutes`, the rule the IP block already used, and `users.last_failed_login_at` is recorded. Before, the count only reset on a successful login, a password reset or an admin unblock, so the first wrong password after a lock had ended locked the account again.
+- Once an IP has failed `security.max_login_attempts` times recently, failed sign-ins from it carry a warning that more failures will block sign-in from that network, plus a password-reset hint when resets are on. The API returns it as `warning`. It shows only while IP blocking is on and depends on the IP alone, so it says nothing about any account.
+- `account_banned` no longer counts toward the IP block: sign-in now reports a ban only to the right password.
 
 ### Fixed
 - The login page's flashed success message (e.g. "You have been logged out successfully.") is an `@if` block instead of `@session`. Livewire only tracks `@if` blocks when it updates the page, so the first update after a flash rebuilt the elements below the message, which reset the password visibility toggle and cut off a passkey sign-in already in progress.
@@ -41,6 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 - `Login::$pendingUserId` is now `#[Locked]`, so the browser cannot point the 2FA step at a different account.
+- Sign-in no longer reveals whether an account exists, is locked or is banned, on the web and the API. An unknown account, a temporarily locked account (even with the right password) and a wrong password all get the same "Invalid credentials." (API: `401 invalid_credentials`), and an unknown account is checked against a throwaway password hash so it takes as long to answer. A ban is reported only after the right password. Login Attempts still records the real reason.
+  - **API clients:** the login response no longer has `attempts_remaining`, and a locked account answers `401 invalid_credentials` instead of `403 account_blocked`.
+  - **Published login views:** `Login::$attemptsRemaining` is replaced by `$warningMessage`.
 
 ## [3.4.0] - 2026-11-13
 

@@ -67,6 +67,28 @@ class BlockedIp extends Model
     }
 
     /**
+     * Whether failed sign-ins from the IP should carry a warning that more failures will block it:
+     * the IP has failed at least max_login_attempts times within the block window and is not blocked
+     * yet. The account limit is used so the warning appears from the failure that would lock an
+     * account, while depending only on the IP, never on which account was tried.
+     */
+    public static function isNearBlock(?string $ip): bool
+    {
+        if ($ip === null || ! self::isEnabled()) {
+            return false;
+        }
+
+        $window = (int) config('synapps.auth.security.ip_block_duration_minutes', 30);
+
+        return self::query()
+            ->where('ip_address', $ip)
+            ->where('failed_attempts', '>=', (int) config('synapps.auth.security.max_login_attempts', 5))
+            ->where('last_failed_at', '>=', now()->subMinutes($window))
+            ->where(fn ($query) => $query->whereNull('blocked_until')->orWhere('blocked_until', '<=', now()))
+            ->exists();
+    }
+
+    /**
      * Count one failed login from the IP; block it once the configured limit is reached.
      *
      * The counter restarts when the previous failure is older than the block duration,

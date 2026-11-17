@@ -44,9 +44,9 @@
                     :title="__('synauth::auth.login.error_title')"
                 >
                     {{ $errorMessage }}
-                    @if ($attemptsRemaining !== null)
+                    @if ($warningMessage)
                         <div class="mt-2 text-sm">
-                            {{ __('synauth::auth.login.attempts_remaining', ['count' => $attemptsRemaining]) }}
+                            {{ $warningMessage }}
                         </div>
                     @endif
                 </x-synapse-alert>

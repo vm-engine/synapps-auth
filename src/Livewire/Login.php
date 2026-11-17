@@ -52,7 +52,8 @@ class Login extends Component
 
     public ?string $errorMessage = null;
 
-    public ?int $attemptsRemaining = null;
+    /** IP-block warning shown under a failed sign-in (AuthService::invalidCredentialsResponse). */
+    public ?string $warningMessage = null;
 
     public ?string $resendMessage = null;
 
@@ -100,7 +101,7 @@ class Login extends Component
         }
 
         $this->errorMessage = null;
-        $this->attemptsRemaining = null;
+        $this->warningMessage = null;
 
         $result = $authService->login($this->credential, $this->password, $this->remember);
 
@@ -137,9 +138,7 @@ class Login extends Component
         // Handle errors - reCAPTCHA token was consumed during validation, need new one
         $this->errorMessage = $result['message'];
 
-        if (isset($result['attempts_remaining'])) {
-            $this->attemptsRemaining = $result['attempts_remaining'];
-        }
+        $this->warningMessage = $result['warning'] ?? null;
 
         // Clear password and reset reCAPTCHA (token was consumed)
         $this->password = '';

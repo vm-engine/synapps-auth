@@ -36,17 +36,29 @@ class ApiAuthService
         // Find user by credential (email or username)
         $user = $this->findUserByCredential($credential);
 
+        // Hash even when nothing matched, so an unknown account answers as slowly as a known one
+        $passwordMatches = $this->authService->passwordMatches($user, $password);
+
         if (! $user) {
             $this->authService->recordFailedAttempt($credential, 'user_not_found');
 
-            return [
-                'success' => false,
-                'message' => __('auth::auth.messages.invalid_credentials'),
-                'error' => 'invalid_credentials',
-            ];
+            return $this->authService->invalidCredentialsResponse();
         }
 
-        // Check if user is banned
+        // A locked account answers exactly like a wrong password, even to the right one (see AuthService::login)
+        if ($user->isBlocked()) {
+            $this->authService->recordFailedAttempt($credential, 'account_blocked', $user->id);
+
+            return $this->authService->invalidCredentialsResponse();
+        }
+
+        if (! $passwordMatches) {
+            $this->handleFailedLogin($user, $credential, 'invalid_password');
+
+            return $this->authService->invalidCredentialsResponse();
+        }
+
+        // Only someone with the right password learns that the account is banned
         if ($user->isBanned()) {
             $this->authService->recordFailedAttempt($credential, 'account_banned', $user->id);
 
@@ -57,30 +69,6 @@ class ApiAuthService
                     : __('auth::auth.messages.account_banned'),
                 'error' => 'account_banned',
                 'ban_reason' => $user->status_reason,
-            ];
-        }
-
-        // Check if account is blocked
-        if ($user->isBlocked()) {
-            $this->authService->recordFailedAttempt($credential, 'account_blocked', $user->id);
-
-            return [
-                'success' => false,
-                'message' => __('auth::auth.messages.account_blocked'),
-                'error' => 'account_blocked',
-                'blocked_until' => $user->blocked_until,
-            ];
-        }
-
-        // Verify password
-        if (! Hash::check($password, $user->password)) {
-            $this->handleFailedLogin($user, $credential, 'invalid_password');
-
-            return [
-                'success' => false,
-                'message' => __('auth::auth.messages.invalid_credentials'),
-                'error' => 'invalid_credentials',
-                'attempts_remaining' => $this->getAttemptsRemaining($user),
             ];
         }
 
@@ -590,7 +578,7 @@ class ApiAuthService
      */
     protected function handleFailedLogin(User $user, string $credential, string $reason): void
     {
-        $user->increment('failed_login_attempts');
+        $user->incrementFailedAttempts();
 
         $maxAttempts = config('synapps.auth.security.max_login_attempts', 5);
         $blockDuration = config('synapps.auth.security.block_duration_minutes', 30);
@@ -602,15 +590,5 @@ class ApiAuthService
         } else {
             $this->authService->recordFailedAttempt($user->email, $reason, $user->id);
         }
-    }
-
-    /**
-     * Get remaining login attempts for user.
-     */
-    protected function getAttemptsRemaining(User $user): int
-    {
-        $maxAttempts = (int) config('synapps.auth.security.max_login_attempts', 5);
-
-        return max(0, $maxAttempts - $user->failed_login_attempts);
     }
 }

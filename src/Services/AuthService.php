@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\SynAuth\Services;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Support\Traits\Macroable;
@@ -22,12 +23,16 @@ class AuthService
     use Macroable;
 
     /**
-     * Failure reasons that never count toward the IP block: the password was correct,
-     * or the attempt was already rejected by the IP block itself.
+     * Failure reasons that never count toward the IP block: the password was correct (sign-in
+     * reports a ban only to the right password), or the attempt was already rejected by the IP
+     * block itself.
      *
      * @var list<string>
      */
-    protected const IP_BLOCK_IGNORED_REASONS = ['ip_blocked', 'password_change_required', 'account_inactive'];
+    protected const IP_BLOCK_IGNORED_REASONS = ['ip_blocked', 'password_change_required', 'account_inactive', 'account_banned'];
+
+    /** Cache key of the throwaway hash checked when no account matched (passwordMatches). */
+    protected const DUMMY_PASSWORD_HASH_KEY = 'synauth.dummy_password_hash';
 
     /**
      * Attempt to authenticate a user.
@@ -42,18 +47,30 @@ class AuthService
 
         $user = $this->findUserByCredential($credential);
 
-        // Check if user exists
+        // Hash even when nothing matched, so an unknown account answers as slowly as a known one
+        $passwordMatches = $this->passwordMatches($user, $password);
+
         if (! $user) {
             $this->recordFailedAttempt($credential, 'user_not_found');
 
-            return [
-                'success' => false,
-                'message' => __('auth::auth.messages.invalid_credentials'),
-                'error' => 'invalid_credentials',
-            ];
+            return $this->invalidCredentialsResponse();
         }
 
-        // Check if user is banned
+        // A locked account answers exactly like a wrong password, even to the right one: any other
+        // answer would reveal that the account exists, or confirm a guessed password during the lock
+        if ($user->isBlocked()) {
+            $this->recordFailedAttempt($credential, 'account_blocked', $user->id);
+
+            return $this->invalidCredentialsResponse();
+        }
+
+        if (! $passwordMatches) {
+            $this->handleFailedLogin($user, $credential, 'invalid_password');
+
+            return $this->invalidCredentialsResponse();
+        }
+
+        // Only someone with the right password learns that the account is banned
         if ($user->isBanned()) {
             $this->recordFailedAttempt($credential, 'account_banned', $user->id);
 
@@ -64,30 +81,6 @@ class AuthService
                     : __('auth::auth.messages.account_banned'),
                 'error' => 'account_banned',
                 'ban_reason' => $user->status_reason,
-            ];
-        }
-
-        // Check if account is blocked
-        if ($user->isBlocked()) {
-            $this->recordFailedAttempt($credential, 'account_blocked', $user->id);
-
-            return [
-                'success' => false,
-                'message' => __('auth::auth.messages.account_blocked'),
-                'error' => 'account_blocked',
-                'blocked_until' => $user->blocked_until,
-            ];
-        }
-
-        // Verify password
-        if (! Hash::check($password, $user->password)) {
-            $this->handleFailedLogin($user, $credential, 'invalid_password');
-
-            return [
-                'success' => false,
-                'message' => __('auth::auth.messages.invalid_credentials'),
-                'error' => 'invalid_credentials',
-                'attempts_remaining' => $this->getAttemptsRemaining($user),
             ];
         }
 
@@ -813,7 +806,7 @@ class AuthService
      */
     protected function handleFailedLogin(User $user, string $credential, string $reason): void
     {
-        $user->increment('failed_login_attempts');
+        $user->incrementFailedAttempts();
 
         $maxAttempts = config('synapps.auth.security.max_login_attempts', 5);
         $blockDuration = config('synapps.auth.security.block_duration_minutes', 30);
@@ -895,6 +888,62 @@ class AuthService
     }
 
     /**
+     * Check the password. With no account, it is checked against a throwaway hash instead, so an
+     * unknown account takes as long to answer as a known one.
+     */
+    public function passwordMatches(?User $user, string $password): bool
+    {
+        if ($user === null) {
+            Hash::check($password, $this->dummyPasswordHash());
+
+            return false;
+        }
+
+        return Hash::check($password, $user->password);
+    }
+
+    /**
+     * The one answer for an unknown account, a locked account and a wrong password, so they can't
+     * be told apart. Call it after recording the failure: from the max_login_attempts-th recent
+     * failure from this IP it carries a warning about the IP block (BlockedIp::isNearBlock), which
+     * depends on the IP alone and so says nothing about the account.
+     *
+     * @return array<string, mixed>
+     */
+    public function invalidCredentialsResponse(): array
+    {
+        $response = [
+            'success' => false,
+            'message' => __('auth::auth.messages.invalid_credentials'),
+            'error' => 'invalid_credentials',
+        ];
+
+        if (BlockedIp::isNearBlock(request()->ip())) {
+            $response['warning'] = config('synapps.auth.features.password_reset', true)
+                ? __('auth::auth.messages.ip_block_warning').' '.__('auth::auth.messages.ip_block_warning_reset')
+                : __('auth::auth.messages.ip_block_warning');
+        }
+
+        return $response;
+    }
+
+    /**
+     * Hash of a random password, made with the app's current hashing settings and remade when they
+     * change, so checking against it costs what checking a real account costs.
+     */
+    protected function dummyPasswordHash(): string
+    {
+        $hash = Cache::get(self::DUMMY_PASSWORD_HASH_KEY);
+
+        if (! is_string($hash) || Hash::needsRehash($hash)) {
+            $hash = Hash::make(Str::random(40));
+            Cache::forever(self::DUMMY_PASSWORD_HASH_KEY, $hash);
+        }
+
+        return $hash;
+    }
+
+    /**
      * Log a user activity.
      *
      * $before/$after, when provided, are stored encrypted in the metadata
@@ -928,15 +977,5 @@ class AuthService
             'country_code' => app(GeoIpService::class)->countryFor(request()->ip()),
             'user_agent' => request()->userAgent(),
         ]);
-    }
-
-    /**
-     * Get remaining login attempts for a user.
-     */
-    protected function getAttemptsRemaining(User $user): int
-    {
-        $maxAttempts = (int) config('synapps.auth.security.max_login_attempts', 5);
-
-        return max(0, $maxAttempts - $user->failed_login_attempts);
     }
 }

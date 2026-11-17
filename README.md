@@ -411,7 +411,11 @@ $useDefaultAuth = config('synapps.auth.override_default_auth');
 
 ### IP Blocking
 
-Besides the per-user block, an IP address is blocked for `ip_block_duration_minutes` after `max_ip_login_attempts` failed logins **across any accounts** (web, API and 2FA), so an attacker can't just move on to another username. Failures where the password was correct (`password_change_required`, `account_inactive`) don't count. The counter restarts when the last failure is older than the block duration, so occasional typos from a shared office IP never add up. Rejected attempts are logged with the `ip_blocked` failure reason (API login returns `403`, `error: ip_blocked`). Admins can see and unblock IPs on the **Blocked Logins** page. Configure it with `synauth:install` / `synauth:config`.
+Besides the per-user block, an IP address is blocked for `ip_block_duration_minutes` after `max_ip_login_attempts` failed logins **across any accounts** (web, API and 2FA), so an attacker can't just move on to another username. Failures where the password was correct (`password_change_required`, `account_inactive`, `account_banned`) don't count. The counter restarts when the last failure is older than the block duration, so occasional typos from a shared office IP never add up. Rejected attempts are logged with the `ip_blocked` failure reason (API login returns `403`, `error: ip_blocked`). Admins can see and unblock IPs on the **Blocked Logins** page. Configure it with `synauth:install` / `synauth:config`.
+
+Sign-in answers never reveal an account. An unknown account, a temporarily locked account (even with the right password) and a wrong password all get the same "Invalid credentials." with the same timing; unknown accounts are checked against a throwaway password hash. A ban is shown only to someone who typed the right password. Login Attempts still records the real reason (`user_not_found`, `account_blocked`, …).
+
+The account lock counts wrong passwords and restarts the count once the last failure is older than `block_duration_minutes`. Once an IP has failed `max_login_attempts` times within the IP block window, its failed sign-ins carry a warning: more failures will block sign-in from this network, followed by a password-reset hint when `features.password_reset` is on. The API sends it as `warning`. The warning depends only on the IP, so it says nothing about any account. If `max_ip_login_attempts` is not above `max_login_attempts`, the IP is blocked before the warning can show. A password reset lifts an account lock.
 
 Behind a proxy or load balancer, configure Laravel's TrustProxies, otherwise every request has the proxy's IP and one bad actor blocks everybody.
 
@@ -646,10 +650,8 @@ The login page uses the Synapse Alert component for consistent error messaging:
         class="mb-4"
     >
         {{ $errorMessage }}
-        @if ($attemptsRemaining !== null)
-            <div class="mt-2 text-sm">
-                <strong>{{ $attemptsRemaining }}</strong> attempt(s) remaining before account lockout.
-            </div>
+        @if ($warningMessage)
+            <div class="mt-2 text-sm">{{ $warningMessage }}</div>
         @endif
     </x-synapse-alert>
 @endif

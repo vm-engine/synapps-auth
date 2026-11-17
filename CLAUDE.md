@@ -324,10 +324,10 @@ Roles have numeric levels (0-10+):
 
 1. User submits credentials (email + password)
 2. Validate input
-3. Check if user is blocked (`blocked_until` timestamp)
-4. Verify password hash
-5. Track login attempt (success/fail)
-6. Block user after max failed attempts (configurable, default: 5)
+3. Hash the password even when no account matched (throwaway hash), so timing reveals nothing
+4. Unknown account, temporarily blocked account (`blocked_until`, even with the right password) and wrong password all answer "Invalid credentials." (the real reason goes to `login_attempts`)
+5. Track login attempt (success/fail); a wrong password increments the account count, which restarts once the last failure is older than the block duration
+6. Block user after max failed attempts (configurable, default: 5); banned is reported only after a correct password
 7. Check if 2FA required (dev role OR user has 2FA enabled)
 8. Send OTP via email if required (expires in 10 minutes by default)
 9. Verify OTP code

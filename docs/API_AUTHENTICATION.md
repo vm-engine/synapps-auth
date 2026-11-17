@@ -970,10 +970,10 @@ Global tolerance: `config('synapps.auth.api.signing.tolerance_seconds')` (env `S
 - **Custom:** Configurable per route
 
 ### 3. Account Protection
-- Automatic blocking after max failed attempts (default: 5)
-- Banned users cannot authenticate
-- Inactive users cannot authenticate
-- Blocked users shown expiry time
+- Automatic blocking after max failed attempts (default: 5); the count restarts once the last failure is older than the block duration
+- An unknown account, a blocked account (even with the right password) and a wrong password all return the same `401 invalid_credentials`
+- Banned users get `403 account_banned` only when their password is right; inactive users cannot authenticate
+- After `max_login_attempts` recent failures from one IP, the `401` also carries a `warning` that more failures will block the IP
 
 ### 4. Activity Logging
 - All auth events logged (login, logout, 2FA, refresh)
@@ -1251,8 +1251,8 @@ fun storeTokens(accessToken: String, refreshToken: String) {
 | Code | Status | Description |
 |------|--------|-------------|
 | `invalid_credentials` | 401 | Invalid email/username or password |
-| `account_banned` | 403 | User account is permanently banned |
-| `account_blocked` | 403 | User account is temporarily blocked |
+| `account_banned` | 403 | User account is permanently banned (login returns it only for the right password) |
+| `account_blocked` | 403 | User account is temporarily blocked (on authenticated requests; login answers `invalid_credentials` instead) |
 | `account_inactive` | 403 | User account is inactive |
 | `email_not_verified` | 403 | Email verification required |
 | `password_change_required` | 403 | Temporary or expired password — change it on the web first (login and token refresh are refused until then) |

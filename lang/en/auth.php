@@ -37,7 +37,6 @@ return [
         'forgot_password' => 'Forgot Password?',
         'resend_verification' => 'Resend Verification Email',
         'error_title' => 'Authentication Error',
-        'attempts_remaining' => ':count attempt(s) remaining before account lockout.',
     ],
 
     'register' => [
@@ -174,6 +173,8 @@ return [
         'account_blocked' => 'Your account has been temporarily blocked due to too many failed login attempts. Please try again later.',
         'account_blocked_short' => 'Your account has been temporarily blocked.',
         'ip_blocked' => 'Too many failed login attempts from your network. Please try again later.',
+        'ip_block_warning' => 'There have been several failed sign-in attempts from your network. Further failures will temporarily block sign-in from this network.',
+        'ip_block_warning_reset' => 'Forgot your password? Reset it to get back in.',
         'account_inactive' => 'Your account is currently inactive. Please contact support for assistance.',
         'account_no_longer_active' => 'Your account is no longer active.',
         'password_change_required' => 'You must log in via the web and set a new password before using the API.',

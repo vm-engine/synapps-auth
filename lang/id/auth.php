@@ -37,7 +37,6 @@ return [
         'forgot_password' => 'Lupa Kata Sandi?',
         'resend_verification' => 'Kirim Ulang Email Verifikasi',
         'error_title' => 'Kesalahan Autentikasi',
-        'attempts_remaining' => ':count percobaan tersisa sebelum akun dikunci.',
     ],
 
     'register' => [
@@ -174,6 +173,8 @@ return [
         'account_blocked' => 'Akun Anda telah diblokir sementara karena terlalu banyak percobaan login yang gagal. Silakan coba lagi nanti.',
         'account_blocked_short' => 'Akun Anda telah diblokir sementara.',
         'ip_blocked' => 'Terlalu banyak percobaan login gagal dari jaringan Anda. Silakan coba lagi nanti.',
+        'ip_block_warning' => 'Ada beberapa percobaan login yang gagal dari jaringan Anda. Kegagalan berikutnya akan memblokir sementara login dari jaringan ini.',
+        'ip_block_warning_reset' => 'Lupa kata sandi? Atur ulang untuk masuk kembali.',
         'account_inactive' => 'Akun Anda saat ini tidak aktif. Silakan hubungi dukungan untuk bantuan.',
         'account_no_longer_active' => 'Akun Anda tidak lagi aktif.',
         'password_change_required' => 'Anda harus login melalui web dan membuat kata sandi baru sebelum menggunakan API.',

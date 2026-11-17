@@ -107,6 +107,7 @@ it('does not count reasons where the password was correct', function () {
     app(AuthService::class)->recordFailedAttempt('a@example.com', 'password_change_required');
     app(AuthService::class)->recordFailedAttempt('a@example.com', 'account_inactive');
     app(AuthService::class)->recordFailedAttempt('a@example.com', 'ip_blocked');
+    app(AuthService::class)->recordFailedAttempt('a@example.com', 'account_banned');
 
     expect(BlockedIp::count())->toBe(0);
 });

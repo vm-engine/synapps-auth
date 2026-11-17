@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Notification;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Livewire\Login;
+use VmEngine\SynAuth\Models\BlockedIp;
 use VmEngine\SynAuth\Models\LoginAttempt;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\RolePermission;
@@ -206,16 +207,17 @@ test('account is blocked after max failed attempts', function () {
     expect($this->user->blocked_until)->not->toBeNull();
 });
 
-test('blocked user cannot login', function () {
+test('a locked account is only told "Invalid credentials", even with the right password', function () {
     $this->user->block(30);
 
     Livewire::test(Login::class)
         ->set('credential', 'test@example.com')
         ->set('password', 'password123')
         ->call('login')
-        ->assertSet('errorMessage', 'Your account has been temporarily blocked due to too many failed login attempts. Please try again later.');
+        ->assertSet('errorMessage', 'Invalid credentials.');
 
-    expect(Auth::check())->toBeFalse();
+    expect(Auth::check())->toBeFalse()
+        ->and(LoginAttempt::latest('id')->value('failure_reason'))->toBe('account_blocked');
 });
 
 test('remember me functionality works', function () {
@@ -313,14 +315,18 @@ test('authenticated users are redirected from login page', function () {
         ->assertRedirect(backend_route(config('synapps.auth.routes.after_login')));
 });
 
-test('attempts remaining is displayed after failed login', function () {
-    config(['synapps.auth.security.max_login_attempts' => 5]);
+test('the IP block warning is shown under a failed sign-in', function () {
+    Config::set('synapps.auth.security.ip_block_enabled', true);
+    Config::set('synapps.auth.security.max_ip_login_attempts', 20);
+    Config::set('synapps.auth.security.max_login_attempts', 5);
+    BlockedIp::create(['ip_address' => '127.0.0.1', 'failed_attempts' => 4, 'last_failed_at' => now()]);
 
     Livewire::test(Login::class)
-        ->set('credential', 'test@example.com')
+        ->set('credential', 'nobody@example.com')
         ->set('password', 'wrong-password')
         ->call('login')
-        ->assertSet('attemptsRemaining', 4);
+        ->assertSet('errorMessage', 'Invalid credentials.')
+        ->assertSee('Further failures will temporarily block sign-in from this network.');
 });
 
 test('password is cleared after failed login', function () {
@@ -347,23 +353,19 @@ test('banned user cannot login', function () {
     expect(Auth::check())->toBeFalse();
 });
 
-test('banned user login is checked before password verification', function () {
-    // Ban the user
+test('a banned account answers a wrong password like any other account', function () {
     $this->user->update([
         'status' => User::STATUS_BANNED,
         'status_reason' => 'Security violation',
     ]);
 
-    // Try to login with wrong password - should still get banned message
     Livewire::test(Login::class)
         ->set('credential', 'test@example.com')
         ->set('password', 'wrong-password')
         ->call('login')
-        ->assertSet('errorMessage', 'Your account has been banned. Reason: Security violation. Please contact support for assistance.');
+        ->assertSet('errorMessage', 'Invalid credentials.');
 
-    // Verify no failed login attempts were incremented (since we didn't check password)
-    $this->user->refresh();
-    expect($this->user->failed_login_attempts)->toBe(0);
+    expect(LoginAttempt::latest('id')->value('failure_reason'))->toBe('invalid_password');
 });
 
 test('banned user login records failed attempt with correct reason', function () {

@@ -120,21 +120,21 @@ test('login with invalid credentials returns 401', function () {
         ]);
 });
 
-test('login with blocked user returns 403', function () {
-    $blockedUser = User::factory()->blocked()->create();
-    $blockedUser->roles()->attach($this->userRole);
-
-    $response = $this->postJson('/api/auth/login', [
-        'credential' => $blockedUser->email,
-        'password' => 'password',
+test('an unknown account, a locked account and a wrong password get the same 401', function () {
+    $login = fn (string $credential, string $password) => $this->postJson('/api/auth/login', [
+        'credential' => $credential,
+        'password' => $password,
         'device_name' => 'Test Device',
     ], [ValidateClientToken::HEADER_NAME => $this->clientToken]);
 
-    $response->assertForbidden()
-        ->assertJson([
-            'success' => false,
-            'error' => 'account_blocked',
-        ]);
+    $wrongPassword = $login('test@example.com', 'wrong-password')->assertUnauthorized()->json();
+    $login('nobody@example.com', 'wrong-password')->assertUnauthorized()->assertExactJson($wrongPassword);
+    $this->user->block(30);
+    $login('test@example.com', 'password123')->assertUnauthorized()->assertExactJson($wrongPassword);
+
+    expect($wrongPassword)->toBe(['success' => false, 'message' => 'Invalid credentials.', 'error' => 'invalid_credentials'])
+        // the API counts failures with their time too
+        ->and($this->user->fresh()->last_failed_login_at)->not->toBeNull();
 });
 
 test('login with banned user returns 403', function () {
@@ -152,6 +152,18 @@ test('login with banned user returns 403', function () {
             'success' => false,
             'error' => 'account_banned',
         ]);
+});
+
+test('a banned user with a wrong password gets the usual 401', function () {
+    $bannedUser = User::factory()->create(['status' => User::STATUS_BANNED]);
+
+    $this->postJson('/api/auth/login', [
+        'credential' => $bannedUser->email,
+        'password' => 'wrong-password',
+        'device_name' => 'Test Device',
+    ], [ValidateClientToken::HEADER_NAME => $this->clientToken])
+        ->assertUnauthorized()
+        ->assertJsonPath('error', 'invalid_credentials');
 });
 
 test('login with inactive user returns 403', function () {

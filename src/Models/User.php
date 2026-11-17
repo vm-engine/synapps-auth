@@ -435,14 +435,20 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Increment failed login attempts.
+     * Count one failed sign-in. The count restarts when the previous failure is older than the
+     * block duration, or predates failure times being recorded, so a lock that has ended or typos
+     * spread over months never add up to a new lock (the same rule as BlockedIp::registerFailure).
      */
     public function incrementFailedAttempts(): void
     {
-        $this->increment('failed_login_attempts');
-        $this->update([
-            'last_failed_login_at' => now(),
-        ]);
+        $window = (int) config('synapps.auth.security.block_duration_minutes', 30);
+
+        if ($this->failed_login_attempts > 0
+            && ($this->last_failed_login_at === null || $this->last_failed_login_at->lt(now()->subMinutes($window)))) {
+            $this->update(['failed_login_attempts' => 0]);
+        }
+
+        $this->increment('failed_login_attempts', 1, ['last_failed_login_at' => now()]);
     }
 
     /**
