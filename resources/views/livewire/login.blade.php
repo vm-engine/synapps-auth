@@ -85,7 +85,6 @@
             <div class="form-box required">
                 <label for="password">{{ __('synauth::auth.login.password') }}</label>
                 <x-synapse-password
-                    class="@error('password') has-error @enderror"
                     id="password"
                     name="password"
                     @class([

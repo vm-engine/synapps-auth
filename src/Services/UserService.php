@@ -48,8 +48,9 @@ class UserService
         // Dispatch UserCreating event (allows modification of data)
         event(new UserCreating($data));
 
-        // Hash password
-        $data['password'] = Hash::make($data['password']);
+        // An invited user gets a random password nobody knows until they choose their own (InvitationService)
+        $isInvite = (bool) ($data['invite'] ?? false);
+        $data['password'] = Hash::make($isInvite ? Str::random(64) : $data['password']);
 
         // Create user
         $user = User::create([
@@ -59,7 +60,7 @@ class UserService
             'password' => $data['password'],
             'status' => $data['status'] ?? User::STATUS_ACTIVE,
             'two_factor_enabled' => $data['two_factor_enabled'] ?? false,
-            'password_change_required' => $data['password_change_required'] ?? false,
+            'password_change_required' => $isInvite ? false : ($data['password_change_required'] ?? false),
             'password_expiry_enabled' => $data['password_expiry_enabled'] ?? false,
             'password_expiry_days' => $data['password_expiry_days'] ?? null,
             ...$this->extensionAttributes($data),
@@ -76,8 +77,9 @@ class UserService
             $user->save();
         }
 
-        // Send verification email if enabled and not already verified
-        if (config('synapps.auth.features.email_verification', false) && ! $user->hasVerifiedEmail()) {
+        // Send verification email if enabled and not already verified. Not for an invitation: its link
+        // proves the address, and accepting it verifies the email.
+        if (! $isInvite && config('synapps.auth.features.email_verification', false) && ! $user->hasVerifiedEmail()) {
             try {
                 $user->sendEmailVerificationNotification();
             } catch (\Throwable) {
@@ -140,9 +142,10 @@ class UserService
             $user->password_expiry_days = $data['password_expiry_days'];
         }
 
-        // Update password if provided
+        // Update password if provided; an admin-set password cancels a pending invitation
         if (isset($data['password']) && ! empty($data['password'])) {
             $user->password = Hash::make($data['password']);
+            $user->invited_at = null;
         }
 
         // Handle email verification

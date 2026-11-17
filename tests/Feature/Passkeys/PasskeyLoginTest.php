@@ -53,10 +53,12 @@ test('the flashed success alert carries morph markers so re-renders keep the pas
         ->toMatch('/<!--\[if BLOCK\]><!\[endif\]-->\s*<div[^>]*syn-alert syn-success/');
 });
 
-test('passkeyLoginOptions stores a sign-in challenge', function () {
-    Livewire::test(Login::class)->call('passkeyLoginOptions');
+test('passkeyLoginOptions stores a sign-in challenge and returns it without re-rendering the form', function () {
+    $effects = Livewire::test(Login::class)->call('passkeyLoginOptions')->effects;
 
-    expect(session('synauth.passkeys.login'))->toBeArray();
+    expect(session('synauth.passkeys.login'))->toBeArray()
+        ->and($effects)->not->toHaveKey('html')
+        ->and(json_decode($effects['returns'][0], true))->toHaveKey('challenge');
 });
 
 test('a valid passkey signs the user in without a 2FA step', function () {
@@ -80,7 +82,19 @@ test('a failed passkey shows one generic message and records the attempt', funct
         ->assertNoRedirect();
 
     expect(Auth::check())->toBeFalse()
-        ->and(LoginAttempt::query()->where('failure_reason', 'invalid_passkey')->where('user_id', $this->user->id)->exists())->toBeTrue();
+        ->and(LoginAttempt::query()->where('failure_reason', 'invalid_passkey')->where('user_id', $this->user->id)->value('email'))
+        ->toBe($this->user->email);
+});
+
+test('a sign-in with an unknown passkey is recorded without an account', function () {
+    $stranger = SoftwareAuthenticator::for($this->service);
+
+    Livewire::test(Login::class)
+        ->call('loginWithPasskey', $stranger->login($this->service->loginOptions(), $this->user))
+        ->assertSet('errorMessage', __('synauth::passkeys.login.failed'));
+
+    expect(LoginAttempt::query()->where('failure_reason', 'invalid_passkey')->sole()->only('email', 'user_id'))
+        ->toBe(['email' => '', 'user_id' => null]);
 });
 
 test('passkey sign-in is rate limited per IP', function () {

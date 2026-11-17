@@ -16,6 +16,32 @@
         />
     @endif
 
+    <!-- Pending Invitation (edit mode) -->
+    @if ($invitationExpiresAt)
+        <x-synapse-alert
+            class="mb-6"
+            :type="$invitationExpiresAt->isPast() ? 'warning' : 'info'"
+            icon="ph ph-envelope-simple"
+            :title="__('synauth::invitations.pending_title')"
+            :dismissible="false"
+        >
+            <p>
+                {{ __('synauth::invitations.pending_sent', ['date' => $user->invited_at->isoFormat('LLL')]) }}
+                {{ __($invitationExpiresAt->isPast() ? 'synauth::invitations.pending_expired' : 'synauth::invitations.pending_expires', ['date' => $invitationExpiresAt->isoFormat('LLL')]) }}
+            </p>
+            <button
+                class="btn secondary mt-3"
+                type="button"
+                wire:click="resendInvitation"
+                wire:loading.attr="disabled"
+                wire:target="resendInvitation"
+            >
+                <span class="ph ph-paper-plane-tilt" aria-hidden="true"></span>
+                {{ __('synauth::invitations.resend') }}
+            </button>
+        </x-synapse-alert>
+    @endif
+
     <div class="mb-16 grid grid-cols-1 gap-6 sm:grid-cols-2">
         <!-- Left Column: User Information -->
         <div class="space-y-6">
@@ -93,6 +119,26 @@
                         </div>
                     @endif
 
+                    <!-- Invitation (create mode) -->
+                    @if (!$isEditMode && config('synapps.auth.features.invitations', false))
+                        <div class="form-box">
+                            <label class="flex cursor-pointer items-center gap-2">
+                                <input
+                                    class="form-checkbox"
+                                    id="invite_by_email"
+                                    name="invite_by_email"
+                                    type="checkbox"
+                                    wire:model.live="inviteByEmail"
+                                >
+                                <span>{{ __('synauth::invitations.form.invite_by_email') }}</span>
+                            </label>
+                            <p class="ml-6 mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                {{ __('synauth::invitations.form.invite_by_email_help', ['hours' => config('synapps.auth.invitations.expiry_hours', 48)]) }}
+                            </p>
+                        </div>
+                    @endif
+
+                    @if (!$this->sendsInvitation())
                     <!-- Password -->
                     <div class="form-box {{ !$isEditMode ? 'required' : '' }}">
                         <label for="password">
@@ -103,13 +149,12 @@
                             @endif
                         </label>
                         <x-synapse-password
-                            class="@error('password') has-error @enderror"
                             id="password"
                             name="password"
                             placeholder="{{ __('synauth::users.form.password_placeholder') }}"
                             wire:model="password"
                             @class([
-                                'has-error' => $errors->has('form.protected'),
+                                'has-error' => $errors->has('password'),
                             ])
                         />
                         @error('password')
@@ -126,13 +171,12 @@
                         <label
                             for="password_confirmation">{{ __('synauth::users.form.password_confirmation') }}</label>
                         <x-synapse-password
-                            class="@error('password_confirmation') has-error @enderror"
                             id="password_confirmation"
                             name="password_confirmation"
                             placeholder="{{ __('synauth::users.form.password_confirmation_placeholder') }}"
                             wire:model="password_confirmation"
                             @class([
-                                'has-error' => $errors->has('form.protected'),
+                                'has-error' => $errors->has('password_confirmation'),
                             ])
                         />
                         @error('password_confirmation')
@@ -147,6 +191,7 @@
                             :model="['password', 'password_confirmation']"
                         />
                     </div>
+                    @endif
 
                     {{-- Extension Point: User Information Fields --}}
                     @php
@@ -242,6 +287,7 @@
                     </div>
 
                     <!-- Require Password Change -->
+                    @if (!$this->sendsInvitation())
                     <div class="form-box">
                         <label class="flex cursor-pointer items-center gap-2">
                             <input
@@ -257,6 +303,7 @@
                             {{ __('synauth::users.form.password_change_required_help') }}
                         </p>
                     </div>
+                    @endif
 
                     <!-- Password Expiry -->
                     <div class="form-box">
@@ -295,7 +342,7 @@
                     @endif
 
                     <!-- Password Requirements Info Box -->
-                    @if (!$isEditMode)
+                    @if (!$isEditMode && !$this->sendsInvitation())
                         <x-synapse-alert
                             type="info"
                             icon="ph ph-shield-check"

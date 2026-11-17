@@ -33,6 +33,7 @@ use VmEngine\SynAuth\Http\Middleware\OtpProtect;
 use VmEngine\SynAuth\Http\Middleware\Permission;
 use VmEngine\SynAuth\Http\Middleware\Refresh2FA;
 use VmEngine\SynAuth\Http\Middleware\RequirePasswordChange;
+use VmEngine\SynAuth\Livewire\AcceptInvitation;
 use VmEngine\SynAuth\Livewire\ActivityMetadataViewer;
 use VmEngine\SynAuth\Livewire\Backend\ActivityLogViewer;
 use VmEngine\SynAuth\Livewire\Backend\ApiUserForm;
@@ -158,6 +159,7 @@ class SynAuthServiceProvider extends ServiceProvider
         Livewire::component('synauth-verify-email', $resolver->resolve(VerifyEmail::class));
         Livewire::component('synauth-forgot-password', $resolver->resolve(ForgotPassword::class));
         Livewire::component('synauth-reset-password', $resolver->resolve(ResetPassword::class));
+        Livewire::component('synauth-accept-invitation', $resolver->resolve(AcceptInvitation::class));
         Livewire::component('synauth-two-factor-settings', $resolver->resolve(TwoFactorSettings::class));
         Livewire::component('synauth-role-list', $resolver->resolve(RoleList::class));
         Livewire::component('synauth-role-create', $resolver->resolve(RoleCreate::class));

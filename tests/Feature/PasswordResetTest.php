@@ -13,6 +13,7 @@ use VmEngine\SynAuth\Livewire\ResetPassword;
 use VmEngine\SynAuth\Models\PasswordResetToken;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Notifications\ResetPassword as ResetPasswordNotification;
+use VmEngine\SynAuth\Services\AuthService;
 
 uses(RefreshDatabase::class);
 
@@ -288,4 +289,29 @@ test('password reset clears the password change required flag', function () {
         ->assertHasNoErrors();
 
     expect($this->user->fresh()->password_change_required)->toBeFalse();
+});
+
+test('a password reset ends a pending invitation', function () {
+    $this->user->forceFill(['invited_at' => now()])->save();
+    $token = Str::random(64);
+    PasswordResetToken::create(['email' => $this->user->email, 'token' => Hash::make($token), 'created_at' => now()]);
+
+    $result = app(AuthService::class)->resetPassword($this->user->email, 'NewPassword123!', $token);
+
+    expect($result['success'])->toBeTrue()
+        ->and($this->user->refresh()->invited_at)->toBeNull();
+});
+
+test('the reset form shows no error styling until a submit fails', function () {
+    $token = Str::random(64);
+    PasswordResetToken::create(['email' => 'test@example.com', 'token' => Hash::make($token), 'created_at' => now()]);
+
+    Livewire::test(ResetPassword::class, ['token' => $token, 'email' => 'test@example.com'])
+        ->assertSee('name="password"', false)
+        ->assertDontSee('has-error', false)
+        ->set('password', 'weak')
+        ->set('password_confirmation', 'weak')
+        ->call('resetPassword')
+        ->assertHasErrors('password')
+        ->assertSee('has-error', false);
 });

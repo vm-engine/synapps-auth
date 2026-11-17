@@ -13,6 +13,7 @@ use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Rules\StrongPasswordRule;
 use VmEngine\SynAuth\Rules\UsernameRule;
+use VmEngine\SynAuth\Services\InvitationService;
 use VmEngine\SynAuth\Services\UserService;
 use VmEngine\SynAuth\Traits\HasExtensibleProperties;
 
@@ -50,6 +51,9 @@ class UserForm extends Component
     public ?int $password_expiry_days = null;
 
     public bool $isEditMode = false;
+
+    /** Create mode, features.invitations on: email an invitation instead of typing a password. */
+    public bool $inviteByEmail = true;
 
     /**
      * @return array<string, mixed>
@@ -101,7 +105,7 @@ class UserForm extends Component
                 }
             },
         ];
-        if (! $this->isEditMode) {
+        if (! $this->isEditMode && ! $this->sendsInvitation()) {
             $rules['password'] = [
                 'required',
                 'confirmed',
@@ -221,8 +225,11 @@ class UserForm extends Component
                 $data['username'] = $this->username;
             }
 
-            // Add password if provided
-            if (! empty($this->password)) {
+            $sendsInvitation = $this->sendsInvitation();
+
+            if ($sendsInvitation) {
+                $data['invite'] = true;
+            } elseif (! empty($this->password)) {
                 $data['password'] = $this->password;
             }
 
@@ -236,9 +243,16 @@ class UserForm extends Component
                 session()->flash('success', __('synauth::users.messages.user_updated', ['name' => $this->name]));
             } else {
                 // Create new user
-                $userService->create($data);
+                $user = $userService->create($data);
+                $actor = Auth::user();
 
-                session()->flash('success', __('synauth::users.messages.user_created', ['name' => $this->name]));
+                if (! $sendsInvitation) {
+                    session()->flash('success', __('synauth::users.messages.user_created', ['name' => $this->name]));
+                } elseif (app(InvitationService::class)->invite($user, $actor instanceof User ? $actor : null)) {
+                    session()->flash('success', __('synauth::invitations.messages.created_and_sent', ['name' => $this->name, 'email' => $this->email]));
+                } else {
+                    session()->flash('warning', __('synauth::invitations.messages.send_failed', ['name' => $this->name]));
+                }
             }
 
             $this->redirectRoute(backend_route('auth.users.index', nameOnly: true), navigate: true);
@@ -259,7 +273,43 @@ class UserForm extends Component
         $this->redirectRoute(backend_route('auth.users.index', nameOnly: true), navigate: true);
     }
 
-    public function render(UserService $userService): View
+    /**
+     * True when the new user will get an invitation email instead of a typed password.
+     */
+    public function sendsInvitation(): bool
+    {
+        return ! $this->isEditMode && $this->inviteByEmail && app(InvitationService::class)->isEnabled();
+    }
+
+    /**
+     * Edit mode: email a fresh invitation link; older links stop working.
+     */
+    public function resendInvitation(UserService $userService, InvitationService $invitations): void
+    {
+        $user = $this->user;
+        $actor = Auth::user();
+
+        if ($user === null || ! $actor instanceof User || ! $actor->can('auth.users.update') || ! $userService->canModifyUser($actor, $user)) {
+            abort(403);
+        }
+
+        if ($user->invited_at === null) {
+            return;
+        }
+
+        $sent = $invitations->invite($user, $actor);
+        $user->refresh();
+
+        $this->dispatch('notify', [
+            'variant' => $sent ? 'success' : 'danger',
+            'title' => $sent ? __('synauth::invitations.notify.sent_title') : __('synauth::invitations.notify.failed_title'),
+            'message' => $sent
+                ? __('synauth::invitations.messages.resent', ['email' => $user->email])
+                : __('synauth::invitations.messages.resend_failed'),
+        ]);
+    }
+
+    public function render(UserService $userService, InvitationService $invitations): View
     {
         $actor = Auth::user();
         // Eager load actor's roles to prevent N+1 in getAvailableRolesForUser
@@ -290,6 +340,7 @@ class UserForm extends Component
             'statusOptions' => $statusOptions,
             'breadcrumbs' => $breadcrumbs,
             'isDevUser' => $this->user?->isDev() ?? false,
+            'invitationExpiresAt' => $this->user !== null ? $invitations->expiresAt($this->user) : null,
         ])->title(page_title($this->isEditMode ? __('synauth::users.edit_user') : __('synauth::users.create_user')));
     }
 }

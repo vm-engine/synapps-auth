@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\File;
 
 /**
  * `synauth:config --no-prompts` fills in keys a newer version added, so an auth.json
- * written before passkeys existed gains them, and an existing passkey setup survives.
+ * written before passkeys and invitations existed gains them, and an existing passkey setup survives.
  * Runs against the real synapps config, restored afterwards (as the install smoke test does).
  */
 beforeEach(function () {
@@ -30,14 +30,16 @@ afterEach(function () {
     Artisan::call('synapps:config');
 });
 
-it('adds the passkey keys to an auth.json written before passkeys existed', function () {
+it('adds the passkey and invitation keys to an auth.json written before they existed', function () {
     File::put($this->authConfigFile, (string) json_encode(['features' => ['registration' => true]]));
 
     $this->artisan('synauth:config', ['--no-prompts' => true])->assertExitCode(0);
 
     $config = json_decode(File::get($this->authConfigFile), true);
     expect($config['features']['passkeys'])->toBeFalse()
-        ->and($config['passkeys'])->toBe(['rp_id' => '']);
+        ->and($config['passkeys'])->toBe(['rp_id' => ''])
+        ->and($config['features']['invitations'])->toBeFalse()
+        ->and($config['invitations'])->toBe(['expiry_hours' => 48]);
 });
 
 it('keeps an existing passkey setup', function () {

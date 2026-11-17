@@ -69,6 +69,18 @@ test('change password rejects a weak password', function () {
     expect($this->user->fresh()->password_change_required)->toBeTrue();
 });
 
+test('the change form shows no error styling until a submit fails', function () {
+    Livewire::actingAs($this->user)
+        ->test(ForcePasswordChange::class)
+        ->assertSee('name="password"', false)
+        ->assertDontSee('has-error', false)
+        ->set('password', 'weak')
+        ->set('password_confirmation', 'weak')
+        ->call('save')
+        ->assertHasErrors(['password'])
+        ->assertSee('has-error', false);
+});
+
 test('change password rejects reusing the temporary password', function () {
     Livewire::actingAs($this->user)
         ->test(ForcePasswordChange::class)

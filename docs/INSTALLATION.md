@@ -190,10 +190,14 @@ The installation command automatically creates `synapps/config/auth.json` with y
         "totp": true,
         "passkeys": false,
         "remember_me": true,
-        "password_reset": true
+        "password_reset": true,
+        "invitations": false
     },
     "passkeys": {
         "rp_id": ""
+    },
+    "invitations": {
+        "expiry_hours": 48
     },
     "security": {
         "max_login_attempts": 5,

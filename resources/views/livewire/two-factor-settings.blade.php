@@ -197,7 +197,7 @@
                             <div class="form-box required">
                                 <label for="password">Current Password</label>
                                 <x-synapse-password
-                                    class="@error('password') has-error @enderror"
+                                    @class(['has-error' => $errors->has('password')])
                                     id="password"
                                     name="password"
                                     wire:model="password"

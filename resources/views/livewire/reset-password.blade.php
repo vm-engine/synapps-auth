@@ -59,7 +59,7 @@
                     </span>
                 </label>
                 <x-synapse-password
-                    class="@error('password') has-error @enderror"
+                    @class(['has-error' => $errors->has('password')])
                     id="password"
                     name="password"
                     wire:model="password"
@@ -73,7 +73,7 @@
             <div class="form-box required">
                 <label for="password_confirmation">{{ __('synauth::auth.password_reset.confirm_password') }}</label>
                 <x-synapse-password
-                    class="@error('password_confirmation') has-error @enderror"
+                    @class(['has-error' => $errors->has('password_confirmation')])
                     id="password_confirmation"
                     name="password_confirmation"
                     wire:model="password_confirmation"

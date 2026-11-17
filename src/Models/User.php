@@ -58,6 +58,7 @@ use VmEngine\SynAuth\Traits\TenantAware;
  * @property string|null $status_reason
  * @property bool $is_api_user
  * @property bool $password_change_required
+ * @property Carbon|CarbonImmutable|null $invited_at set while an emailed invitation is pending (InvitationService)
  * @property Carbon|CarbonImmutable|null $password_changed_at
  * @property bool $password_expiry_enabled
  * @property int|null $password_expiry_days
@@ -198,6 +199,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'status_changed_at' => 'datetime',
             'is_api_user' => 'boolean',
             'password_change_required' => 'boolean',
+            'invited_at' => 'datetime',
             'password_changed_at' => 'datetime',
             'password_expiry_enabled' => 'boolean',
             'password_expiry_days' => 'integer',

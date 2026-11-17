@@ -16,13 +16,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Activity log actions `passkey.added`, `passkey.renamed` and `passkey.removed`.
 - New `passkeys` table (run `php artisan migrate`) and a new dependency, `web-auth/webauthn-lib` ^5.3.
 - `VmEngine\SynAuth\Testing\SoftwareAuthenticator`, a software P-256 authenticator that produces real browser payloads, for host apps' passkey tests.
+- Email invitations, behind the new `features.invitations` flag (off by default; `synauth:install` and `synauth:config` ask for it, `--no-prompts` adds it with `invitations.expiry_hours` = 48). When it is on, the backend "create user" form offers "Email an invitation so they choose their own password" (ticked by default) instead of typing a password. The user gets a link to `/invitation/{user}/{stamp}` that works once, expires after `invitations.expiry_hours`, is throttled to 6 requests a minute, and leads to the sign-in page once the password is set; accepting also marks the email as verified.
+  - The link's stamp is an HMAC (keyed with APP_KEY) of the user id, email and invitation time, so it can't be forged, and a resend or an email change kills older links. The page checks it again when the password is submitted.
+  - The user's edit page shows a pending invitation with its expiry and a "Resend invitation" button; the user list marks invited users with an "Invited" badge. A failed invitation email still creates the user and says how to resend.
+  - A password reset, or a password an admin sets on the edit page, ends a pending invitation.
+  - New `users.invited_at` column (run `php artisan migrate`) and activity log actions `user.invited`, `invitation.resent` and `invitation.accepted`.
 
 ### Changed
 - `AuthService::verify2FA()` takes its banned / blocked / inactive checks from a new `accountStatusFailure()` method, shared with `loginWithPasskey()`. Same checks, same messages.
+- The login page fetches passkey sign-in options without re-rendering the form (`#[Renderless]`), so the request no longer redraws the page under a waiting autofill prompt.
+- A failed sign-in with a known passkey is recorded in Login Attempts with the account's email, so it shows and can be searched like other failures. An unknown passkey is still recorded without an account.
 
 ### Fixed
 - The login page's flashed success message (e.g. "You have been logged out successfully.") is an `@if` block instead of `@session`. Livewire only tracks `@if` blocks when it updates the page, so the first update after a flash rebuilt the elements below the message, which reset the password visibility toggle and cut off a passkey sign-in already in progress.
 - The profile tab bar (Profile / Security / Activity Log) no longer pushes the page wider than a phone screen, which made every profile page scroll sideways. Below the `sm` breakpoint the tabs spread across the bar and drop their icons, so they fit from 320 px up; very long translations scroll inside the bar instead of widening the page. Wider screens are unchanged.
+- Password fields on the reset password, forced password change and two-factor settings pages no longer show the error border before anything is typed. `class="@error(...) has-error @enderror"` on a Blade component tag is passed through as plain text, so `has-error` was always applied; they now use `@class([...])`. The same dead attribute is removed from the login and register pages, where a `@class` already hid it.
+- The backend user form's password fields show the error border when the password is rejected. They checked the `form.protected` error key instead of `password` / `password_confirmation`.
 
 ### Security
 - `Login::$pendingUserId` is now `#[Locked]`, so the browser cannot point the 2FA step at a different account.

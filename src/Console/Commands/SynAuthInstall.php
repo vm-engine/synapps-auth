@@ -220,6 +220,12 @@ class SynAuthInstall extends Command
             default: true,
         );
 
+        $invitations = confirm(
+            label: 'Allow inviting users by email?',
+            default: true,
+            hint: 'Admins can email a set-your-password link instead of typing a password for new users.'
+        );
+
         $this->newLine();
         $this->components->info('Login Credential Mode');
         $this->newLine();
@@ -528,9 +534,13 @@ class SynAuthInstall extends Command
                 'passkeys' => $passkeys,
                 'remember_me' => $rememberMe,
                 'password_reset' => $passwordReset,
+                'invitations' => $invitations,
             ],
             'passkeys' => [
                 'rp_id' => $passkeyDomain,
+            ],
+            'invitations' => [
+                'expiry_hours' => 48,
             ],
             'two_factor' => [
                 'email_otp' => [

@@ -352,10 +352,14 @@ Created by `synauth:install` (re-run interactively with `synauth:config`), merge
         "totp": true,
         "passkeys": false,
         "remember_me": true,
-        "password_reset": true
+        "password_reset": true,
+        "invitations": false
     },
     "passkeys": {
         "rp_id": ""
+    },
+    "invitations": {
+        "expiry_hours": 48
     },
     "two_factor": {
         "email_otp": { "enabled": true },

@@ -632,11 +632,13 @@ class AuthService
             ];
         }
 
-        // Reset password
-        $user->update([
+        // Reset password; a pending invitation ends here too, since the user now has a password they chose
+        // (forceFill: invited_at is deliberately not mass-assignable)
+        $user->forceFill([
             'password' => Hash::make($password),
             'password_change_required' => false,
-        ]);
+            'invited_at' => null,
+        ])->save();
 
         // Reset failed login attempts if any
         $user->resetFailedAttempts();

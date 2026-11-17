@@ -10,8 +10,10 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
 use VmEngine\SynAuth\Enums\LoginFailureReason;
+use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Rules\RecaptchaRule;
 use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Services\PasskeyService;
@@ -174,8 +176,10 @@ class Login extends Component
 
     /**
      * Sign-in options JSON for navigator.credentials.get() (button and autofill).
-     * Returns an empty string when this IP is rate limited.
+     * Returns an empty string when this IP is rate limited. Renderless: it changes no
+     * component state, and a re-render would morph the form under the waiting Alpine call.
      */
+    #[Renderless]
     public function passkeyLoginOptions(): string
     {
         $passkeys = app(PasskeyService::class);
@@ -211,7 +215,8 @@ class Login extends Component
             $user = $passkeys->verifyLogin($credentialJson)->user;
         } catch (PasskeyVerificationFailed $exception) {
             Log::debug('Passkey sign-in failed', ['reason' => $exception->getMessage()]);
-            $authService->recordFailedAttempt('', LoginFailureReason::InvalidPasskey->value, $exception->userId);
+            $email = $exception->userId === null ? '' : (string) User::query()->whereKey($exception->userId)->value('email');
+            $authService->recordFailedAttempt($email, LoginFailureReason::InvalidPasskey->value, $exception->userId);
             $this->errorMessage = __('synauth::passkeys.login.failed');
 
             return;

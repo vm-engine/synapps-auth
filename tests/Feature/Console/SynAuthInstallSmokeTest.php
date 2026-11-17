@@ -66,6 +66,7 @@ it('completes the full install flow and registers the reCAPTCHA/avatar CSP domai
         ->expectsConfirmation('Require 2FA for dev role users on API?', 'yes')
         ->expectsConfirmation('Enable remember me?', 'yes')
         ->expectsConfirmation('Enable password reset?', 'yes')
+        ->expectsConfirmation('Allow inviting users by email?', 'yes')
         ->expectsChoice('Login credential type', 'email', ['email', 'username', 'both'])
         ->expectsQuestion('Max login attempts before blocking', '5')
         ->expectsQuestion('Block duration in minutes', '30')
@@ -103,7 +104,9 @@ it('completes the full install flow and registers the reCAPTCHA/avatar CSP domai
         ->and($authConfig['security']['max_ip_login_attempts'])->toBe(20)
         ->and($authConfig['security']['ip_block_duration_minutes'])->toBe(30)
         ->and($authConfig['features']['passkeys'])->toBe($passkeys)
-        ->and($authConfig['passkeys'])->toBe(['rp_id' => $passkeys ? $passkeyDomain : '']);
+        ->and($authConfig['passkeys'])->toBe(['rp_id' => $passkeys ? $passkeyDomain : ''])
+        ->and($authConfig['features']['invitations'])->toBeTrue()
+        ->and($authConfig['invitations'])->toBe(['expiry_hours' => 48]);
 
     // The RegistersCspDomains trait added the reCAPTCHA/avatar domains.
     $appsConfig = json_decode(File::get($this->appsConfigFile), true);

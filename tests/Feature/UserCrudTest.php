@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use VmEngine\SynAuth\Livewire\Backend\UserForm;
@@ -18,6 +19,9 @@ use VmEngine\SynAuth\Services\UserService;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    // These tests cover the typed-password path; a host with invitations on would skip it (see Invitations tests)
+    Config::set('synapps.auth.features.invitations', false);
+
     // Create dev role (level 0)
     $permission = RolePermission::factory()
         ->forModule('auth', 'users')
@@ -248,6 +252,24 @@ test('user creation requires strong password', function () {
         ->set('roles', [$this->userRole->id])
         ->call('save')
         ->assertHasErrors(['password']);
+});
+
+test('a rejected password marks the password field', function () {
+    $this->actingAs($this->devUser);
+
+    $html = Livewire::test(UserForm::class)
+        ->set('inviteByEmail', false)
+        ->set('name', 'New User')
+        ->set('email', 'newuser@example.com')
+        ->set('username', 'newuser')
+        ->set('password', 'weak')
+        ->set('password_confirmation', 'weak')
+        ->set('roles', [$this->userRole->id])
+        ->call('save')
+        ->assertHasErrors(['password'])
+        ->html();
+
+    expect($html)->toMatch('/<input(?=[^>]*\bid="password")(?=[^>]*\bclass="[^"]*\bhas-error\b)[^>]*>/');
 });
 
 test('user creation requires password confirmation', function () {

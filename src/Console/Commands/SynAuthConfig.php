@@ -237,6 +237,12 @@ class SynAuthConfig extends Command
             default: $config['features']['password_reset'] ?? true,
         );
 
+        $config['features']['invitations'] = confirm(
+            label: 'Allow inviting users by email?',
+            default: $config['features']['invitations'] ?? false,
+            hint: 'Admins can email a set-your-password link instead of typing a password for new users.'
+        );
+
         $this->newLine();
         $this->components->info('Login Credential Mode');
         $this->newLine();
@@ -494,10 +500,15 @@ class SynAuthConfig extends Command
                 'passkeys' => false,
                 'remember_me' => true,
                 'password_reset' => true,
+                'invitations' => false,
             ],
             'passkeys' => [
                 // Blank = APP_URL's host. A parent domain shares passkeys across its subdomains.
                 'rp_id' => '',
+            ],
+            'invitations' => [
+                // How long an invitation link works (InvitationService)
+                'expiry_hours' => 48,
             ],
             'two_factor' => [
                 'email_otp' => [

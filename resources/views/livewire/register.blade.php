@@ -126,7 +126,6 @@
                 </span>
             </label>
             <x-synapse-password
-                class="@error('password') has-error @enderror"
                 id="password"
                 name="password"
                 @class([
@@ -144,7 +143,6 @@
         <div class="form-box required">
             <label for="password_confirmation">{{ __('synauth::auth.register.password_confirmation') }}</label>
             <x-synapse-password
-                class="@error('password_confirmation') has-error @enderror"
                 id="password_confirmation"
                 name="password_confirmation"
                 @class([

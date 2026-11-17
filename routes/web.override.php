@@ -7,6 +7,7 @@ use VmEngine\SynAuth\Http\Controllers\LogoutController;
 use VmEngine\SynAuth\Http\Controllers\ProfileEmailVerification;
 use VmEngine\SynAuth\Http\Controllers\StopImpersonationController;
 use VmEngine\SynAuth\Http\Controllers\VerifyEmail as ControllersVerifyEmail;
+use VmEngine\SynAuth\Livewire\AcceptInvitation;
 use VmEngine\SynAuth\Livewire\ForcePasswordChange;
 use VmEngine\SynAuth\Livewire\ForgotPassword;
 use VmEngine\SynAuth\Livewire\Login;
@@ -40,6 +41,12 @@ Route::group(['prefix' => $prefix, 'middleware' => ['guest']], function () {
     // Password reset routes
     Route::livewire('/password/reset', ForgotPassword::class)->name('password.request');
     Route::livewire('/password/reset/{token}', ResetPassword::class)->name('password.reset');
+
+    // Invitation link: the invited user chooses a password (InvitationService checks the stamp)
+    Route::livewire('/invitation/{user}/{stamp}', AcceptInvitation::class)
+        ->whereNumber('user')
+        ->middleware('throttle:6,1')
+        ->name('invitation.accept');
 
     // Email verification notice page
     Route::livewire('/email/verify', VerifyEmail::class)->name('verification.notice');

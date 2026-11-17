@@ -164,7 +164,7 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <div class="flex items-center">
+                                        <div class="flex flex-wrap items-center gap-2">
                                             @if ($user->isBanned())
                                                 <x-synapse-badge color="danger">
                                                     {{ __('synauth::users.filters.banned') }}
@@ -182,6 +182,15 @@
                                             @else
                                                 <x-synapse-badge :color="$user->isActive() ? 'success' : 'gray'">
                                                     {{ $user->isActive() ? __('synauth::users.filters.active') : __('synauth::users.filters.inactive') }}
+                                                </x-synapse-badge>
+                                            @endif
+                                            @if ($user->invited_at)
+                                                <x-synapse-badge
+                                                    color="info"
+                                                    size="sm"
+                                                    icon="ph ph-envelope-simple"
+                                                >
+                                                    {{ __('synauth::invitations.badge') }}
                                                 </x-synapse-badge>
                                             @endif
                                         </div>
