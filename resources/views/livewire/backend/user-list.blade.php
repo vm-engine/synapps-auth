@@ -70,28 +70,6 @@
                                         />
                                     </div>
                                 </th>
-                                <th class="sortable">
-                                    <div>
-                                        <p>{{ __('synauth::users.email') }}</p>
-                                        <x-synapse-sort-icon
-                                            field="email"
-                                            :sort-field="$sortField"
-                                            :sort-direction="$sortDirection"
-                                        />
-                                    </div>
-                                </th>
-                                @if (in_array(config('synapps.auth.login_credential', 'email'), ['username', 'both']))
-                                    <th class="sortable">
-                                        <div>
-                                            <p>{{ __('synauth::users.username') }}</p>
-                                            <x-synapse-sort-icon
-                                                field="username"
-                                                :sort-field="$sortField"
-                                                :sort-direction="$sortDirection"
-                                            />
-                                        </div>
-                                    </th>
-                                @endif
                                 <th>
                                     <p>{{ __('synauth::users.roles') }}</p>
                                 </th>
@@ -103,9 +81,6 @@
                                 </th>
                                 <th>
                                     <p>{{ __('synauth::users.two_factor') }}</p>
-                                </th>
-                                <th>
-                                    <p>{{ __('synauth::users.blocked_until') }}</p>
                                 </th>
                                 <th class="sortable">
                                     <div>
@@ -126,23 +101,26 @@
                             @forelse ($this->users as $user)
                                 <tr wire:key="user-{{ $user->id }}">
                                     <td>
-                                        <div class="flex items-center gap-2">
-                                            @if ($user->isDev())
-                                                <span class="ph ph-crown text-warning"></span>
-                                            @else
-                                                <span class="ph ph-user text-primary"></span>
-                                            @endif
-                                            <p class="font-medium">{{ $user->name }}</p>
+                                        <div class="flex items-center gap-3">
+                                            <img
+                                                class="size-8 shrink-0 rounded-full"
+                                                src="{{ $user->avatar_url }}"
+                                                alt="{{ $user->name }}"
+                                            >
+                                            <div class="min-w-0">
+                                                <p class="flex items-center gap-1 font-medium">
+                                                    @if ($user->isDev())
+                                                        <span class="ph ph-crown text-warning"></span>
+                                                    @endif
+                                                    {{ $user->name }}
+                                                </p>
+                                                <p class="text-sm text-gray-600 dark:text-gray-400">{{ $user->email }}</p>
+                                                @if ($user->username)
+                                                    <p class="text-xs text-gray-500">{{ '@' . $user->username }}</p>
+                                                @endif
+                                            </div>
                                         </div>
                                     </td>
-                                    <td>
-                                        <p class="text-sm">{{ $user->email }}</p>
-                                    </td>
-                                    @if (in_array(config('synapps.auth.login_credential', 'email'), ['username', 'both']))
-                                        <td>
-                                            <p class="text-sm">{{ $user->username ?? '-' }}</p>
-                                        </td>
-                                    @endif
                                     <td>
                                         <div class="flex flex-wrap gap-1">
                                             @forelse ($user->roles as $role)
@@ -218,19 +196,6 @@
                                                 <span class="ph ph-lock-open text-gray-400"></span>
                                             @endif
                                         </div>
-                                    </td>
-                                    <td>
-                                        @if ($user->blocked_until && $user->blocked_until->isFuture())
-                                            <span
-                                                class="bg-warning/10 text-warning has-tooltip group inline-flex rounded-full px-2 py-1 text-xs font-medium"
-                                            >
-                                                {{ $user->blocked_until->format('Y-m-d H:i') }}
-                                                <span
-                                                    class="tooltip">{{ __('synauth::users.blocked_until_tooltip') }}</span>
-                                            </span>
-                                        @else
-                                            <span class="text-xs text-gray-400">-</span>
-                                        @endif
                                     </td>
                                     <td>
                                         <p class="text-sm text-gray-600 dark:text-gray-400">
@@ -345,7 +310,7 @@
                                 <tr>
                                     <td
                                         class="py-8 text-center text-gray-500 dark:text-gray-400"
-                                        colspan="9"
+                                        colspan="7"
                                     >
                                         @if ($search || $filterRole || $filterStatus || $filterEmailVerified || $filterBlocked || $filter2FA)
                                             {{ __('synauth::users.no_users_found') }}
