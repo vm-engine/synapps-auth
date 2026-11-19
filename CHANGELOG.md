@@ -5,6 +5,11 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.1] - 2026-11-19
+
+### Changed
+- The backend user list merges Name, Email and Username into one "Name" column showing the avatar, name (with the dev crown), email and `@username`. The "Blocked until" column is gone; the blocked filter still works. Sorting by email or username from the table header is no longer offered (the column sorts by name).
+
 ## [3.5.0] - 2026-11-17
 
 ### Added
