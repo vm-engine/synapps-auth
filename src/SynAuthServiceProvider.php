@@ -16,6 +16,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
+use VmEngine\Synapse\Contracts\ResourceAuthorizer;
 use VmEngine\SynAuth\Components\Country;
 use VmEngine\SynAuth\Components\RecaptchaWidget;
 use VmEngine\SynAuth\Console\Commands\CleanExpiredTokensCommand;
@@ -65,6 +66,7 @@ use VmEngine\SynAuth\Livewire\TwoFactorSettings;
 use VmEngine\SynAuth\Livewire\VerifyEmail;
 use VmEngine\SynAuth\Models\ApiToken;
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Resources\CanAccessResourceAuthorizer;
 use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Services\ComponentResolver;
 use VmEngine\SynAuth\Services\ExtensionManager;
@@ -128,6 +130,12 @@ class SynAuthServiceProvider extends ServiceProvider
     {
         // Merge package config
         $this->mergeConfigFrom(__DIR__.'/../config/synapps-auth.php', 'synapps.auth');
+
+        // Synapse resources (synapse 4.1+) check their permissions through $user->can(). Guarded so
+        // older synapse versions without the contract keep working.
+        if (interface_exists(ResourceAuthorizer::class)) {
+            $this->app->bind(ResourceAuthorizer::class, CanAccessResourceAuthorizer::class);
+        }
 
         // Register commands
         $this->commands([

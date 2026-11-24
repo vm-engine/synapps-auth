@@ -18,7 +18,6 @@ parameters:
             message: '#::exists\(\) with .synapps::#'
             paths:
                 - src/Livewire/*.php
-                - src/Traits/NeedsGuestLayout.php
 
         # Library traits used only by consuming packages
         -
