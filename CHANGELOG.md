@@ -5,6 +5,18 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.6.0] - 2026-11-24
+
+### Added
+- **Permissions for Synapse resources.** `VmEngine\SynAuth\Resources\CanAccessResourceAuthorizer` implements synapse's `ResourceAuthorizer` contract (synapse 4.1+) and is bound automatically when the contract exists. A resource action checks `$user->can($resource->permission($action), $record)`: the same check as `@canAccess`, so the dev bypass, direct allow/deny grants and role permissions all apply. The record is passed as the subject, so ABAC conditions work too. A resource without an `acl()` stays open; guests are always denied otherwise. Declare the resource's ACL block in `module.json` as usual. Without this binding, synapse denies every resource that declares an `acl()`.
+
+### Changed
+- `vm-engine/synapse` constraint widened to `^3.10 || ^4.0`. Existing 3.x hosts are unaffected: the authorizer binding is skipped when the contract doesn't exist.
+- `module.json` declares `"contract": 2` and no longer carries the builder-computed `is_package` key.
+
+### Fixed
+- `NeedsGuestLayout` (login-adjacent guest pages: register, forgot password, forced password change) works on both synapse lines. On synapse 4, which throws when no theme ships a guest layout, it falls back to `synauth::layouts.guest`. On synapse 3, a resolved layout that doesn't exist also falls back to `synauth::layouts.guest`, instead of using the removed `synapps::layouts.guest` fallback.
+
 ## [3.5.1] - 2026-11-19
 
 ### Changed

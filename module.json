@@ -1,4 +1,5 @@
 {
+    "contract": 2,
     "id": "auth",
     "id_case": {
         "snake": "auth",
@@ -8,13 +9,12 @@
     },
     "name": "Synapse Authentication Module",
     "description": "Advanced authentication package for Laravel 13 applications built on the Synapse modular architecture. Provides comprehensive authentication, authorization, 2FA, ACL, and role-based permission management.",
-    "version": "3.5.1",
+    "version": "3.6.0",
     "author": "Adods",
     "email": "theadods@gmail.com",
     "git_repo": "",
     "url_prefix": "auth",
     "load_priority": 0,
-    "is_package": true,
     "tenancy": {
         "seeders": [
             "VmEngine\\SynAuth\\Database\\Seeders\\TenantRoleSeeder",
