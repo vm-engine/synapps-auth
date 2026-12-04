@@ -5,6 +5,12 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.6.1] - 2026-12-04
+
+### Changed
+- Tests: access-denied assertions expect the redirect back with the flashed message that synapse 4.5's error responder gives a full-page 403 (impersonation guards, user passkeys panel).
+- Tests: `GuardsBackendPermissionTest` uses a named probe component, because Livewire's finder cannot resolve an anonymous class.
+
 ## [3.6.0] - 2026-11-24
 
 ### Added

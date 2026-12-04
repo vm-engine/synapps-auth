@@ -135,7 +135,7 @@ test('profile, 2FA and password change are blocked while impersonating', functio
     $this->actingAs($this->client)
         ->withSession([ImpersonationService::SESSION_KEY => $this->dev->id])
         ->get(route($routeName))
-        ->assertForbidden();
+        ->assertRedirect()->assertSessionHas('danger');
 })->with([
     'auth.profile.edit',
     'auth.profile.security',
@@ -161,7 +161,7 @@ test('forced password change does not redirect while impersonating', function ()
     $this->actingAs($this->client)
         ->withSession([ImpersonationService::SESSION_KEY => $this->dev->id])
         ->get(route('auth.profile.edit'))
-        ->assertForbidden();
+        ->assertRedirect()->assertSessionHas('danger');
 });
 
 // =====================================================

@@ -11,25 +11,34 @@ use VmEngine\SynAuth\Traits\GuardsBackendPermission;
 
 uses(RefreshDatabase::class);
 
-it('denies, dispatches a notify toast, and redirects to the dashboard when the permission is missing', function () {
-    $componentClass = new class extends Component
+/**
+ * A named component: Livewire's finder cannot resolve an anonymous class (its name holds a null byte).
+ * `$mode` picks guardPermission() (denies with a redirect) or guardAction() (denies without one).
+ */
+class GuardsBackendPermissionProbe extends Component
+{
+    use GuardsBackendPermission;
+
+    public bool $granted = true;
+
+    public string $mode = 'permission';
+
+    public function checkGuard(): void
     {
-        use GuardsBackendPermission;
+        $this->granted = $this->mode === 'action'
+            ? $this->guardAction('anything.at.all')
+            : $this->guardPermission('anything.at.all');
+    }
 
-        public bool $granted = true;
+    public function render(): string
+    {
+        return '<div></div>';
+    }
+}
 
-        public function checkGuard(): void
-        {
-            $this->granted = $this->guardPermission('anything.at.all');
-        }
+it('denies, dispatches a notify toast, and redirects to the dashboard when the permission is missing', function () {
 
-        public function render(): string
-        {
-            return '<div></div>';
-        }
-    };
-
-    $component = Livewire::test($componentClass::class)->call('checkGuard');
+    $component = Livewire::test(GuardsBackendPermissionProbe::class, ['granted' => true, 'mode' => 'permission'])->call('checkGuard');
 
     expect($component->get('granted'))->toBeFalse();
     $component->assertRedirect(backend_route('home.dashboard'));
@@ -44,25 +53,8 @@ it('denies, dispatches a notify toast, and redirects to the dashboard when the p
 it('returns true and does not redirect or dispatch a toast when the permission is granted', function () {
     $user = User::factory()->has(Role::factory()->dev())->create();
 
-    $componentClass = new class extends Component
-    {
-        use GuardsBackendPermission;
-
-        public bool $granted = false;
-
-        public function checkGuard(): void
-        {
-            $this->granted = $this->guardPermission('anything.at.all');
-        }
-
-        public function render(): string
-        {
-            return '<div></div>';
-        }
-    };
-
     $component = Livewire::actingAs($user)
-        ->test($componentClass::class)
+        ->test(GuardsBackendPermissionProbe::class, ['granted' => false, 'mode' => 'permission'])
         ->call('checkGuard');
 
     expect($component->get('granted'))->toBeTrue();
@@ -71,24 +63,8 @@ it('returns true and does not redirect or dispatch a toast when the permission i
 });
 
 it('guardAction denies with a notify toast but does NOT redirect when the permission is missing', function () {
-    $componentClass = new class extends Component
-    {
-        use GuardsBackendPermission;
 
-        public bool $granted = true;
-
-        public function checkGuard(): void
-        {
-            $this->granted = $this->guardAction('anything.at.all');
-        }
-
-        public function render(): string
-        {
-            return '<div></div>';
-        }
-    };
-
-    $component = Livewire::test($componentClass::class)->call('checkGuard');
+    $component = Livewire::test(GuardsBackendPermissionProbe::class, ['granted' => true, 'mode' => 'action'])->call('checkGuard');
 
     expect($component->get('granted'))->toBeFalse();
     $component->assertNoRedirect();
@@ -103,25 +79,8 @@ it('guardAction denies with a notify toast but does NOT redirect when the permis
 it('guardAction returns true and does not dispatch a toast when the permission is granted', function () {
     $user = User::factory()->has(Role::factory()->dev())->create();
 
-    $componentClass = new class extends Component
-    {
-        use GuardsBackendPermission;
-
-        public bool $granted = false;
-
-        public function checkGuard(): void
-        {
-            $this->granted = $this->guardAction('anything.at.all');
-        }
-
-        public function render(): string
-        {
-            return '<div></div>';
-        }
-    };
-
     $component = Livewire::actingAs($user)
-        ->test($componentClass::class)
+        ->test(GuardsBackendPermissionProbe::class, ['granted' => false, 'mode' => 'action'])
         ->call('checkGuard');
 
     expect($component->get('granted'))->toBeTrue();

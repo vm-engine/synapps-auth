@@ -88,14 +88,14 @@ test('a delete token for another user\'s passkey removes nothing', function () {
 test('without auth.users.update the panel is refused', function () {
     $this->actingAs($this->viewer);
 
-    Livewire::test(UserPasskeys::class, ['userId' => $this->target->id])->assertStatus(403);
+    Livewire::test(UserPasskeys::class, ['userId' => $this->target->id])->assertRedirect();
 });
 
 test('an admin cannot touch a higher-privilege user\'s passkeys', function () {
     Passkey::factory()->for($this->senior)->create();
     $this->actingAs($this->admin);
 
-    Livewire::test(UserPasskeys::class, ['userId' => $this->senior->id])->assertStatus(403);
+    Livewire::test(UserPasskeys::class, ['userId' => $this->senior->id])->assertRedirect();
 });
 
 test('the user id cannot be changed from the browser', function () {
