@@ -5,6 +5,12 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.6.2] - 2026-12-14
+
+### Fixed
+- Backend forms (user, API user, role create/edit, role and user permissions) use the sticky form action bar (`syn-form-action-bar`) instead of a fixed floating card. Their root element no longer sets `overflow-y-auto`, which stopped the bar sticking to the viewport.
+- API users, blocked logins and role lists use the shared panel header and toolbar classes, and the title and subtitle stack instead of sitting side by side.
+
 ## [3.6.1] - 2026-12-04
 
 ### Changed

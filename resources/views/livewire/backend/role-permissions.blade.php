@@ -1,5 +1,5 @@
 <div
-    class="relative overflow-y-auto"
+    class="relative"
     x-data="authRolePermissions()"
 >
     <x-synapse-breadcrumbs :breadcrumbs="$breadcrumbs ?? null" />
@@ -263,11 +263,12 @@
     </div>
 
     <!-- Fixed Action Buttons -->
-    <div class="card z-9 fixed bottom-0 right-0 m-5 shadow-gray-700">
-        <div class="flex gap-2">
+    <div class="syn-form-action-bar">
+        <span></span>
+        <div class="flex items-center gap-3">
             @canAccess('auth.permissions.update')
             <button
-                class="btn primary mr-2"
+                class="btn primary"
                 type="button"
                 @click="savePermissions()"
                 wire:loading.attr="disabled"

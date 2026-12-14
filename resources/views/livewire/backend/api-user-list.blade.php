@@ -7,16 +7,18 @@
     <!-- Main Content -->
     <div class="space-y-5 sm:space-y-6">
         <div class="syn-panel">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="syn-panel-header">
                 <div class="syn-panel-title-wrap">
+                  <div>
                     <h3 class="syn-panel-title">
                         {{ __('synauth::api_users.title') }}
                     </h3>
                     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                         {{ __('synauth::api_users.info.api_user_description') }}
                     </p>
+                  </div>
                 </div>
-                <div class="flex flex-col gap-3 px-5 pb-4 sm:my-auto sm:flex-row sm:items-center sm:pb-0">
+                <div class="syn-panel-toolbar">
                     @if (auth()->user()->can('auth.api_users.create'))
                         <div>
                             <a

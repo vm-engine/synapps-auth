@@ -1,5 +1,5 @@
 <div
-    class="relative overflow-y-auto"
+    class="relative"
     x-data="{ pageName: @js(__('synauth::roles.edit_title')), isHome: false }"
 >
     <x-synapse-breadcrumbs :breadcrumbs="$breadcrumbs ?? null" />
@@ -204,46 +204,23 @@
         </div>
     </div>
 
-    <!-- Fixed Action Buttons -->
-    <div class="card fixed bottom-0 right-0 z-9 m-5 shadow-gray-700">
-        <div class="flex gap-2">
-            <button
-                class="btn primary mr-2"
-                type="button"
-                wire:click="save"
-                wire:loading.attr="disabled"
-                wire:target="save"
+    <x-synapse-form-action-bar :save-label="__('synauth::roles.buttons.save')">
+        @if (!$role->isDev())
+            <a
+                class="btn secondary"
+                href="{{ backend_route('auth.roles.permissions', ['role' => $role->id]) }}"
+                wire:navigate
             >
-                <span
-                    wire:loading.remove
-                    wire:target="save"
-                >
-                    <span class="ph ph-floppy-disk"></span> {{ __('synauth::roles.buttons.save') }}
-                </span>
-                <span
-                    wire:loading
-                    wire:target="save"
-                >
-                    <span class="ph ph-spinner-gap syn-spin"></span> {{ __('synauth::roles.buttons.saving') }}
-                </span>
-            </button>
-            @if (!$role->isDev())
-                <a
-                    class="btn secondary mr-2"
-                    href="{{ backend_route('auth.roles.permissions', ['role' => $role->id]) }}"
-                    wire:navigate
-                >
-                    <span class="ph ph-key"></span> {{ __('synauth::roles.buttons.manage_permissions') }}
-                </a>
-            @endif
-            <button
-                class="btn"
-                type="button"
-                wire:click="cancel"
-                wire:loading.attr="disabled"
-            >
-                {{ __('synauth::roles.buttons.cancel') }}
-            </button>
-        </div>
-    </div>
+                <span class="ph ph-key"></span> {{ __('synauth::roles.buttons.manage_permissions') }}
+            </a>
+        @endif
+        <button
+            class="btn secondary"
+            type="button"
+            wire:click="cancel"
+            wire:loading.attr="disabled"
+        >
+            <span class="ph ph-x" aria-hidden="true"></span> {{ __('synauth::roles.buttons.cancel') }}
+        </button>
+    </x-synapse-form-action-bar>
 </div>

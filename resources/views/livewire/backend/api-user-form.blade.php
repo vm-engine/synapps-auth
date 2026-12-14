@@ -1,5 +1,5 @@
 <div
-    class="relative overflow-y-auto"
+    class="relative"
     x-data="{ pageName: '{{ $isEditMode ? __('synauth::api_users.edit_api_user') : __('synauth::api_users.create_api_user') }}', isHome: false }"
 >
     <x-synapse-breadcrumbs :breadcrumbs="$breadcrumbs ?? null" />
@@ -466,39 +466,16 @@
         </div>
     @endif
 
-    <!-- Fixed Action Buttons -->
-    <div class="card z-9 fixed bottom-0 right-0 m-5 shadow-gray-700">
-        <div class="flex gap-2">
-            <button
-                class="btn primary mr-2"
-                type="button"
-                wire:click="save"
-                wire:loading.attr="disabled"
-                wire:target="save"
-            >
-                <span
-                    wire:loading.remove
-                    wire:target="save"
-                >
-                    <span class="ph ph-floppy-disk"></span> {{ __('synauth::api_users.buttons.save') }}
-                </span>
-                <span
-                    wire:loading
-                    wire:target="save"
-                >
-                    <span class="ph ph-spinner-gap syn-spin"></span> {{ __('synauth::api_users.buttons.saving') }}
-                </span>
-            </button>
-            <button
-                class="btn secondary"
-                type="button"
-                wire:click="cancel"
-                wire:loading.attr="disabled"
-            >
-                {{ __('synauth::api_users.buttons.cancel') }}
-            </button>
-        </div>
-    </div>
+    <x-synapse-form-action-bar :save-label="__('synauth::api_users.buttons.save')">
+        <button
+            class="btn secondary"
+            type="button"
+            wire:click="cancel"
+            wire:loading.attr="disabled"
+        >
+            <span class="ph ph-x" aria-hidden="true"></span> {{ __('synauth::api_users.buttons.cancel') }}
+        </button>
+    </x-synapse-form-action-bar>
 
     <!-- Token Display Modal -->
     <x-synapse-modal

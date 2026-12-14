@@ -7,16 +7,18 @@
     <!-- Main Content -->
     <div class="space-y-5 sm:space-y-6">
         <div class="syn-panel">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="syn-panel-header">
                 <div class="syn-panel-title-wrap">
+                  <div>
                     <h3 class="syn-panel-title">
                         {{ __('synauth::blocked_logins.title') }}
                     </h3>
                     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                         {{ __('synauth::blocked_logins.subtitle') }}
                     </p>
+                  </div>
                 </div>
-                <div class="flex flex-col gap-3 px-5 pb-4 sm:my-auto sm:flex-row sm:items-center sm:pb-0">
+                <div class="syn-panel-toolbar">
                     <div class="w-full sm:w-auto">
                         <x-synapse-search-box
                             id="search"

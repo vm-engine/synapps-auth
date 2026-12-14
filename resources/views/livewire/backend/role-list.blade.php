@@ -6,14 +6,14 @@
 
     <!-- Main Content -->
     <div class="space-y-5 sm:space-y-6">
-        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div class="px-5 py-4 sm:px-6 sm:py-5">
-                    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">
+        <div class="syn-panel">
+            <div class="syn-panel-header">
+                <div class="syn-panel-title-wrap">
+                    <h3 class="syn-panel-title">
                         Roles
                     </h3>
                 </div>
-                <div class="flex flex-col gap-3 px-5 pb-4 sm:my-auto sm:flex-row sm:items-center sm:pb-0">
+                <div class="syn-panel-toolbar">
                     @if (auth()->user()->can('auth.roles.create'))
                         <div>
                             <a

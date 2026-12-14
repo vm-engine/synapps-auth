@@ -1,5 +1,5 @@
 <div
-    class="relative overflow-y-auto"
+    class="relative"
     x-data="authRoleCreatePage()"
 >
     <x-synapse-breadcrumbs :breadcrumbs="$breadcrumbs ?? null" />
@@ -198,39 +198,16 @@
         </div>
     </div>
 
-    <!-- Fixed Action Buttons -->
-    <div class="card fixed bottom-0 right-0 z-9 m-5 shadow-gray-700">
-        <div class="flex gap-2">
-            <button
-                class="btn primary mr-2"
-                type="button"
-                wire:click="save"
-                wire:loading.attr="disabled"
-                wire:target="save"
-            >
-                <span
-                    wire:loading.remove
-                    wire:target="save"
-                >
-                    <span class="ph ph-check"></span> {{ __('synauth::roles.buttons.create') }}
-                </span>
-                <span
-                    wire:loading
-                    wire:target="save"
-                >
-                    <span class="ph ph-spinner-gap syn-spin"></span> {{ __('synauth::roles.buttons.creating') }}
-                </span>
-            </button>
-            <button
-                class="btn secondary"
-                type="button"
-                wire:click="cancel"
-                wire:loading.attr="disabled"
-            >
-                {{ __('synauth::roles.buttons.cancel') }}
-            </button>
-        </div>
-    </div>
+    <x-synapse-form-action-bar :save-label="__('synauth::roles.buttons.create')">
+        <button
+            class="btn secondary"
+            type="button"
+            wire:click="cancel"
+            wire:loading.attr="disabled"
+        >
+            <span class="ph ph-x" aria-hidden="true"></span> {{ __('synauth::roles.buttons.cancel') }}
+        </button>
+    </x-synapse-form-action-bar>
 </div>
 
 <script nonce="{{ csp_nonce() }}">
