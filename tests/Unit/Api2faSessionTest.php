@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -222,7 +222,7 @@ test('session has created_at timestamp', function () {
         ->create();
 
     expect($session->created_at)->not->toBeNull();
-    expect($session->created_at)->toBeInstanceOf(CarbonImmutable::class);
+    expect($session->created_at)->toBeInstanceOf(CarbonInterface::class);
 });
 
 test('session does not have updated_at timestamp', function () {

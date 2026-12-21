@@ -520,7 +520,7 @@ class ApiAuthService
         $hashedToken = hash('sha256', $plaintext);
 
         // Calculate expiry
-        $expiresAt = now()->addHours($lifetimeHours);
+        $expiresAt = now()->toImmutable()->addHours($lifetimeHours);
 
         // Create token
         ApiToken::create([

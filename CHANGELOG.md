@@ -5,6 +5,16 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.6.3] - 2026-12-21
+
+### Fixed
+- `ApiAuthService::createToken()` returns an immutable `expires_at`, as its docblock says. It returned whatever `now()` gave, a mutable `Carbon` on a host that does not call `Date::use(CarbonImmutable::class)`.
+- Tests: `TenantRoleSeederTest` declares `uses(RefreshDatabase::class)`, so it no longer fails with `no such table: roles` on a host whose Pest setup does not refresh the database globally.
+- Tests: `Api2faSessionTest` asserts `CarbonInterface` for `created_at` instead of `CarbonImmutable`, so it passes on hosts with either date default.
+
+### Changed
+- `phpstan.neon` pins `phpVersion: 80500`. Run from a host app whose `composer.json` allows an older PHP, PHPStan inferred that floor and reported every typed class constant as unsupported.
+
 ## [3.6.2] - 2026-12-14
 
 ### Fixed

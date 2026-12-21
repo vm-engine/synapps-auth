@@ -3,6 +3,8 @@ includes:
 
 parameters:
     level: 7
+    # Package requires PHP 8.5 via vm-engine/synapse; do not infer the host app's lower constraint.
+    phpVersion: 80500
     paths:
         - src
     tmpDir: build/phpstan

@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use VmEngine\SynAuth\Database\Seeders\RolePermissionsTableSeeder;
 use VmEngine\SynAuth\Database\Seeders\RolesTableSeeder;
 use VmEngine\SynAuth\Database\Seeders\TenantRoleSeeder;
 use VmEngine\SynAuth\Models\Role;
+
+uses(RefreshDatabase::class);
 
 it('seeds only the dev and admin roles for a tenant', function () {
     $this->seed(TenantRoleSeeder::class);
