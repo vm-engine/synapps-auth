@@ -71,8 +71,7 @@ it('lists the 8 newest activity entries with translated actions', function () {
     DB::disableQueryLog();
 
     expect($rows)->toHaveCount(8)
-        ->and($rows[0]['title'])->toBe(UserActivity::label('actions', 'login'))
-        ->and($rows[0]['subtitle'])->toContain('Bob')
+        ->and($rows[0]['title'])->toBe('Bob · '.UserActivity::label('actions', 'login'))
         ->and($queries)->toBeLessThanOrEqual(2);
 });
 

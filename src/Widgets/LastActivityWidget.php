@@ -41,8 +41,8 @@ final class LastActivityWidget extends ListWidget
             ->limit(self::LIMIT)
             ->get()
             ->map(fn (UserActivity $activity): array => [
-                'title' => UserActivity::label('actions', $activity->action),
-                'subtitle' => ($activity->user->name ?? __('synauth::activity.system')).' · '.$activity->created_at?->diffForHumans(),
+                'title' => ($activity->user->name ?? __('synauth::activity.system')).' · '.UserActivity::label('actions', $activity->action),
+                'subtitle' => (string) $activity->created_at?->diffForHumans(),
             ])
             ->all());
     }

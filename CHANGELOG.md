@@ -5,6 +5,12 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.1] - 2026-12-22
+
+### Changed
+- Last activity dashboard widget: the user is part of the row title ("User · Action") instead of the muted subtitle, which now holds only the relative time.
+- `composer.lock` refreshed for synapse ^4.0 (laravel/framework 13.48, vm-engine/synapse 4.6.1, larastan 3.16, pest-plugin-laravel 4.1).
+
 ## [4.0.0] - 2026-12-22
 
 ### Added
