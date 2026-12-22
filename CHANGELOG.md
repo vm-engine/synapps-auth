@@ -5,6 +5,15 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.7.0] - 2026-12-22
+
+### Added
+- Dashboard widgets declared in `module.json` for the `central` and `home` dashboards: **Users** (`auth.users`, back-office user count with a verified sublabel), **Last logins** (`auth.last_logins`, newest 8 login attempts) and **Last activity** (`auth.last_activity`, newest 8 activity-log entries). Gated by `auth.users.read`, `auth.login_attempts.read` and `auth.activity_log.read`; en and id labels in `lang/*/widgets.php`. Requires a synapse with the widget system (4.x).
+- `LoginAttempt` model `@property` docblock.
+
+### Changed
+- `vm-engine/synapse` constraint raised to `^4.0` (was `^3.10 || ^4.0`); the dashboard widgets need the synapse 4 widget system. Hosts on synapse 3 stay on synapps-auth 3.6.x.
+
 ## [3.6.3] - 2026-12-21
 
 ### Fixed

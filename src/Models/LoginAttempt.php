@@ -9,9 +9,21 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use VmEngine\SynAuth\Database\Factories\LoginAttemptFactory;
 use VmEngine\SynAuth\Traits\TenantAware;
 
+/**
+ * @property int $id
+ * @property string $email
+ * @property int|null $user_id
+ * @property string|null $ip_address
+ * @property string|null $country_code
+ * @property string|null $user_agent
+ * @property bool $successful
+ * @property string|null $failure_reason
+ * @property Carbon|null $attempted_at
+ */
 class LoginAttempt extends Model
 {
     /** @use HasFactory<LoginAttemptFactory> */
