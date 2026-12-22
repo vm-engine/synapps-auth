@@ -7,8 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [4.0.0] - 2026-12-22
 
-Supersedes the short-lived 3.7.0 tag: raising the synapse minimum is a breaking dependency change.
-
 ### Added
 - Dashboard widgets declared in `module.json` for the `central` and `home` dashboards: **Users** (`auth.users`, back-office user count with a verified sublabel), **Last logins** (`auth.last_logins`, newest 8 login attempts) and **Last activity** (`auth.last_activity`, newest 8 activity-log entries). Gated by `auth.users.read`, `auth.login_attempts.read` and `auth.activity_log.read`; en and id labels in `lang/*/widgets.php`. Requires a synapse with the widget system (4.x).
 - `LoginAttempt` model `@property` docblock.
