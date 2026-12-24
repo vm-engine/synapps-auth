@@ -154,6 +154,17 @@ return [
         'reset_action' => 'Reset Kata Sandi',
         'reset_line2' => 'Tautan reset kata sandi ini akan kedaluwarsa dalam :minutes menit.',
         'reset_line3' => 'Jika Anda tidak meminta reset kata sandi, tidak ada tindakan lebih lanjut yang diperlukan.',
+
+        'otp_login_subject' => 'Kode Autentikasi Dua Faktor',
+        'otp_subject' => 'Kode Verifikasi',
+        'otp_greeting' => 'Halo :name,',
+        'otp_login_intro' => 'Anda meminta untuk masuk ke akun Anda.',
+        'otp_intro' => 'Kode verifikasi diminta untuk mengonfirmasi suatu tindakan pada akun Anda.',
+        'otp_code_line' => 'Kode verifikasi Anda:',
+        'otp_expiry' => 'Kode ini akan kedaluwarsa dalam :minutes menit.',
+        'otp_login_ignore' => 'Jika Anda tidak mencoba masuk, abaikan email ini dan pastikan akun Anda aman.',
+        'otp_ignore' => 'Jika Anda tidak meminta kode ini, abaikan email ini dan pastikan akun Anda aman.',
+        'otp_salutation' => 'Terima kasih,',
     ],
 
     'messages' => [

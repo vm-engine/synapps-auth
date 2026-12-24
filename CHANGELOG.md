@@ -5,6 +5,11 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.2] - 2026-12-24
+
+### Fixed
+- The OTP email is translated (`synauth::auth.email.otp_*`, en and id). It used untranslated English sentences, so it stayed English under any locale. A host that translated those sentences in its own JSON file must move them to these keys.
+
 ## [4.0.1] - 2026-12-22
 
 ### Changed

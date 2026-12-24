@@ -154,6 +154,17 @@ return [
         'reset_action' => 'Reset Password',
         'reset_line2' => 'This password reset link will expire in :minutes minutes.',
         'reset_line3' => 'If you did not request a password reset, no further action is required.',
+
+        'otp_login_subject' => 'Two-Factor Authentication Code',
+        'otp_subject' => 'Verification Code',
+        'otp_greeting' => 'Hello :name,',
+        'otp_login_intro' => 'You have requested to log in to your account.',
+        'otp_intro' => 'A verification code was requested to confirm an action on your account.',
+        'otp_code_line' => 'Your verification code is:',
+        'otp_expiry' => 'This code will expire in :minutes minutes.',
+        'otp_login_ignore' => 'If you did not attempt to log in, please ignore this email and ensure your account is secure.',
+        'otp_ignore' => 'If you did not request this code, please ignore this email and ensure your account is secure.',
+        'otp_salutation' => 'Thank you,',
     ],
 
     'messages' => [

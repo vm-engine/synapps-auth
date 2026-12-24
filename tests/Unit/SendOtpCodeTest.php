@@ -20,3 +20,17 @@ it('uses neutral action wording when the code is not for a login', function () {
         ->and($text)->not->toContain('log in')
         ->and($text)->toContain('123456');
 });
+
+it('is written in the current locale', function (bool $forLogin, string $subject) {
+    app()->setLocale('id');
+
+    $mail = (new SendOtpCode('123456', 10, $forLogin))->toMail(new User(['name' => 'Ada']));
+    $text = implode(' ', [$mail->greeting, ...$mail->introLines, ...$mail->outroLines, $mail->salutation]);
+
+    expect($mail->subject)->toBe($subject)
+        ->and($text)->toContain('Halo Ada,', 'Kode verifikasi Anda', '10 menit', 'Terima kasih,')
+        ->not->toContain('synauth::');
+})->with([
+    'login' => [true, 'Kode Autentikasi Dua Faktor'],
+    'action' => [false, 'Kode Verifikasi'],
+]);

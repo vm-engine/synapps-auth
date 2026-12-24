@@ -37,18 +37,18 @@ class SendOtpCode extends Notification
         $brand = config('synapps.apps.app_name', config('app.name'));
 
         return (new MailMessage)
-            ->subject($this->forLogin ? __('Two-Factor Authentication Code') : __('Verification Code'))
-            ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
+            ->subject($this->forLogin ? __('synauth::auth.email.otp_login_subject') : __('synauth::auth.email.otp_subject'))
+            ->greeting(__('synauth::auth.email.otp_greeting', ['name' => $notifiable->name]))
             ->line($this->forLogin
-                ? __('You have requested to log in to your account.')
-                : __('A verification code was requested to confirm an action on your account.'))
-            ->line(__('Your verification code is:'))
+                ? __('synauth::auth.email.otp_login_intro')
+                : __('synauth::auth.email.otp_intro'))
+            ->line(__('synauth::auth.email.otp_code_line'))
             ->line('**'.$this->code.'**')
-            ->line(__('This code will expire in :minutes minutes.', ['minutes' => $this->expiryMinutes]))
+            ->line(__('synauth::auth.email.otp_expiry', ['minutes' => $this->expiryMinutes]))
             ->line($this->forLogin
-                ? __('If you did not attempt to log in, please ignore this email and ensure your account is secure.')
-                : __('If you did not request this code, please ignore this email and ensure your account is secure.'))
-            ->salutation(__('Thank you,').'<br>'.$brand);
+                ? __('synauth::auth.email.otp_login_ignore')
+                : __('synauth::auth.email.otp_ignore'))
+            ->salutation(__('synauth::auth.email.otp_salutation').'<br>'.$brand);
     }
 
     /**
