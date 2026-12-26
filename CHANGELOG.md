@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.2] - 2026-12-26
+
+### Added
+- `widget_order` 90 in `module.json`, placing the module's dashboard widgets (needs a `vm-engine/synapse` that supports it; older versions ignore it).
+
 ## [4.1.1] - 2026-12-26
 
 ### Added

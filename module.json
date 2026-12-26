@@ -9,7 +9,7 @@
     },
     "name": "Synapse Authentication Module",
     "description": "Advanced authentication package for Laravel 13 applications built on the Synapse modular architecture. Provides comprehensive authentication, authorization, 2FA, ACL, and role-based permission management.",
-    "version": "4.1.1",
+    "version": "4.1.2",
     "author": "Adods",
     "email": "theadods@gmail.com",
     "git_repo": "",
@@ -143,6 +143,7 @@
             "keywords": "__auth::search.edit_profile_keywords"
         }
     },
+    "widget_order": 90,
     "widgets": {
         "users": {
             "class": "VmEngine\\SynAuth\\Widgets\\UsersWidget",
