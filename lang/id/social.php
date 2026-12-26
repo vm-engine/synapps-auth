@@ -12,6 +12,21 @@ return [
         'no_account' => 'Tidak ada akun untuk alamat email ini, dan pendaftaran ditutup.',
         'refused' => 'Akun ini tidak bisa masuk dengan cara ini.',
     ],
+    'mail' => [
+        'greeting' => 'Halo :name,',
+        'details' => 'Waktu: :time. Alamat IP: :ip. Peramban: :browser.',
+        'action' => 'Periksa akun terhubung Anda',
+        'connected' => [
+            'subject' => 'Penyedia login dihubungkan ke akun :app Anda',
+            'intro' => 'Akun :provider Anda sekarang bisa digunakan untuk masuk ke akun Anda.',
+            'warning' => 'Jika ini bukan Anda, segera putuskan sambungannya dan ganti kata sandi Anda.',
+        ],
+        'disconnected' => [
+            'subject' => 'Penyedia login diputuskan dari akun :app Anda',
+            'intro' => 'Akun :provider Anda tidak bisa lagi digunakan untuk masuk ke akun Anda.',
+            'warning' => 'Jika ini bukan Anda, segera ganti kata sandi Anda.',
+        ],
+    ],
     'profile' => [
         'heading' => 'Akun terhubung',
         'description' => 'Masuk dengan penyedia berikut selain dengan kata sandi.',

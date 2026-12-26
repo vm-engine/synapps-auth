@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.1] - 2026-12-26
+
+### Added
+- The user is emailed when a social provider is connected or disconnected (`SocialAccountChanged`, en and id).
+
 ## [4.1.0] - 2026-12-26
 
 ### Upgrading

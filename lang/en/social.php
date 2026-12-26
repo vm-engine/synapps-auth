@@ -12,6 +12,21 @@ return [
         'no_account' => 'There is no account for this email address, and registration is closed.',
         'refused' => 'This account cannot sign in this way.',
     ],
+    'mail' => [
+        'greeting' => 'Hello :name,',
+        'details' => 'When: :time. IP address: :ip. Browser: :browser.',
+        'action' => 'Review your connected accounts',
+        'connected' => [
+            'subject' => 'A sign-in provider was connected to your :app account',
+            'intro' => 'Your :provider account can now be used to sign in to your account.',
+            'warning' => 'If this was not you, disconnect it and change your password now.',
+        ],
+        'disconnected' => [
+            'subject' => 'A sign-in provider was disconnected from your :app account',
+            'intro' => 'Your :provider account can no longer be used to sign in to your account.',
+            'warning' => 'If this was not you, change your password now.',
+        ],
+    ],
     'profile' => [
         'heading' => 'Connected accounts',
         'description' => 'Sign in with these providers as well as with your password.',

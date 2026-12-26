@@ -11,9 +11,11 @@ use Laravel\Socialite\AbstractUser;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
+use Throwable;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\SocialAccount;
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Notifications\SocialAccountChanged;
 
 /**
  * Social sign-in through Laravel Socialite (auth.json features.social_login, social.*).
@@ -146,9 +148,10 @@ class SocialLoginService
 
     /**
      * Connect a provider identity to a user. False when the identity is someone else's, or the
-     * user already has a different one from this provider.
+     * user already has a different one from this provider. $notify is off only for an account
+     * social sign-up has just created, which has nothing to be warned about.
      */
-    public function link(User $user, string $provider, SocialiteUser $social): bool
+    public function link(User $user, string $provider, SocialiteUser $social, bool $notify = true): bool
     {
         $providerUserId = (string) $social->getId();
 
@@ -167,7 +170,23 @@ class SocialLoginService
 
         app(AuthService::class)->logActivity($user->id, 'social.linked', self::PROVIDERS[$provider]['label'].' account connected');
 
+        if ($notify) {
+            $this->sendNotice($user, self::PROVIDERS[$provider]['label'], connected: true);
+        }
+
         return true;
+    }
+
+    /**
+     * Email the user; a mail failure is reported but never undoes the change.
+     */
+    public function sendNotice(User $user, string $providerLabel, bool $connected): void
+    {
+        try {
+            $user->notify(new SocialAccountChanged($providerLabel, $connected, request()->ip(), request()->userAgent()));
+        } catch (Throwable $exception) {
+            report($exception);
+        }
     }
 
     private function createUser(string $provider, SocialiteUser $social, string $email): User
@@ -193,7 +212,7 @@ class SocialLoginService
             }
 
             app(AuthService::class)->logActivity($user->id, 'register', 'User registered through '.self::PROVIDERS[$provider]['label']);
-            $this->link($user, $provider, $social);
+            $this->link($user, $provider, $social, notify: false);
 
             return $user;
         });

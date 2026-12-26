@@ -84,6 +84,10 @@ class SocialAccounts extends Component
 
         app(AuthService::class)->logActivity((int) Auth::id(), 'social.unlinked', $label.' account disconnected', 'auth.profile', 'auth');
 
+        /** @var User $user */
+        $user = Auth::user();
+        app(SocialLoginService::class)->sendNotice($user, $label, connected: false);
+
         unset($this->accounts, $this->providers);
         $this->reset('password');
         $this->dispatch('synapse-confirmed');

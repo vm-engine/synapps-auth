@@ -473,6 +473,8 @@ Register `{APP_URL}{override_prefix}/login/social/{provider}/callback` with each
 - Otherwise an account is created when `features.registration` is on.
 - Facebook, X and Bitbucket can only be connected from **Profile → Security**, which asks for the current password. Someone who signed up through a provider sets a password with "Forgot password" first.
 
+The user is emailed when a provider is connected (from the profile page, or automatically by matching email) or disconnected. No email goes to an account social sign-up has just created.
+
 The IP block, banned/locked/inactive, email verification, 2FA and suspicious-login checks apply as for a password sign-in. API login is not affected.
 
 ### Role Label Overrides (`roles.seeder`)
