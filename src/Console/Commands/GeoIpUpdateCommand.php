@@ -14,7 +14,7 @@ class GeoIpUpdateCommand extends Command
     protected $signature = 'synauth:geoip-update';
 
     /** @var string */
-    protected $description = 'Download the latest MaxMind GeoLite2 country database used for sign-in locations';
+    protected $description = 'Download the latest MaxMind GeoLite2 database used for sign-in locations';
 
     public function handle(GeoIpDatabaseUpdater $updater): int
     {
@@ -26,7 +26,7 @@ class GeoIpUpdateCommand extends Command
             return self::FAILURE;
         }
 
-        $this->components->info('GeoLite2-Country database updated.');
+        $this->components->info($updater->edition().' database updated.');
 
         return self::SUCCESS;
     }

@@ -5,6 +5,13 @@ All notable changes to the Synapse Authentication Module will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Suspicious login detection (`features.suspicious_login`, off by default), modelled on spatie/laravel-suspicious-login: an email notice for a new browser, and an emailed code for a new browser from a new country or for impossible travel (`suspicious_login.max_speed_kmh`). Asked by `synauth:install` / `synauth:config`, which then default GeoIP on. Needs `php artisan migrate` (`login_attempts.device_hash`).
+- A **This wasn't me** link in that email: signs the reported session out, cancels "remember me", blocks its IP for `suspicious_login.ip_block_hours` (default 24) and suggests a password reset. The feature turns IP blocking on.
+- `GeoIpService::locationFor()`. With the feature on, `synauth:geoip-update` downloads GeoLite2-City instead of GeoLite2-Country.
+
 ## [4.0.2] - 2026-12-24
 
 ### Fixed

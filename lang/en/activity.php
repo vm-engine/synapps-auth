@@ -55,6 +55,8 @@ return [
     'labels' => [
         'actions' => [
             'profile.updated' => 'Profile Updated',
+            'suspicious_login' => 'Suspicious Sign-in',
+            'login.reported' => 'Sign-in Reported',
             'impersonate.start' => 'Impersonation Started',
             'impersonate.stop' => 'Impersonation Stopped',
             'avatar.updated' => 'Avatar Updated',

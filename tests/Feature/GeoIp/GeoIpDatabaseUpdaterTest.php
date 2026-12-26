@@ -80,3 +80,19 @@ test('the command reports a missing setup as a failure', function () {
 
     $this->artisan('synauth:geoip-update')->assertFailed();
 });
+
+test('with suspicious-login detection on, the City database is downloaded', function () {
+    Config::set('synapps.auth.features.suspicious_login', true);
+    File::ensureDirectoryExists($this->storage.'/archive');
+    $tar = new PharData($this->storage.'/archive/city.tar');
+    // The Country test database stands in: only the file and edition names matter here
+    $tar->addFile(__DIR__.'/../../Fixtures/GeoIP2-Country-Test.mmdb', 'GeoLite2-City_20261117/GeoLite2-City.mmdb');
+    $tar->compress(Phar::GZ);
+    Http::fake(['download.maxmind.com/*' => Http::response((string) file_get_contents($this->storage.'/archive/city.tar.gz'))]);
+
+    app(GeoIpDatabaseUpdater::class)->update();
+
+    expect(app(GeoIpService::class)->databasePath())->toEndWith('GeoLite2-City.mmdb')
+        ->and(app(GeoIpService::class)->hasDatabase())->toBeTrue();
+    Http::assertSent(fn ($request) => str_contains($request->url(), '/GeoLite2-City/download'));
+});

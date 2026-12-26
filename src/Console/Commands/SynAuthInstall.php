@@ -14,6 +14,7 @@ use VmEngine\SynAuth\Enums\LoginFailureReason;
 use VmEngine\SynAuth\Models\Role;
 use VmEngine\SynAuth\Models\User;
 use VmEngine\SynAuth\Rules\StrongPasswordRule;
+use VmEngine\SynAuth\Services\GeoIpDatabaseUpdater;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\password;
@@ -226,9 +227,24 @@ class SynAuthInstall extends Command
             hint: 'Admins can email a set-your-password link instead of typing a password for new users.'
         );
 
+        $suspiciousLogin = confirm(
+            label: 'Detect suspicious logins?',
+            default: false,
+            hint: 'Emails a notice for a new device; asks for an emailed code from a new country or after impossible travel.'
+        );
+        $maxSpeedKmh = 1000;
+        if ($suspiciousLogin) {
+            $this->components->info('A free MaxMind account is suggested: set MAXMIND_ACCOUNT_ID and MAXMIND_LICENSE_KEY in .env. Without it, detection still works through the other GeoIP methods, but slower and less accurate.');
+            $maxSpeedKmh = (int) text(
+                label: 'Travel faster than this is impossible (km/h)',
+                default: '1000',
+                validate: fn ($value) => is_numeric($value) && $value > 0 ? null : 'Must be a positive number',
+            );
+        }
+
         $geoip = confirm(
             label: 'Show the country of sign-ins (GeoIP)?',
-            default: false,
+            default: $suspiciousLogin,
             hint: 'Login attempts, blocked IPs and activity logs. Best with a free MaxMind account (MAXMIND_ACCOUNT_ID / MAXMIND_LICENSE_KEY in .env).'
         );
         $geoipCloudflare = $geoip && confirm(
@@ -241,6 +257,9 @@ class SynAuthInstall extends Command
             default: true,
             hint: 'Sends sign-in IP addresses to ipinfo.io; answers are cached for 30 days.'
         );
+        if ($suspiciousLogin && ! $geoipOnline && ! $geoipCloudflare && ! app(GeoIpDatabaseUpdater::class)->hasCredentials()) {
+            $this->components->warn('Without a way to locate IP addresses there is no new-country or impossible-travel check: a code is asked only for a new device on a new IP address.');
+        }
 
         $this->newLine();
         $this->components->info('Login Credential Mode');
@@ -306,7 +325,10 @@ class SynAuthInstall extends Command
             validate: fn ($value) => is_numeric($value) && $value > 0 ? null : 'Must be a positive number',
         );
 
-        $ipBlockEnabled = confirm(
+        if ($suspiciousLogin) {
+            $this->components->info('IP blocking is on: suspicious login detection needs it to block reported addresses.');
+        }
+        $ipBlockEnabled = $suspiciousLogin || confirm(
             label: 'Enable IP blocking after repeated failed logins?',
             default: true,
             hint: 'Blocks an IP that fails too often across any accounts'
@@ -552,6 +574,11 @@ class SynAuthInstall extends Command
                 'password_reset' => $passwordReset,
                 'invitations' => $invitations,
                 'geoip' => $geoip,
+                'suspicious_login' => $suspiciousLogin,
+            ],
+            'suspicious_login' => [
+                'max_speed_kmh' => $maxSpeedKmh,
+                'ip_block_hours' => 24,
             ],
             'passkeys' => [
                 'rp_id' => $passkeyDomain,

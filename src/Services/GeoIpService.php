@@ -11,9 +11,10 @@ use MaxMind\Db\Reader;
 use Throwable;
 
 /**
- * Country of an IP address for the security logs, as an ISO 3166-1 alpha-2 code ("ID").
+ * Country of an IP address for the security logs, as an ISO 3166-1 alpha-2 code ("ID"), and its
+ * coordinates for impossible-travel detection (City file, else ipinfo.io).
  *
- * Lookup order: the MaxMind GeoLite2-Country file (synauth:geoip-update), then Cloudflare's
+ * Lookup order: the MaxMind GeoLite2 file (synauth:geoip-update), then Cloudflare's
  * CF-IPCountry header (only when geoip.cloudflare_header says the app is behind Cloudflare, and
  * only for the current request's IP), then ipinfo.io (only when geoip.online_lookup is on;
  * cached per IP). Private/reserved IPs are never looked up, and a failure is just "unknown".
@@ -21,9 +22,15 @@ use Throwable;
  */
 class GeoIpService
 {
-    private const string DATABASE_FILE = 'app/geoip/GeoLite2-Country.mmdb';
+    private const string COUNTRY_FILE = 'app/geoip/GeoLite2-Country.mmdb';
 
-    private const string ONLINE_URL = 'https://ipinfo.io/%s/country';
+    /** Has coordinates as well as the country; used while suspicious-login detection is on. */
+    private const string CITY_FILE = 'app/geoip/GeoLite2-City.mmdb';
+
+    private const string ONLINE_URL = 'https://ipinfo.io/%s/%s';
+
+    /** ipinfo gives no accuracy radius, so this margin is assumed for each of its answers. */
+    private const int ONLINE_RADIUS_KM = 250;
 
     private const int ONLINE_TIMEOUT_SECONDS = 2;
 
@@ -41,20 +48,32 @@ class GeoIpService
         return (bool) config('synapps.auth.features.geoip', false);
     }
 
+    /**
+     * The file synauth:geoip-update downloads.
+     */
     public function databasePath(): string
     {
-        return storage_path(self::DATABASE_FILE);
+        return storage_path(config('synapps.auth.features.suspicious_login', false) ? self::CITY_FILE : self::COUNTRY_FILE);
     }
 
+    /**
+     * Whether any MaxMind file is in use (Country or City).
+     */
     public function hasDatabase(): bool
     {
-        return is_file($this->databasePath());
+        return $this->databaseFile() !== null;
+    }
+
+    private function databaseFile(): ?string
+    {
+        // Until the City file is downloaded, an existing Country file still answers countries
+        return collect([$this->databasePath(), storage_path(self::COUNTRY_FILE), storage_path(self::CITY_FILE)])
+            ->first(fn (string $path): bool => is_file($path));
     }
 
     public function countryFor(?string $ip): ?string
     {
-        if (! $this->isEnabled() || $ip === null
-            || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+        if (! $this->canLookUp($ip)) {
             return null;
         }
 
@@ -65,14 +84,60 @@ class GeoIpService
         return $this->resolved[$ip];
     }
 
-    private function fromDatabase(string $ip): ?string
+    /**
+     * Approximate position of an IP; radius_km is how far off it may be.
+     *
+     * @return array{lat: float, lon: float, radius_km: int}|null
+     */
+    public function locationFor(?string $ip): ?array
     {
-        if (! $this->hasDatabase()) {
+        if (! $this->canLookUp($ip)) {
+            return null;
+        }
+
+        $location = $this->record($ip)['location'] ?? [];
+
+        if (isset($location['latitude'], $location['longitude'])) {
+            return [
+                'lat' => (float) $location['latitude'],
+                'lon' => (float) $location['longitude'],
+                'radius_km' => (int) ($location['accuracy_radius'] ?? 0),
+            ];
+        }
+
+        $coordinates = explode(',', (string) $this->online($ip, 'loc'));
+
+        if (count($coordinates) !== 2 || ! is_numeric($coordinates[0]) || ! is_numeric($coordinates[1])) {
+            return null;
+        }
+
+        return ['lat' => (float) $coordinates[0], 'lon' => (float) $coordinates[1], 'radius_km' => self::ONLINE_RADIUS_KM];
+    }
+
+    /**
+     * @phpstan-assert-if-true string $ip
+     */
+    private function canLookUp(?string $ip): bool
+    {
+        return $this->isEnabled() && $ip !== null
+            && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+    }
+
+    /**
+     * The MaxMind record for an IP, or null without a file or an entry.
+     *
+     * @return array<array-key, mixed>|null
+     */
+    private function record(string $ip): ?array
+    {
+        $path = $this->databaseFile();
+
+        if ($path === null) {
             return null;
         }
 
         try {
-            $this->reader ??= new Reader($this->databasePath());
+            $this->reader ??= new Reader($path);
             $record = $this->reader->get($ip);
         } catch (Throwable $exception) {
             report($exception);
@@ -80,10 +145,12 @@ class GeoIpService
             return null;
         }
 
-        if (! is_array($record)) {
-            return null;
-        }
+        return is_array($record) ? $record : null;
+    }
 
+    private function fromDatabase(string $ip): ?string
+    {
+        $record = $this->record($ip);
         $code = $record['country']['iso_code'] ?? $record['registered_country']['iso_code'] ?? null;
 
         return $this->normalise(is_string($code) ? $code : null);
@@ -100,11 +167,19 @@ class GeoIpService
 
     private function fromOnline(string $ip): ?string
     {
+        return $this->normalise($this->online($ip, 'country'));
+    }
+
+    /**
+     * One ipinfo.io field for an IP, cached.
+     */
+    private function online(string $ip, string $field): ?string
+    {
         if (! config('synapps.auth.geoip.online_lookup', false)) {
             return null;
         }
 
-        $cacheKey = 'synauth.geoip.'.$ip;
+        $cacheKey = 'synauth.geoip.'.($field === 'country' ? '' : $field.'.').$ip;
         $cached = Cache::get($cacheKey);
 
         if (is_string($cached)) {
@@ -112,21 +187,21 @@ class GeoIpService
         }
 
         try {
-            $response = Http::timeout(self::ONLINE_TIMEOUT_SECONDS)->get(sprintf(self::ONLINE_URL, rawurlencode($ip)));
-            $code = $response->successful() ? $this->normalise(trim($response->body())) : null;
+            $response = Http::timeout(self::ONLINE_TIMEOUT_SECONDS)->get(sprintf(self::ONLINE_URL, rawurlencode($ip), $field));
+            $value = $response->successful() ? trim($response->body()) : '';
         } catch (Throwable $exception) {
             Log::debug('GeoIP online lookup failed', ['ip' => $ip, 'reason' => $exception->getMessage()]);
-            $code = null;
+            $value = '';
         }
 
         // An empty string marks a failure so a burst from one IP costs one call per hour
         Cache::put(
             $cacheKey,
-            $code ?? '',
-            $code === null ? now()->addMinutes(self::ONLINE_FAILURE_CACHE_MINUTES) : now()->addDays(self::ONLINE_CACHE_DAYS),
+            $value,
+            $value === '' ? now()->addMinutes(self::ONLINE_FAILURE_CACHE_MINUTES) : now()->addDays(self::ONLINE_CACHE_DAYS),
         );
 
-        return $code;
+        return $value === '' ? null : $value;
     }
 
     /**

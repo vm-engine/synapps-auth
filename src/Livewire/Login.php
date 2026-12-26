@@ -124,7 +124,9 @@ class Login extends Component
         if (isset($result['requires_2fa']) && $result['requires_2fa']) {
             $this->requires2FA = true;
             $this->pendingUserId = $result['user_id'];
-            $this->twoFactorMethod = $result['two_factor_method'] ?? 'email';
+            // 'none' (challenged without 2FA of their own) was sent an email code: same screen
+            $method = $result['two_factor_method'] ?? 'email';
+            $this->twoFactorMethod = $method === 'none' ? 'email' : $method;
 
             // Reset reCAPTCHA since we're staying on page
             if ($isRecaptchaEnabled) {

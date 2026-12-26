@@ -48,7 +48,20 @@ class BlockedIp extends Model
 
     public static function isEnabled(): bool
     {
-        return (bool) config('synapps.auth.security.ip_block_enabled', true);
+        // Suspicious-login detection needs it: reporting a sign-in blocks its IP
+        return config('synapps.auth.security.ip_block_enabled', true)
+            || config('synapps.auth.features.suspicious_login', false);
+    }
+
+    /**
+     * Block an IP outright until the given time, whatever its failure count.
+     */
+    public static function block(string $ip, \DateTimeInterface $until): void
+    {
+        $record = self::createOrFirst(['ip_address' => $ip], ['country_code' => app(GeoIpService::class)->countryFor($ip)]);
+
+        // No last failure, so registerFailure() cannot treat this block as stale and lift it
+        $record->update(['blocked_until' => $until, 'last_failed_at' => null]);
     }
 
     /**

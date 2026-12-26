@@ -32,6 +32,7 @@ use VmEngine\SynAuth\Http\Middleware\Api\ValidateClientToken;
 use VmEngine\SynAuth\Http\Middleware\Authenticate;
 use VmEngine\SynAuth\Http\Middleware\BackendAccess;
 use VmEngine\SynAuth\Http\Middleware\BlockWhileImpersonating;
+use VmEngine\SynAuth\Http\Middleware\EndReportedSession;
 use VmEngine\SynAuth\Http\Middleware\HasRole;
 use VmEngine\SynAuth\Http\Middleware\OtpProtect;
 use VmEngine\SynAuth\Http\Middleware\Permission;
@@ -61,6 +62,7 @@ use VmEngine\SynAuth\Livewire\Profile\EditProfile;
 use VmEngine\SynAuth\Livewire\Profile\Passkeys;
 use VmEngine\SynAuth\Livewire\Profile\Security;
 use VmEngine\SynAuth\Livewire\Register;
+use VmEngine\SynAuth\Livewire\ReportLogin;
 use VmEngine\SynAuth\Livewire\ResetPassword;
 use VmEngine\SynAuth\Livewire\TwoFactorSettings;
 use VmEngine\SynAuth\Livewire\VerifyEmail;
@@ -180,6 +182,7 @@ class SynAuthServiceProvider extends ServiceProvider
         // The '::' namespace separator triggers v4 Finder's namespace-only resolution path,
         // which bypasses explicit component registration. Hyphen prefix avoids this.
         Livewire::component('synauth-login', $resolver->resolve(Login::class));
+        Livewire::component('synauth-report-login', $resolver->resolve(ReportLogin::class));
         Livewire::component('synauth-register', $resolver->resolve(Register::class));
         Livewire::component('synauth-verify-email', $resolver->resolve(VerifyEmail::class));
         Livewire::component('synauth-forgot-password', $resolver->resolve(ForgotPassword::class));
@@ -252,10 +255,11 @@ class SynAuthServiceProvider extends ServiceProvider
         $router->aliasMiddleware('api.client.token', ValidateClientToken::class);
 
         // Force users with a temporary password to change it (web only; API handled in ApiAuthService)
+        $router->pushMiddlewareToGroup('web', EndReportedSession::class);
         $router->pushMiddlewareToGroup('web', RequirePasswordChange::class);
         // Keep an impersonating dev out of the impersonated user's account settings
         $router->pushMiddlewareToGroup('web', BlockWhileImpersonating::class);
-        Livewire::addPersistentMiddleware([RequirePasswordChange::class, BlockWhileImpersonating::class]);
+        Livewire::addPersistentMiddleware([EndReportedSession::class, RequirePasswordChange::class, BlockWhileImpersonating::class]);
     }
 
     protected function registerRoutes(): void

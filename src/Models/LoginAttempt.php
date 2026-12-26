@@ -20,6 +20,7 @@ use VmEngine\SynAuth\Traits\TenantAware;
  * @property string|null $ip_address
  * @property string|null $country_code
  * @property string|null $user_agent
+ * @property string|null $device_hash
  * @property bool $successful
  * @property string|null $failure_reason
  * @property Carbon|null $attempted_at
@@ -50,6 +51,7 @@ class LoginAttempt extends Model
         'ip_address',
         'country_code',
         'user_agent',
+        'device_hash',
         'successful',
         'failure_reason',
         'attempted_at',

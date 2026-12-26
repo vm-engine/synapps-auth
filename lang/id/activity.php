@@ -55,6 +55,8 @@ return [
     'labels' => [
         'actions' => [
             'profile.updated' => 'Profil Diperbarui',
+            'suspicious_login' => 'Login Mencurigakan',
+            'login.reported' => 'Login Dilaporkan',
             'impersonate.start' => 'Impersonasi Dimulai',
             'impersonate.stop' => 'Impersonasi Dihentikan',
             'avatar.updated' => 'Avatar Diperbarui',

@@ -41,6 +41,8 @@ it('adds the passkey, invitation and GeoIP keys to an auth.json written before t
         ->and($config['features']['invitations'])->toBeFalse()
         ->and($config['invitations'])->toBe(['expiry_hours' => 48])
         ->and($config['features']['geoip'])->toBeFalse()
+        ->and($config['features']['suspicious_login'])->toBeFalse()
+        ->and($config['suspicious_login'])->toBe(['max_speed_kmh' => 1000, 'ip_block_hours' => 24])
         ->and($config['geoip']['maxmind'])->toBe(['account_id' => 'env::MAXMIND_ACCOUNT_ID', 'license_key' => 'env::MAXMIND_LICENSE_KEY']);
 });
 

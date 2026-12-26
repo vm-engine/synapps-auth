@@ -67,13 +67,15 @@ it('completes the full install flow and registers the reCAPTCHA/avatar CSP domai
         ->expectsConfirmation('Enable remember me?', 'yes')
         ->expectsConfirmation('Enable password reset?', 'yes')
         ->expectsConfirmation('Allow inviting users by email?', 'yes')
+        ->expectsConfirmation('Detect suspicious logins?', 'yes')
+        ->expectsQuestion('Travel faster than this is impossible (km/h)', '900')
         ->expectsConfirmation('Show the country of sign-ins (GeoIP)?', 'yes')
         ->expectsConfirmation('Is this app served through Cloudflare?', 'no')
         ->expectsConfirmation('Look up countries online (ipinfo.io) when there is no MaxMind file?', 'yes')
         ->expectsChoice('Login credential type', 'email', ['email', 'username', 'both'])
         ->expectsQuestion('Max login attempts before blocking', '5')
         ->expectsQuestion('Block duration in minutes', '30')
-        ->expectsConfirmation('Enable IP blocking after repeated failed logins?', 'yes')
+        // not asked: suspicious login detection turns IP blocking on
         ->expectsQuestion('Max failed logins per IP before blocking', '20')
         ->expectsQuestion('IP block duration in minutes', '30')
         ->expectsConfirmation('Require OTP for dev role users?', 'yes')
@@ -110,6 +112,8 @@ it('completes the full install flow and registers the reCAPTCHA/avatar CSP domai
         ->and($authConfig['passkeys'])->toBe(['rp_id' => $passkeys ? $passkeyDomain : ''])
         ->and($authConfig['features']['invitations'])->toBeTrue()
         ->and($authConfig['invitations'])->toBe(['expiry_hours' => 48])
+        ->and($authConfig['features']['suspicious_login'])->toBeTrue()
+        ->and($authConfig['suspicious_login'])->toBe(['max_speed_kmh' => 900, 'ip_block_hours' => 24])
         ->and($authConfig['features']['geoip'])->toBeTrue()
         ->and($authConfig['geoip'])->toBe([
             'cloudflare_header' => false,

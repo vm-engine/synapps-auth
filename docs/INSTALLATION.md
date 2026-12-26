@@ -192,7 +192,12 @@ The installation command automatically creates `synapps/config/auth.json` with y
         "remember_me": true,
         "password_reset": true,
         "invitations": false,
-        "geoip": false
+        "geoip": false,
+        "suspicious_login": false
+    },
+    "suspicious_login": {
+        "max_speed_kmh": 1000,
+        "ip_block_hours": 24
     },
     "passkeys": {
         "rp_id": ""

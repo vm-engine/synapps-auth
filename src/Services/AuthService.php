@@ -107,7 +107,9 @@ class AuthService
 
         // Check if 2FA is required (dev role OR user has 2FA enabled)
         $require2faForDev = config('synapps.auth.security.require_2fa_for_dev', true) && $user->isDev();
-        $require2FA = $user->has2FAEnabled() || $require2faForDev;
+        // An unfamiliar device from an unfamiliar place, or impossible travel, is challenged too
+        $suspicious = app(SuspiciousLoginService::class)->assess($user)['challenge'];
+        $require2FA = $user->has2FAEnabled() || $require2faForDev || $suspicious;
 
         if ($require2FA) {
             $twoFactorMethod = $user->get2FAMethod();
@@ -766,8 +768,17 @@ class AuthService
         $user->failed_login_attempts = 0;
         $user->save();
 
+        // Assess before this sign-in is recorded, or it would count as familiar
+        $suspicious = app(SuspiciousLoginService::class);
+        $assessment = $suspicious->assess($user);
+
         // Record successful login attempt (use email for consistency)
-        $this->recordSuccessfulAttempt($user->email, $user->id);
+        $attempt = $this->recordSuccessfulAttempt($user->email, $user->id, $suspicious->deviceHash());
+
+        if ($assessment['notify']) {
+            $this->logActivity($user->id, 'suspicious_login', 'Sign-in from a new device or location');
+            $suspicious->notify($user, $attempt);
+        }
 
         // Log activity
         $this->logActivity($user->id, 'login', 'User logged in successfully');
@@ -778,6 +789,10 @@ class AuthService
         // Regenerate session if available
         if (request()->hasSession()) {
             request()->session()->regenerate();
+
+            if ($suspicious->isEnabled()) {
+                request()->session()->put(SuspiciousLoginService::SESSION_KEY, $attempt->id);
+            }
         }
 
         $this->stamp2FAVerified($user);
@@ -824,14 +839,15 @@ class AuthService
     /**
      * Record successful login attempt.
      */
-    public function recordSuccessfulAttempt(string $email, int $userId): void
+    public function recordSuccessfulAttempt(string $email, int $userId, ?string $deviceHash = null): LoginAttempt
     {
-        LoginAttempt::create([
+        return LoginAttempt::create([
             'email' => $email,
             'user_id' => $userId,
             'ip_address' => request()->ip(),
             'country_code' => app(GeoIpService::class)->countryFor(request()->ip()),
             'user_agent' => request()->userAgent(),
+            'device_hash' => $deviceHash,
             'successful' => true,
             'attempted_at' => now(),
         ]);

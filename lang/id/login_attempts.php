@@ -40,6 +40,7 @@ return [
         'password_change_required' => 'Wajib ganti kata sandi',
         'ip_blocked' => 'Alamat IP diblokir sementara',
         'invalid_passkey' => 'Masuk dengan passkey gagal',
+        'reported_not_me' => 'Dilaporkan: bukan saya',
     ],
 
     'no_results' => 'Tidak ada percobaan login gagal yang cocok dengan filter Anda.',

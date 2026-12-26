@@ -346,7 +346,12 @@ The installation command automatically creates `synapps/config/auth.json` with y
         "remember_me": true,
         "password_reset": true,
         "invitations": false,
-        "geoip": false
+        "geoip": false,
+        "suspicious_login": false
+    },
+    "suspicious_login": {
+        "max_speed_kmh": 1000,
+        "ip_block_hours": 24
     },
     "passkeys": {
         "rp_id": ""
@@ -430,6 +435,23 @@ With `features.geoip` on, every login attempt, blocked IP and activity-log entry
 Private and local IPs are never looked up, and a failed lookup just leaves the country empty. Configure it with `synauth:install` / `synauth:config`.
 
 This product includes GeoLite2 data created by MaxMind, available from [https://www.maxmind.com](https://www.maxmind.com).
+
+### Suspicious Login Detection
+
+Off by default. Turn `features.suspicious_login` on with `synauth:install` / `synauth:config`, then run `php artisan migrate` (adds `login_attempts.device_hash`). A browser is recognised by a long-lived encrypted cookie; web sign-ins only (API token logins and remember-me are not judged).
+
+| Sign-in | What happens |
+|---|---|
+| Known browser | Nothing |
+| New browser | Email notice and activity-log entry |
+| New browser from a new country (new IP when the country is unknown) | Emailed code before the sign-in completes, then the notice |
+| Travel from the previous sign-in faster than `suspicious_login.max_speed_kmh`, on any browser | Emailed code, then the notice |
+
+The notice has a **This wasn't me** link (signed, valid 7 days). It opens a confirmation page, so mail scanners that follow links change nothing. Confirming signs that session out, cancels "remember me" (on all the user's devices, as Laravel keeps one token), blocks the IP for `suspicious_login.ip_block_hours` (lift it in Blocked Logins), lists the sign-in in Login Attempts as "Reported: not me", and suggests a password reset. The password itself is not changed. A reported browser is asked for a code from then on. The feature turns IP blocking on, even if `security.ip_block_enabled` is false.
+
+A passkey counts as both factors, so passkey sign-ins only get the notice. A user's first sign-in with the feature on is their baseline.
+
+Locations come from the GeoIP sources below. A free MaxMind account is suggested: with the feature on, `synauth:geoip-update` downloads the larger **GeoLite2-City** file, which has coordinates (run it again after turning the feature on). Without it, ipinfo.io (`geoip.online_lookup`) supplies them, slower and less accurate; Cloudflare's header only gives the country, so it cannot detect impossible travel.
 
 ### Role Label Overrides (`roles.seeder`)
 

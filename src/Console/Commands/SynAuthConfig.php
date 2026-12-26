@@ -245,9 +245,24 @@ class SynAuthConfig extends Command
             hint: 'Admins can email a set-your-password link instead of typing a password for new users.'
         );
 
+        $config['features']['suspicious_login'] = confirm(
+            label: 'Detect suspicious logins?',
+            default: $config['features']['suspicious_login'] ?? false,
+            hint: 'Emails a notice for a new device; asks for an emailed code from a new country or after impossible travel.'
+        );
+
+        if ($config['features']['suspicious_login']) {
+            $this->components->info('A free MaxMind account is suggested: set MAXMIND_ACCOUNT_ID and MAXMIND_LICENSE_KEY in .env. Without it, detection still works through the other GeoIP methods, but slower and less accurate.');
+            $config['suspicious_login']['max_speed_kmh'] = (int) text(
+                label: 'Travel faster than this is impossible (km/h)',
+                default: (string) ($config['suspicious_login']['max_speed_kmh'] ?? 1000),
+                validate: fn ($value) => is_numeric($value) && $value > 0 ? null : 'Must be a positive number',
+            );
+        }
+
         $config['features']['geoip'] = confirm(
             label: 'Show the country of sign-ins (GeoIP)?',
-            default: $config['features']['geoip'] ?? false,
+            default: $config['features']['suspicious_login'] || ($config['features']['geoip'] ?? false),
             hint: 'Login attempts, blocked IPs and activity logs. Best with a free MaxMind account (MAXMIND_ACCOUNT_ID / MAXMIND_LICENSE_KEY in .env).'
         );
 
@@ -259,11 +274,14 @@ class SynAuthConfig extends Command
             );
             $config['geoip']['online_lookup'] = confirm(
                 label: 'Look up countries online (ipinfo.io) when there is no MaxMind file?',
-                default: $config['geoip']['online_lookup'] ?? true,
+                default: ($config['features']['suspicious_login'] && ! app(GeoIpDatabaseUpdater::class)->hasCredentials())
+                    || ($config['geoip']['online_lookup'] ?? true),
                 hint: 'Sends sign-in IP addresses to ipinfo.io; answers are cached for 30 days.'
             );
             $this->hintGeoIpSetup();
         }
+
+        $this->warnIfSuspiciousLoginIsLimited($config);
 
         $this->newLine();
         $this->components->info('Login Credential Mode');
@@ -323,11 +341,16 @@ class SynAuthConfig extends Command
             validate: fn ($value) => is_numeric($value) && $value > 0 ? null : 'Must be a positive number',
         );
 
-        $config['security']['ip_block_enabled'] = confirm(
-            label: 'Enable IP blocking after repeated failed logins?',
-            default: $config['security']['ip_block_enabled'] ?? true,
-            hint: 'Blocks an IP that fails too often across any accounts'
-        );
+        if ($config['features']['suspicious_login']) {
+            $this->components->info('IP blocking is on: suspicious login detection needs it to block reported addresses.');
+            $config['security']['ip_block_enabled'] = true;
+        } else {
+            $config['security']['ip_block_enabled'] = confirm(
+                label: 'Enable IP blocking after repeated failed logins?',
+                default: $config['security']['ip_block_enabled'] ?? true,
+                hint: 'Blocks an IP that fails too often across any accounts'
+            );
+        }
 
         if ($config['security']['ip_block_enabled']) {
             $config['security']['max_ip_login_attempts'] = (int) text(
@@ -524,6 +547,13 @@ class SynAuthConfig extends Command
                 'password_reset' => true,
                 'invitations' => false,
                 'geoip' => false,
+                'suspicious_login' => false,
+            ],
+            'suspicious_login' => [
+                // Sign-ins implying faster travel than this need an emailed code
+                'max_speed_kmh' => 1000,
+                // How long the IP of a sign-in reported as "not me" stays blocked
+                'ip_block_hours' => 24,
             ],
             'passkeys' => [
                 // Blank = APP_URL's host. A parent domain shares passkeys across its subdomains.
@@ -652,11 +682,30 @@ class SynAuthConfig extends Command
     /**
      * Tell the admin what GeoIP still needs: credentials in .env, or a first download.
      */
+    /**
+     * Say what detection is left when there is no way to locate an IP.
+     *
+     * @param  array<string, mixed>  $config
+     */
+    private function warnIfSuspiciousLoginIsLimited(array $config): void
+    {
+        if (! $config['features']['suspicious_login']) {
+            return;
+        }
+
+        $canLocate = $config['features']['geoip'] && (app(GeoIpDatabaseUpdater::class)->hasCredentials()
+            || ($config['geoip']['online_lookup'] ?? false) || ($config['geoip']['cloudflare_header'] ?? false));
+
+        if (! $canLocate) {
+            $this->components->warn('Without a way to locate IP addresses there is no new-country or impossible-travel check: a code is asked only for a new device on a new IP address.');
+        }
+    }
+
     private function hintGeoIpSetup(): void
     {
         if (! app(GeoIpDatabaseUpdater::class)->hasCredentials()) {
             $this->components->info('For the MaxMind file: set MAXMIND_ACCOUNT_ID and MAXMIND_LICENSE_KEY in .env, run php artisan synapps:config, then php artisan synauth:geoip-update.');
-        } elseif (! app(GeoIpService::class)->hasDatabase()) {
+        } elseif (! is_file(app(GeoIpService::class)->databasePath())) {
             $this->components->warn('MaxMind credentials are set but the database has not been downloaded yet. Run php artisan synauth:geoip-update.');
         }
     }
