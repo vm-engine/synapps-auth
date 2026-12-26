@@ -193,7 +193,12 @@ The installation command automatically creates `synapps/config/auth.json` with y
         "password_reset": true,
         "invitations": false,
         "geoip": false,
-        "suspicious_login": false
+        "suspicious_login": false,
+        "social_login": false
+    },
+    "social": {
+        "providers": [],
+        "credentials": {}
     },
     "suspicious_login": {
         "max_speed_kmh": 1000,
@@ -252,6 +257,8 @@ config('synapps.auth.security.max_login_attempts'); // 5
 ```
 
 You can edit this file manually and then run `php artisan config:clear` to apply changes.
+
+**Social login** (off by default): once providers are chosen, `social.credentials` holds `env::SOCIAL_<PROVIDER>_CLIENT_ID` / `_CLIENT_SECRET` references. A selected provider cannot be used until both values are in `.env` and `php artisan synapps:config` has run. See [Social Login](../README.md#social-login).
 
 ### Step 4: Publish Views (Optional)
 

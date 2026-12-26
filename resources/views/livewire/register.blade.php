@@ -202,6 +202,8 @@
             >{{ __('synauth::auth.register.privacy_link') }}</a>
         </p>
 
+        @include('synauth::components.social-buttons', ['providers' => $this->socialProviders()])
+
         {{-- Email Verification Link --}}
         @if (config('synapps.auth.features.email_verification', false))
             <div class="mt-4 text-center">

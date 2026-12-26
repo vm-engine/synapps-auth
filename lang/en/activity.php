@@ -72,6 +72,8 @@ return [
             'passkey.added' => 'Passkey Added',
             'passkey.renamed' => 'Passkey Renamed',
             'passkey.removed' => 'Passkey Removed',
+            'social.linked' => 'Social Account Connected',
+            'social.unlinked' => 'Social Account Disconnected',
             'user.invited' => 'User Invited',
             'invitation.resent' => 'Invitation Resent',
             'invitation.accepted' => 'Invitation Accepted',

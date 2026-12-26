@@ -41,6 +41,7 @@ return [
         'ip_blocked' => 'IP address temporarily blocked',
         'invalid_passkey' => 'Passkey sign-in failed',
         'reported_not_me' => 'Reported: not me',
+        'social_login_refused' => 'Social sign-in refused',
     ],
 
     'no_results' => 'No failed login attempts found matching your filters.',

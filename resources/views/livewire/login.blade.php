@@ -156,6 +156,8 @@
                 </div>
             @endif
 
+            @include('synauth::components.social-buttons', ['providers' => $this->socialProviders()])
+
             <div class="mt-4 space-y-2 text-center">
                 @if (config('synapps.auth.features.password_reset', true))
                     <div>

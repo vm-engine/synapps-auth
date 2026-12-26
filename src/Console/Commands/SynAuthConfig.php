@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use VmEngine\Synapse\Services\ConfigDiff;
 use VmEngine\SynAuth\Console\Commands\Concerns\PromptsForPasskeys;
+use VmEngine\SynAuth\Console\Commands\Concerns\PromptsForSocialLogin;
 use VmEngine\SynAuth\Console\Commands\Concerns\RegistersCspDomains;
 use VmEngine\SynAuth\Contracts\LoginFailureReasonEnum;
 use VmEngine\SynAuth\Enums\LoginFailureReason;
@@ -21,6 +22,7 @@ use function Laravel\Prompts\text;
 class SynAuthConfig extends Command
 {
     use PromptsForPasskeys;
+    use PromptsForSocialLogin;
     use RegistersCspDomains;
 
     /**
@@ -159,6 +161,13 @@ class SynAuthConfig extends Command
         }
 
         // Sync enabled flags into two_factor section
+        $config['features']['social_login'] = $this->askSocialLogin((bool) ($config['features']['social_login'] ?? false));
+
+        if ($config['features']['social_login']) {
+            $config['social']['providers'] = $this->askSocialProviders($config['social']['providers'] ?? []);
+            $config['social']['credentials'] = $this->socialCredentials($config['social']['providers'], $config['social']['credentials'] ?? []);
+        }
+
         $config['two_factor']['email_otp']['enabled'] = $config['features']['email_otp'];
         $config['two_factor']['totp']['enabled'] = $config['features']['totp'];
 
@@ -516,6 +525,10 @@ class SynAuthConfig extends Command
 
         $this->call('synapps:config');
 
+        if ($config['features']['social_login']) {
+            $this->hintSocialLoginSetup($config['social']['providers'], (string) $config['routes']['override_prefix']);
+        }
+
         return 0;
     }
 
@@ -548,6 +561,12 @@ class SynAuthConfig extends Command
                 'invitations' => false,
                 'geoip' => false,
                 'suspicious_login' => false,
+                'social_login' => false,
+            ],
+            'social' => [
+                'providers' => [],
+                // Per provider: env:: references to its client ID and secret
+                'credentials' => [],
             ],
             'suspicious_login' => [
                 // Sign-ins implying faster travel than this need an emailed code

@@ -72,6 +72,8 @@ return [
             'passkey.added' => 'Passkey Ditambahkan',
             'passkey.renamed' => 'Nama Passkey Diganti',
             'passkey.removed' => 'Passkey Dihapus',
+            'social.linked' => 'Akun Sosial Dihubungkan',
+            'social.unlinked' => 'Akun Sosial Diputuskan',
             'user.invited' => 'Pengguna Diundang',
             'invitation.resent' => 'Undangan Dikirim Ulang',
             'invitation.accepted' => 'Undangan Diterima',

@@ -41,6 +41,7 @@ return [
         'ip_blocked' => 'Alamat IP diblokir sementara',
         'invalid_passkey' => 'Masuk dengan passkey gagal',
         'reported_not_me' => 'Dilaporkan: bukan saya',
+        'social_login_refused' => 'Login sosial ditolak',
     ],
 
     'no_results' => 'Tidak ada percobaan login gagal yang cocok dengan filter Anda.',

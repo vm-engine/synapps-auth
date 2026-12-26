@@ -15,11 +15,13 @@ use VmEngine\SynAuth\Services\AuthService;
 use VmEngine\SynAuth\Services\RecaptchaService;
 use VmEngine\SynAuth\Traits\HasExtensibleProperties;
 use VmEngine\SynAuth\Traits\NeedsGuestLayout;
+use VmEngine\SynAuth\Traits\OffersSocialLogin;
 
 class Register extends Component
 {
     use HasExtensibleProperties;
     use NeedsGuestLayout;
+    use OffersSocialLogin;
 
     public string $name = '';
 

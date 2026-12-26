@@ -14,6 +14,7 @@ Advanced authentication package for Laravel 13 applications built on the Synapse
   - Email verification with resend capability
   - Password reset via email
   - Logout functionality (Blade component with CSRF protection)
+  - Optional [social login](#social-login) through Laravel Socialite
 
 - **Two-Factor Authentication (2FA)**
   - OTP-based authentication (6-digit codes)
@@ -121,6 +122,7 @@ Advanced authentication package for Laravel 13 applications built on the Synapse
 - PHP 8.5 or higher
 - Laravel 13.x
 - Livewire 4.x (transitive via `vm-engine/synapse`)
+- `laravel/socialite` ^5.20 (installed with the package; only used when social login is on)
 - vm-engine/synapse ^3.4 (the views use `<x-synapse-adv-select>`, `<x-synapse-per-page-selector>` and the CSP-safe Alpine build; `synauth:config --dev` uses `Services\ConfigDiff`)
 
 ## Installation
@@ -453,6 +455,26 @@ A passkey counts as both factors, so passkey sign-ins only get the notice. A use
 
 Locations come from the GeoIP sources below. A free MaxMind account is suggested: with the feature on, `synauth:geoip-update` downloads the larger **GeoLite2-City** file, which has coordinates (run it again after turning the feature on). Without it, ipinfo.io (`geoip.online_lookup`) supplies them, slower and less accurate; Cloudflare's header only gives the country, so it cannot detect impossible travel.
 
+### Social Login
+
+Off by default. Turn it on with `php artisan synauth:config` (or during `synauth:install`) and pick the providers: Google, GitHub, GitLab, LinkedIn, Slack, Facebook, X, Bitbucket. `auth.json` holds only `env::` references; put the values in `.env`, then run `php artisan synapps:config` and `php artisan migrate`:
+
+```env
+SOCIAL_GOOGLE_CLIENT_ID=
+SOCIAL_GOOGLE_CLIENT_SECRET=
+```
+
+Register `{APP_URL}{override_prefix}/login/social/{provider}/callback` with each provider. A selected provider cannot be used to sign in or register, and its button is hidden, until both of its values are set.
+
+**Testing locally:** Google only accepts redirect URLs on a public top-level domain, or `http://localhost`, so a `.test` address is rejected. Serve the app on localhost (`php artisan serve --port=8000`), register `http://localhost:8000/login/social/google/callback`, and stay on `localhost` for the whole sign-in. Other providers have their own redirect URL rules.
+
+- A provider identity already connected signs that user in.
+- Otherwise a verified email links to the local account with that email, only if that account's email is verified too.
+- Otherwise an account is created when `features.registration` is on.
+- Facebook, X and Bitbucket can only be connected from **Profile → Security**, which asks for the current password. Someone who signed up through a provider sets a password with "Forgot password" first.
+
+The IP block, banned/locked/inactive, email verification, 2FA and suspicious-login checks apply as for a password sign-in. API login is not affected.
+
 ### Role Label Overrides (`roles.seeder`)
 
 Role **slugs** are fixed (`dev`, `admin`, `user`, `guest`) — grants, policies, `has-role` checks and tests all key off them and never change. Only the display **name** is overridable per deployment, so one installation can call the `admin` role "Amilin" while another keeps "Administrator":
@@ -688,6 +710,8 @@ After installation, these routes are available. Backend routes live under `{back
 ```
 # Public / guest (no URL prefix)
 GET  /login                               auth.login
+GET  /login/social/{provider}             auth.social.redirect        (404 unless social login is on)
+GET  /login/social/{provider}/callback    auth.social.callback
 GET  /register                            auth.register
 GET  /password/reset                      auth.password.request
 GET  /password/reset/{token}              auth.password.reset

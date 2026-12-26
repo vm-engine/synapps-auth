@@ -7,7 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-26
+
+### Upgrading
+- Run `php artisan migrate`, **even with both new features off**: every successful sign-in writes `login_attempts.device_hash`, so without the migration password logins fail too. It also creates `social_accounts`.
+- New requirement: `laravel/socialite` ^5.20.
+
 ### Added
+- Social login through `laravel/socialite` (`features.social_login`, off by default): Google, GitHub, GitLab, LinkedIn, Slack, Facebook, X and Bitbucket, chosen in `synauth:install` / `synauth:config`; client IDs and secrets stay in `.env`. A provider-verified email links to a verified account, or creates one when registration is on; Facebook, X and Bitbucket can only be connected from **Profile → Security**. The IP, account and 2FA checks of a password sign-in apply. Needs `php artisan migrate` (`social_accounts`).
 - Suspicious login detection (`features.suspicious_login`, off by default), modelled on spatie/laravel-suspicious-login: an email notice for a new browser, and an emailed code for a new browser from a new country or for impossible travel (`suspicious_login.max_speed_kmh`). Asked by `synauth:install` / `synauth:config`, which then default GeoIP on. Needs `php artisan migrate` (`login_attempts.device_hash`).
 - A **This wasn't me** link in that email: signs the reported session out, cancels "remember me", blocks its IP for `suspicious_login.ip_block_hours` (default 24) and suggests a password reset. The feature turns IP blocking on.
 - `GeoIpService::locationFor()`. With the feature on, `synauth:geoip-update` downloads GeoLite2-City instead of GeoLite2-Country.

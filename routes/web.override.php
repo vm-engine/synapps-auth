@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use VmEngine\SynAuth\Http\Controllers\LogoutController;
 use VmEngine\SynAuth\Http\Controllers\ProfileEmailVerification;
+use VmEngine\SynAuth\Http\Controllers\SocialLoginController;
 use VmEngine\SynAuth\Http\Controllers\StopImpersonationController;
 use VmEngine\SynAuth\Http\Controllers\VerifyEmail as ControllersVerifyEmail;
 use VmEngine\SynAuth\Livewire\AcceptInvitation;
@@ -54,6 +55,16 @@ Route::group(['prefix' => $prefix, 'middleware' => ['guest']], function () {
     // Email verification handler
     Route::get('/email/verify/{id}/{hash}', ControllersVerifyEmail::class)
         ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+});
+
+// Social sign-in (404 unless features.social_login and the provider are set up)
+Route::group(['prefix' => $prefix, 'middleware' => ['throttle:10,1']], function () {
+    Route::get('/login/social/{provider}', [SocialLoginController::class, 'redirect'])
+        ->middleware('guest')->name('social.redirect');
+
+    // Not guest-only: connecting a provider from the profile page comes back here too
+    Route::get('/login/social/{provider}/callback', [SocialLoginController::class, 'callback'])
+        ->name('social.callback');
 });
 
 // Authenticated routes

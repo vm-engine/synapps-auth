@@ -7,6 +7,7 @@ namespace VmEngine\SynAuth\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use VmEngine\SynAuth\Console\Commands\Concerns\PromptsForPasskeys;
+use VmEngine\SynAuth\Console\Commands\Concerns\PromptsForSocialLogin;
 use VmEngine\SynAuth\Console\Commands\Concerns\RegistersCspDomains;
 use VmEngine\SynAuth\Contracts\LoginFailureReasonEnum;
 use VmEngine\SynAuth\Database\Seeders\SynAuthSeeder;
@@ -23,6 +24,7 @@ use function Laravel\Prompts\text;
 class SynAuthInstall extends Command
 {
     use PromptsForPasskeys;
+    use PromptsForSocialLogin;
     use RegistersCspDomains;
 
     /**
@@ -138,6 +140,9 @@ class SynAuthInstall extends Command
             $passkeyDomain = $this->askPasskeyDomain('');
             $this->warnIfPasskeysNeedHttps();
         }
+
+        $socialLogin = $this->askSocialLogin(false);
+        $socialProviders = $socialLogin ? $this->askSocialProviders([]) : [];
 
         $this->newLine();
         $this->components->info('Session 2FA Refresh');
@@ -575,6 +580,11 @@ class SynAuthInstall extends Command
                 'invitations' => $invitations,
                 'geoip' => $geoip,
                 'suspicious_login' => $suspiciousLogin,
+                'social_login' => $socialLogin,
+            ],
+            'social' => [
+                'providers' => $socialProviders,
+                'credentials' => $this->socialCredentials($socialProviders),
             ],
             'suspicious_login' => [
                 'max_speed_kmh' => $maxSpeedKmh,
@@ -684,6 +694,9 @@ class SynAuthInstall extends Command
         $this->line('  • Run: php artisan synapps:discover');
         if ($geoip) {
             $this->line('  • GeoIP: set MAXMIND_ACCOUNT_ID and MAXMIND_LICENSE_KEY in .env, run php artisan synapps:config, then php artisan synauth:geoip-update');
+        }
+        if ($socialLogin) {
+            $this->hintSocialLoginSetup($socialProviders, (string) $overridePath);
         }
         if ($devUsername !== '' && $devEmail !== '') {
             $this->line('  • Dev user: '.$devEmail);

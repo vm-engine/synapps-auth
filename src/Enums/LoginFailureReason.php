@@ -20,6 +20,8 @@ enum LoginFailureReason: string implements LoginFailureReasonEnum
     case InvalidPasskey = 'invalid_passkey';
     /** A completed sign-in the owner disowned through the "not me" link (ReportLogin). */
     case ReportedNotMe = 'reported_not_me';
+    /** A social sign-in that no account may be matched to (SocialLoginController). */
+    case SocialLoginRefused = 'social_login_refused';
 
     public function label(): string
     {
@@ -30,7 +32,7 @@ enum LoginFailureReason: string implements LoginFailureReasonEnum
     {
         return match ($this) {
             self::UserNotFound, self::AccountInactive => 'gray',
-            self::InvalidPassword, self::Invalid2faCode, self::PasswordChangeRequired, self::InvalidPasskey => 'yellow',
+            self::InvalidPassword, self::Invalid2faCode, self::PasswordChangeRequired, self::InvalidPasskey, self::SocialLoginRefused => 'yellow',
             self::AccountBanned, self::AccountBlocked, self::AccountBlockedAfterMaxAttempts, self::IpBlocked, self::ReportedNotMe => 'red',
         };
     }

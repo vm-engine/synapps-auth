@@ -274,6 +274,24 @@ CREATE TABLE user_activities (
 );
 ```
 
+#### social_accounts
+
+Provider identities that may sign in as a user (social login).
+
+```sql
+CREATE TABLE social_accounts (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    provider VARCHAR(32) NOT NULL,
+    provider_user_id VARCHAR(191) NOT NULL,
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    UNIQUE (provider, provider_user_id),
+    UNIQUE (user_id, provider)
+);
+```
+
 ## Authentication Flow
 
 ### Login Flow
@@ -357,6 +375,12 @@ CREATE TABLE user_activities (
          │Redirect dashboard│   └──────────────────┘
          └──────────────────┘
 ```
+
+### Social Sign-in Flow
+
+1. `SocialLoginController` sends the visitor to the provider and handles the callback.
+2. `SocialLoginService::resolve()` finds the user: an existing link, else a provider-verified email matching a verified local account, else a new account when registration is on. API users are refused.
+3. `AuthService::loginWithSocial()` applies the IP block, account status, email verification and 2FA checks of a password sign-in. A second factor is asked for on the login page.
 
 ### Permission Check Flow
 

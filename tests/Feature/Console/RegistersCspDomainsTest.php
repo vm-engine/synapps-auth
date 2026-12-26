@@ -8,6 +8,8 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\NullOutput;
 use VmEngine\SynAuth\Console\Commands\Concerns\RegistersCspDomains;
 
+require_once __DIR__.'/../../Support/SynappsConfigLock.php';
+
 /**
  * Exercises the RegistersCspDomains trait directly (bypassing the full
  * synauth:config/synauth:install command flow, which also touches
@@ -35,6 +37,7 @@ function runEnsureCspDomains(): void
 }
 
 beforeEach(function () {
+    $this->configLock = lockSynappsConfig();
     $this->appsConfigFile = synapps_path('config/apps.json');
     $this->originalAppsConfig = File::exists($this->appsConfigFile)
         ? File::get($this->appsConfigFile)
@@ -60,6 +63,8 @@ afterEach(function () {
     } else {
         File::put($this->appsConfigFile, $this->originalAppsConfig);
     }
+
+    fclose($this->configLock);
 });
 
 it('adds the reCAPTCHA and avatar domains to apps.json csp block without touching existing entries', function () {

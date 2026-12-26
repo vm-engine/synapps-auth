@@ -6,8 +6,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use VmEngine\SynAuth\Models\User;
+use VmEngine\SynAuth\Services\SocialLoginService;
 
 uses(RefreshDatabase::class);
+
+require_once __DIR__.'/../../Support/SynappsConfigLock.php';
 
 /**
  * Smoke test for `synauth:install`, driving the actual interactive command
@@ -15,6 +18,7 @@ uses(RefreshDatabase::class);
  * and the added `synapps:config` chain don't break the install flow.
  */
 beforeEach(function () {
+    $this->configLock = lockSynappsConfig();
     $this->appsConfigFile = synapps_path('config/apps.json');
     $this->originalAppsConfig = File::get($this->appsConfigFile);
 
@@ -39,6 +43,8 @@ afterEach(function () {
 
     // The command recompiled synapps.json from the test answers; rebuild it from the restored files
     Artisan::call('synapps:config');
+
+    fclose($this->configLock);
 });
 
 it('completes the full install flow and registers the reCAPTCHA/avatar CSP domains', function (bool $passkeys) {
@@ -58,6 +64,20 @@ it('completes the full install flow and registers the reCAPTCHA/avatar CSP domai
 
     if ($passkeys) {
         $command->expectsQuestion('Passkey domain (rp_id)', $passkeyDomain);
+    }
+
+    // the passkey dataset also turns social login on, so both branches of each are driven
+    $command->expectsConfirmation('Enable social login?', $passkeys ? 'yes' : 'no');
+
+    if ($passkeys) {
+        $command->expectsChoice('Social login providers', ['google', 'github'], array_map(
+            fn (array $provider): string => $provider['label'],
+            SocialLoginService::PROVIDERS,
+        ));
+    }
+
+    if ($passkeys) {
+        $command->expectsOutputToContain('cannot be used to sign in or register until its keys are in .env');
     }
 
     $command
@@ -110,6 +130,12 @@ it('completes the full install flow and registers the reCAPTCHA/avatar CSP domai
         ->and($authConfig['security']['ip_block_duration_minutes'])->toBe(30)
         ->and($authConfig['features']['passkeys'])->toBe($passkeys)
         ->and($authConfig['passkeys'])->toBe(['rp_id' => $passkeys ? $passkeyDomain : ''])
+        ->and($authConfig['features']['social_login'])->toBe($passkeys)
+        ->and($authConfig['social']['providers'])->toBe($passkeys ? ['google', 'github'] : [])
+        ->and($authConfig['social']['credentials'])->toBe($passkeys ? [
+            'google' => ['client_id' => 'env::SOCIAL_GOOGLE_CLIENT_ID', 'client_secret' => 'env::SOCIAL_GOOGLE_CLIENT_SECRET'],
+            'github' => ['client_id' => 'env::SOCIAL_GITHUB_CLIENT_ID', 'client_secret' => 'env::SOCIAL_GITHUB_CLIENT_SECRET'],
+        ] : [])
         ->and($authConfig['features']['invitations'])->toBeTrue()
         ->and($authConfig['invitations'])->toBe(['expiry_hours' => 48])
         ->and($authConfig['features']['suspicious_login'])->toBeTrue()

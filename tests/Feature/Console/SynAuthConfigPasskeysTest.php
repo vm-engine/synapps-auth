@@ -5,12 +5,15 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 
+require_once __DIR__.'/../../Support/SynappsConfigLock.php';
+
 /**
  * `synauth:config --no-prompts` fills in keys a newer version added, so an auth.json
  * written before passkeys, invitations and GeoIP existed gains them, and an existing passkey setup survives.
  * Runs against the real synapps config, restored afterwards (as the install smoke test does).
  */
 beforeEach(function () {
+    $this->configLock = lockSynappsConfig();
     $this->authConfigFile = synapps_path('config/auth.json');
     $this->appsConfigFile = synapps_path('config/apps.json');
     $this->originalAuthConfig = File::exists($this->authConfigFile) ? File::get($this->authConfigFile) : null;
@@ -28,6 +31,8 @@ afterEach(function () {
 
     // --no-prompts recompiled synapps config from the test's auth.json; rebuild it from the restored files
     Artisan::call('synapps:config');
+
+    fclose($this->configLock);
 });
 
 it('adds the passkey, invitation and GeoIP keys to an auth.json written before they existed', function () {

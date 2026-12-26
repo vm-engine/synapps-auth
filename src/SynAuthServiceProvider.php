@@ -61,6 +61,7 @@ use VmEngine\SynAuth\Livewire\Profile\ActivityLog;
 use VmEngine\SynAuth\Livewire\Profile\EditProfile;
 use VmEngine\SynAuth\Livewire\Profile\Passkeys;
 use VmEngine\SynAuth\Livewire\Profile\Security;
+use VmEngine\SynAuth\Livewire\Profile\SocialAccounts;
 use VmEngine\SynAuth\Livewire\Register;
 use VmEngine\SynAuth\Livewire\ReportLogin;
 use VmEngine\SynAuth\Livewire\ResetPassword;
@@ -211,6 +212,7 @@ class SynAuthServiceProvider extends ServiceProvider
         Livewire::component('synauth-profile.edit-profile', $resolver->resolve(EditProfile::class));
         Livewire::component('synauth-profile.security', $resolver->resolve(Security::class));
         Livewire::component('synauth-profile.passkeys', $resolver->resolve(Passkeys::class));
+        Livewire::component('synauth-profile.social-accounts', $resolver->resolve(SocialAccounts::class));
         Livewire::component('synauth-profile.activity-log', $resolver->resolve(ActivityLog::class));
 
         // Settings

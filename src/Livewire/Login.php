@@ -20,11 +20,13 @@ use VmEngine\SynAuth\Services\PasskeyService;
 use VmEngine\SynAuth\Services\PasskeyVerificationFailed;
 use VmEngine\SynAuth\Services\RecaptchaService;
 use VmEngine\SynAuth\Traits\NeedsGuestLayout;
+use VmEngine\SynAuth\Traits\OffersSocialLogin;
 use VmEngine\SynAuth\Traits\ResolvesAfterLoginRedirect;
 
 class Login extends Component
 {
     use NeedsGuestLayout;
+    use OffersSocialLogin;
     use ResolvesAfterLoginRedirect;
 
     private const int PASSKEY_ATTEMPTS_PER_MINUTE = 10;
@@ -64,6 +66,17 @@ class Login extends Component
         // Redirect if already authenticated
         if (Auth::check()) {
             $this->redirectRoute($this->resolveAfterLoginRoute(), navigate: true);
+
+            return;
+        }
+
+        // Left by SocialLoginController: an error to show, or a second factor still to ask for
+        $this->errorMessage = session()->pull('synauth.social.error');
+
+        if ($pending = session()->pull('synauth.social.2fa')) {
+            $this->requires2FA = true;
+            $this->pendingUserId = (int) $pending['user_id'];
+            $this->twoFactorMethod = $pending['method'] === 'none' ? 'email' : (string) $pending['method'];
         }
     }
 

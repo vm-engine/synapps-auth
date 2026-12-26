@@ -327,6 +327,17 @@ if ($twoFactorService->verify($user, $otpCode)) {
 $twoFactorService->disable($user);
 ```
 
+## Social Login
+
+```bash
+php artisan synauth:config    # enable and pick providers
+# add SOCIAL_<PROVIDER>_CLIENT_ID / _CLIENT_SECRET to .env
+php artisan synapps:config
+php artisan migrate
+```
+
+Callback URL: `{APP_URL}{override_prefix}/login/social/{provider}/callback`. See [Social Login](../README.md#social-login).
+
 ## Helper Functions
 
 ```php

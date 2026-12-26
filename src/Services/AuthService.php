@@ -105,6 +105,46 @@ class AuthService
             ];
         }
 
+        return $this->completeFirstFactor($user, $credential, $remember);
+    }
+
+    /**
+     * Sign in someone whose identity a social provider vouched for. The provider stands in for the
+     * password only: the IP, account, email verification and 2FA checks still apply.
+     *
+     * @return array<string, mixed>
+     */
+    public function loginWithSocial(User $user): array
+    {
+        if ($blocked = $this->ipBlockedResponse($user->email, $user->id)) {
+            return $blocked;
+        }
+
+        if ($failure = $this->accountStatusFailure($user)) {
+            $this->recordFailedAttempt($user->email, (string) $failure['error'], $user->id);
+
+            return $failure;
+        }
+
+        if (config('synapps.auth.features.email_verification', false) && ! $user->hasVerifiedEmail()) {
+            return [
+                'success' => false,
+                'message' => __('auth::auth.messages.email_not_verified'),
+                'error' => 'email_not_verified',
+                'requires_verification' => true,
+            ];
+        }
+
+        return $this->completeFirstFactor($user, $user->email, false);
+    }
+
+    /**
+     * After the first factor: ask for the second one when it applies, otherwise sign in.
+     *
+     * @return array<string, mixed>
+     */
+    protected function completeFirstFactor(User $user, string $credential, bool $remember): array
+    {
         // Check if 2FA is required (dev role OR user has 2FA enabled)
         $require2faForDev = config('synapps.auth.security.require_2fa_for_dev', true) && $user->isDev();
         // An unfamiliar device from an unfamiliar place, or impossible travel, is challenged too

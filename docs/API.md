@@ -557,7 +557,25 @@ if (!$token->isExpired()) {
 
 ---
 
+### SocialAccount
+
+A provider identity connected to a user: `user_id`, `provider`, `provider_user_id`. Uses `WithDeleteToken`; `user()` returns the owner.
+
+---
+
 ## Services
+
+### SocialLoginService
+
+| Method | Returns |
+|---|---|
+| `providers()` | Providers selected, with both credentials set; empty when the feature is off |
+| `driver(string $provider)` | The configured Socialite driver |
+| `verifiedEmail(string $provider, $identity)` | The lower-cased email only if the provider proves it, else `null` (always `null` for Facebook, X, Bitbucket) |
+| `resolve(string $provider, $identity)` | `['user' => ?User, 'error' => ?string]`; errors: `email_unverified`, `link_required`, `no_account`, `refused` |
+| `link(User $user, string $provider, $identity)` | `false` when the identity is someone else's, or the user has another one from that provider |
+
+`AuthService::loginWithSocial(User $user)` returns the same result array as `login()`.
 
 ### AuthService
 
