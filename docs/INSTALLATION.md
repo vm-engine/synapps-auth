@@ -45,7 +45,7 @@ This is a private package — it is not published on Packagist, so Composer need
     "repositories": [
         {
             "type": "vcs",
-            "url": "ssh://git@repo.4visionmedia.com:40288/vm-engine/synapps-auth.git"
+            "url": "ssh://git@github.com/vm-engine/synapps-auth.git"
         }
     ]
 }

@@ -136,7 +136,7 @@ This is a private package — add its VCS repository to your `composer.json` **b
     "repositories": [
         {
             "type": "vcs",
-            "url": "ssh://git@repo.4visionmedia.com:40288/vm-engine/synapps-auth.git"
+            "url": "ssh://git@github.com/vm-engine/synapps-auth.git"
         }
     ]
 }
